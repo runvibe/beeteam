@@ -40,6 +40,16 @@ async fn deep_links_get_html_but_missing_assets_and_reserved_routes_do_not() {
     for path in [
         "/",
         "/app/",
+        "/app/settings",
+        "/app/settings/appearance",
+        "/app/settings/chat",
+        "/app/settings/voice",
+        "/app/settings/archived",
+        "/app/settings/language",
+        "/app/settings/privacy",
+        "/app/settings/connection",
+        "/app/settings/data",
+        "/settings/archived",
         "/app/tasks/task-alias",
         "/app/boards/example/settings",
         "/boards",
@@ -61,6 +71,8 @@ async fn deep_links_get_html_but_missing_assets_and_reserved_routes_do_not() {
         assert_eq!(response.headers()["cache-control"], "no-cache");
     }
     for path in [
+        "/app/settings/unknown",
+        "/app/settings/missing.js",
         "/api/v1/unknown",
         "/assets/missing.js",
         "/guide/missing.js",
@@ -248,7 +260,10 @@ async fn pwa_entrypoints_revalidate_with_correct_mime() {
         ("/app/sw.js", "text/javascript; charset=utf-8"),
         ("/app/manifest.webmanifest", "application/manifest+json"),
     ] {
-        let response = app().oneshot(Request::builder().uri(path).body(Body::empty()).unwrap()).await.unwrap();
+        let response = app()
+            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         assert_eq!(response.status(), 200, "{path}");
         assert_eq!(response.headers()["content-type"], mime);
         assert_eq!(response.headers()["cache-control"], "no-cache");
@@ -263,9 +278,18 @@ async fn brand_icons_are_served_as_images_under_the_app_scope() {
         ("/app/icons/apple-touch-icon.png", "image/png"),
         ("/app/icons/bee-maskable-192.png", "image/png"),
     ] {
-        let response = app().oneshot(Request::builder().uri(path).body(Body::empty()).unwrap()).await.unwrap();
+        let response = app()
+            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         assert_eq!(response.status(), 200, "{path}");
         assert_eq!(response.headers()["content-type"], mime, "{path}");
-        assert!(!response.into_body().collect().await.unwrap().to_bytes().is_empty());
+        assert!(!response
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes()
+            .is_empty());
     }
 }

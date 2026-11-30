@@ -20,3 +20,7 @@ This supersedes the modal presentation described in the earlier conversation-arc
 - Frontend production build and translation audit passed.
 - Browser smoke check: all eight pages, direct reload, return to chat, settings entry, light/dark themes, desktop 1440px and mobile 390px; no horizontal document overflow or settings/history dialogs.
 - Rust build and all 394 tests passed. Rust tests use temporary SQLite databases and a dedicated PostgreSQL 18 test container, never the desktop database.
+
+The final desktop check exposed the embedded server's separate deep-link allowlist. Added only the eight settings paths (and the settings root), with regression coverage for valid pages and rejection of unknown settings paths/missing assets. API and MCP exclusions remain unchanged.
+
+All six embedded-frontend integration tests passed with the production UI build.

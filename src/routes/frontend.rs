@@ -108,13 +108,14 @@ fn select(path: &str, mcp_path: &str) -> Option<Asset> {
     if matches!(path, "/" | "/app" | "/app/") {
         return crate::services::frontend::asset("/index.html");
     }
-    let route = path.strip_prefix("/app/").unwrap_or(path.strip_prefix('/')?);
-    let parts: Vec<_> = route
-        .trim_end_matches('/')
-        .split('/')
-        .collect();
+    let route = path
+        .strip_prefix("/app/")
+        .unwrap_or(path.strip_prefix('/')?);
+    let parts: Vec<_> = route.trim_end_matches('/').split('/').collect();
     let known = match parts.as_slice() {
-        ["home" | "boards" | "agents" | "teams"] => true,
+        ["home" | "boards" | "agents" | "teams" | "settings"] => true,
+        ["settings", "appearance" | "chat" | "voice" | "archived" | "language" | "privacy" | "connection"
+        | "data"] => true,
         ["boards" | "agents" | "teams" | "tasks", id] => alias(id),
         ["boards" | "agents" | "teams", id, "settings"] => alias(id),
         _ => false,
