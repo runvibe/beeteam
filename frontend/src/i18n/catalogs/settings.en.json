@@ -52,5 +52,13 @@
   "conversationProtected": "Task conversation history is protected.",
   "archiveBeforeDelete": "Archive this conversation before deleting it.",
   "conversationChanged": "This conversation changed. Refresh it and try again.",
-  "conversationMissing": "This conversation is no longer available."
+  "conversationMissing": "This conversation is no longer available.",
+  "navigation": "Settings sections",
+  "voicePage": "Voice",
+  "languagePage": "Language",
+  "privacyPage": "Privacy",
+  "connectionPage": "Connection",
+  "backToApp": "Back to app",
+  "backToArchived": "Back to archived conversations",
+  "archiveUnavailable": "Archived conversations are unavailable on this connection."
 }

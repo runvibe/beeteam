@@ -1,9 +1,3 @@
-.archived-conversations-dialog {
-  width: min(48rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
-  display: flex;
-  flex-direction: column;
-}
 .archived-conversations-list {
   min-height: 0;
   overflow-y: auto;

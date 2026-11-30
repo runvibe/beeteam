@@ -149,28 +149,14 @@ function Actions({
         buttons
       )}
       {error != null && <Failure error={lifecycleError(error)} />}
-      <Dialog
-        open={confirm !== null}
-        onOpenChange={(value) => {
-          if (!value && !busy) setConfirm(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {confirm === "delete"
-                ? t("settings.deleteConversation")
-                : t("settings.archiveConversation")}
-            </DialogTitle>
-            <DialogDescription>
-              {conversation.title} —{" "}
-              {t(
-                confirm === "delete"
-                  ? "settings.deleteConversationHelp"
-                  : "settings.archiveDraftHelp",
-              )}
-            </DialogDescription>
-          </DialogHeader>
+      {confirm === "delete" ? (
+        <section
+          className="conversation-delete-confirmation"
+          aria-label={t("settings.deleteConversation")}
+        >
+          <p>
+            {conversation.title} — {t("settings.deleteConversationHelp")}
+          </p>
           <Button
             variant="outline"
             disabled={busy}
@@ -179,18 +165,44 @@ function Actions({
             {t("settings.cancelLifecycle")}
           </Button>
           <Button
+            autoFocus
             disabled={blocked}
-            onClick={() => confirm && void run(confirm)}
+            onClick={() => void run("delete")}
           >
-            {t(
-              confirm === "delete"
-                ? "settings.confirmConversationDeletion"
-                : "settings.archiveConversation",
-            )}
+            {t("settings.confirmConversationDeletion")}
           </Button>
-          {error != null && <Failure error={lifecycleError(error)} />}
-        </DialogContent>
-      </Dialog>
+        </section>
+      ) : (
+        <Dialog
+          open={confirm !== null}
+          onOpenChange={(value) => {
+            if (!value && !busy) setConfirm(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("settings.archiveConversation")}</DialogTitle>
+              <DialogDescription>
+                {conversation.title} — {t("settings.archiveDraftHelp")}
+              </DialogDescription>
+            </DialogHeader>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setConfirm(null)}
+            >
+              {t("settings.cancelLifecycle")}
+            </Button>
+            <Button
+              disabled={blocked}
+              onClick={() => confirm && void run(confirm)}
+            >
+              {t("settings.archiveConversation")}
+            </Button>
+            {error != null && <Failure error={lifecycleError(error)} />}
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

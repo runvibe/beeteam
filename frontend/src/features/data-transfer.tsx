@@ -1,7 +1,6 @@
+import { navigate, useLocation } from "@/routing/location";
 import { useApi } from "@/api/context";
-import { ArchivedConversationsSettings } from "./archived-conversations-settings";
 import { ConversationArchiveNotice } from "./conversation-lifecycle-actions";
-import { CookiePreferences } from "@/analytics/consent-controls";
 import { readTransferJob, persistTransferJob } from "./transfer-job-storage";
 import {
   formatNumber,
@@ -11,25 +10,13 @@ import {
   LocalizedError,
   message,
 } from "@/i18n";
-import { AppearanceSettings } from "@/components/appearance-settings";
-import { ChatAccessSettings } from "./chat-access-settings";
-import { VoiceSettings } from "./voice-settings";
 import { useChatAccessSettings } from "@/state/chat-access";
-import { ApiCompatibilityDetails } from "@/components/api-compatibility";
-import { LanguageControl } from "@/components/language-control";
 
 import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Tooltip } from "radix-ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import {
   transferBase,
   TransferError,
@@ -51,9 +38,15 @@ const ongoing = (state: string) =>
 export function DataTransferSettings() {
   const { managedAgents } = useApi();
   useLocale();
+  const url = useLocation();
   const open = useChatAccessSettings((state) => state.open);
   const setOpen = useChatAccessSettings((state) => state.setOpen);
-  useEffect(() => () => setOpen(false), [setOpen]);
+  useEffect(() => {
+    if (open) {
+      navigate("/settings/chat");
+      setOpen(false);
+    }
+  }, [open, setOpen]);
   return (
     <>
       {managedAgents && <ConversationArchiveNotice api={managedAgents} />}
@@ -61,11 +54,12 @@ export function DataTransferSettings() {
         <Tooltip.Root>
           <Tooltip.Trigger asChild>
             <Button
-              variant="ghost"
+              variant={url.startsWith("/settings") ? "secondary" : "ghost"}
               size="icon"
               className="filter-icon"
+              aria-current={url.startsWith("/settings") ? "page" : undefined}
               aria-label={tr("transfer.globalSettings")}
-              onClick={() => setOpen(true)}
+              onClick={() => navigate("/settings/appearance")}
             >
               <SlidersHorizontal aria-hidden="true" />
             </Button>
@@ -77,32 +71,6 @@ export function DataTransferSettings() {
           </Tooltip.Portal>
         </Tooltip.Root>
       </Tooltip.Provider>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="detail-dialog">
-          <DialogHeader>
-            <DialogTitle>{tr("transfer.globalSettings")}</DialogTitle>
-            <DialogDescription>
-              {tr("settings.globalSettingsHelp")}
-            </DialogDescription>
-          </DialogHeader>
-          <AppearanceSettings />
-          <ChatAccessSettings />
-          <VoiceSettings />
-          <ArchivedConversationsSettings />
-          <LanguageControl />
-          <CookiePreferences />
-          <ApiCompatibilityDetails />
-          <section className="detail-section">
-            <h3>{tr("transfer.exportAndImportData")}</h3>
-            <p className="small-note">
-              {tr(
-                "transfer.portableArchiveOfThisBeeTeamInstallationImportRequiresAn",
-              )}
-            </p>
-            <DataTransferPanel />
-          </section>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

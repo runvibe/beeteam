@@ -2,7 +2,7 @@ import { useRouteEntity } from "@/routing/entity-route";
 import { useApi } from "@/api/context";
 import { useQueryClient } from "@tanstack/react-query";
 import { destination, goBack, navigate, useLocation } from "@/routing/location";
-export type Area = "boards" | "agents" | "teams" | "home";
+export type Area = "boards" | "agents" | "teams" | "home" | "settings";
 /** Navigation is derived from URL, never a parallel Zustand state. */
 export function useUi<T = ReturnType<typeof state>>(
   selector?: (value: ReturnType<typeof state>) => T,
@@ -58,13 +58,15 @@ function state(url: string) {
   const [path] = url.split("?");
   const [, resource, id] = path.split("/");
   return {
-    area: (resource === "home"
-      ? "home"
-      : resource === "agents"
-        ? "agents"
-        : resource === "teams"
-          ? "teams"
-          : "boards") as Area,
+    area: (resource === "settings"
+      ? "settings"
+      : resource === "home"
+        ? "home"
+        : resource === "agents"
+          ? "agents"
+          : resource === "teams"
+            ? "teams"
+            : "boards") as Area,
     boardId: resource === "boards" ? id || null : null,
     taskId: resource === "tasks" ? id || null : null,
     agentId: resource === "agents" ? id || null : null,

@@ -183,7 +183,7 @@ export function subroute(path: string) {
   return path + `?${params}`;
 }
 export function isKnownRoute(url: string) {
-  return /^\/(?:home|boards(?:\/[^/]+(?:\/settings)?)?|tasks\/[^/]+|agents(?:\/[^/]+(?:\/settings)?)?|teams(?:\/[^/]+(?:\/settings)?)?)?\/?$/.test(
+  return /^\/(?:settings(?:\/(?:appearance|chat|voice|archived|language|privacy|connection|data))?|home|boards(?:\/[^/]+(?:\/settings)?)?|tasks\/[^/]+|agents(?:\/[^/]+(?:\/settings)?)?|teams(?:\/[^/]+(?:\/settings)?)?)?\/?$/.test(
     url.split("?")[0],
   );
 }

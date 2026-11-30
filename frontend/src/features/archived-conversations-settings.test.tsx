@@ -72,6 +72,9 @@ it("paginates and opens archived history without a composer or file recovery", a
   fireEvent.click(screen.getByRole("button", { name: "Direct archived chat" }));
   expect(await screen.findByText("Saved text")).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back to archived conversations" }));
+  expect(screen.getByRole("button", { name: "Second chat" })).toBeTruthy();
   expect(api.messages).toHaveBeenCalledWith("c1", undefined);
 });
 it("keeps a failed list retryable and shows the empty state", async () => {

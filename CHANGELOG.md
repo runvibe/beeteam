@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Give global settings a dedicated workspace with left navigation and separate, linkable pages. Browse archived conversations and read their history without modals, with inline removal confirmation and responsive navigation.
+
 - Archive conversations and manage archived conversations from app settings, including read-only history, restoration and removal from Bee Team. Protect pending work and voice calls, and preserve provider sessions, files and task history.
 
 - Move Hive navigation into the desktop content header, with compact icons in narrow panels; keep mobile navigation above the content.

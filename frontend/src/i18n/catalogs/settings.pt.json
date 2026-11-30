@@ -52,5 +52,13 @@
   "conversationProtected": "O histórico de conversa da tarefa é protegido.",
   "archiveBeforeDelete": "Arquive esta conversa antes de excluí-la.",
   "conversationChanged": "Esta conversa mudou. Atualize e tente novamente.",
-  "conversationMissing": "Esta conversa não está mais disponível."
+  "conversationMissing": "Esta conversa não está mais disponível.",
+  "navigation": "Seções de configurações",
+  "voicePage": "Voz",
+  "languagePage": "Idioma",
+  "privacyPage": "Privacidade",
+  "connectionPage": "Conexão",
+  "backToApp": "Voltar ao app",
+  "backToArchived": "Voltar às conversas arquivadas",
+  "archiveUnavailable": "Conversas arquivadas indisponíveis nesta conexão."
 }

@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { currentUrl, useLocation } from "@/routing/location";
 import { useUi, type Area } from "./ui";
 
-export type HiveArea = Exclude<Area, "home">;
+export type HiveArea = Exclude<Area, "home" | "settings">;
 
 type HiveNavigationState = {
   /** URL that the Hive destination reopens after visiting another section. */
@@ -17,7 +17,7 @@ export const useHiveNavigation = create<HiveNavigationState>()((set) => ({
 }));
 
 export function isHiveArea(area: Area): area is HiveArea {
-  return area !== "home";
+  return area !== "home" && area !== "settings";
 }
 
 export function lastHiveDestination() {

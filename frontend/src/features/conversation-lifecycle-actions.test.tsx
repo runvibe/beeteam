@@ -55,6 +55,11 @@ it("requires confirmation before deleting an archived conversation", async () =>
     await screen.findByRole("button", { name: "Delete conversation" }),
   );
   expect(deleteConversation).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("button", { name: "Confirm deletion" })).toBeNull();
+  expect(deleteConversation).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Delete conversation" }));
   expect(
     screen.getByText(/session in Codex and files on disk will not be deleted/i),
   ).toBeTruthy();

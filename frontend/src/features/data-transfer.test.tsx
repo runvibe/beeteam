@@ -1,3 +1,4 @@
+import { SettingsWorkspace } from "./settings-workspace";
 import { setLocalePreference } from "@/i18n";
 import { afterEach, expect, it, vi } from "vitest";
 import {
@@ -134,21 +135,22 @@ it.each(["getter", "methods"])(
         }
       >
         <ApiProvider api={createMockApi({ delay: 0 })}>
-          <DataTransferSettings />
+          <DataTransferSettings /><SettingsWorkspace />
         </ApiProvider>
       </QueryClientProvider>,
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Global settings" }),
     );
+    await userEvent.click(screen.getByRole("link", { name: "Language" }));
     const selector = await screen.findByRole("combobox", { name: "Language" });
     fireEvent.keyDown(selector, { key: "ArrowDown" });
     fireEvent.click(await screen.findByRole("option", { name: "Português" }));
     expect(
       await screen.findByRole("combobox", { name: "Idioma" }),
     ).toHaveTextContent("Português");
-    expect(screen.getByRole("dialog")).toBeVisible();
-    expect(await screen.findByText(/Transferência desativada/)).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(location.pathname).toContain("/settings/language");
   },
 );
 

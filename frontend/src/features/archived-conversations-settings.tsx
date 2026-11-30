@@ -1,59 +1,54 @@
 import { useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useApi } from "@/api/context";
 import type {
   ManagedAgentApi,
   ManagedConversation,
 } from "@/api/managed-agents";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Failure } from "@/components/shared";
 import { RelativeTime } from "@/components/relative-time";
 import { t, useLocale } from "@/i18n";
 import { ConversationLifecycleActions } from "./conversation-lifecycle-actions";
-import { useArchiveCapability } from "./conversation-lifecycle-mutations";
 import { useSessionNames } from "./use-session-names";
 import { ChatMessage } from "./managed-agent-chat-parts";
 import "./archived-conversations.css";
 
 export function ArchivedConversationsSettings() {
+  useLocale();
   const { managedAgents } = useApi();
   if (
     !managedAgents ||
     typeof managedAgents.archivedConversations !== "function"
   )
-    return null;
+    return <p className="small-note">{t("settings.archiveUnavailable")}</p>;
   return <ArchiveSettings api={managedAgents} />;
 }
 function ArchiveSettings({ api }: { api: ManagedAgentApi }) {
   useLocale();
-  const supported = useArchiveCapability(api);
-  const [open, setOpen] = useState(false);
-  if (!supported) return null;
+  const capability = useQuery({
+    queryKey: ["conversation-archive-capability", api.scope],
+    queryFn: () => api.archiveAvailable(),
+    enabled: typeof api.archiveAvailable === "function",
+    retry: false,
+    staleTime: 60000,
+  });
+  if (capability.isLoading) return <p role="status">{t("sessions.loading")}</p>;
+  if (capability.isError)
+    return (
+      <>
+        <Failure error={capability.error} />
+        <Button onClick={() => void capability.refetch()}>
+          {t("sessions.retry")}
+        </Button>
+      </>
+    );
+  if (!capability.data)
+    return <p className="small-note">{t("settings.archiveUnavailable")}</p>;
   return (
     <section className="detail-section">
-      <h3>{t("settings.archivedConversations")}</h3>
       <p className="small-note">{t("settings.archivedConversationsHelp")}</p>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        {t("settings.manageArchivedConversations")}
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="archived-conversations-dialog">
-          <DialogHeader>
-            <DialogTitle>{t("settings.archivedConversations")}</DialogTitle>
-            <DialogDescription>
-              {t("settings.archivedConversationsHelp")}
-            </DialogDescription>
-          </DialogHeader>
-          {open && <ArchivedConversationList api={api} />}
-        </DialogContent>
-      </Dialog>
+      <ArchivedConversationList api={api} />
     </section>
   );
 }
@@ -71,6 +66,21 @@ export function ArchivedConversationList({ api }: { api: ManagedAgentApi }) {
     (r, i, all) => all.findIndex((x) => x.id === r.id) === i,
   );
   const names = useSessionNames(items, { agents: [], teams: [], boards: [] });
+  if (selected)
+    return (
+      <section className="archived-history-page">
+        <Button variant="ghost" onClick={() => setSelected(null)}>
+          {t("settings.backToArchived")}
+        </Button>
+        <h2>{selected.title}</h2>
+        <p className="small-note">{t("settings.archivedReadOnly")}</p>
+        <ArchivedConversationHistory
+          key={selected.id}
+          api={api}
+          conversation={selected}
+        />
+      </section>
+    );
   return (
     <>
       <div className="archived-conversations-list">
@@ -126,28 +136,6 @@ export function ArchivedConversationList({ api }: { api: ManagedAgentApi }) {
           </Button>
         )}
       </div>
-      <Dialog
-        open={!!selected}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-      >
-        <DialogContent className="archived-conversations-dialog">
-          <DialogHeader>
-            <DialogTitle>{selected?.title}</DialogTitle>
-            <DialogDescription>
-              {t("settings.archivedReadOnly")}
-            </DialogDescription>
-          </DialogHeader>
-          {selected && (
-            <ArchivedConversationHistory
-              key={selected.id}
-              api={api}
-              conversation={selected}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

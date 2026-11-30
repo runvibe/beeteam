@@ -1,3 +1,4 @@
+import { SettingsWorkspace } from "./features/settings-workspace";
 import { useLocale, t as tr } from "@/i18n";
 import { ApiCompatibilityBanner } from "./components/api-compatibility";
 
@@ -48,6 +49,7 @@ export function App({ homeEnabled = false }: { homeEnabled?: boolean } = {}) {
   const url = useLocation();
   const path = url.split("?")[0];
   const home = path === "/home";
+  const settings = path === "/settings" || path.startsWith("/settings/");
   const previousPath = useRef(path);
   useLayoutEffect(() => {
     const chat = useChatPanel.getState();
@@ -66,66 +68,71 @@ export function App({ homeEnabled = false }: { homeEnabled?: boolean } = {}) {
   const hive = isHiveArea(area);
   return (
     <ManagedVoiceProvider>
-    <MotionConfig reducedMotion="user">
-      <HeaderFiltersContext.Provider value={filterTarget}>
-        <div className="app-shell icon-navigation">
-          <NavigationRail homeEnabled={homeEnabled} />
-          <DetailContainerContext.Provider value={detailContainer}>
-            <ChatWorkspace sessions={<SessionsSidebar />}>
-              <div
-                className="main-shell"
-                id="content-panel"
-                hidden={home || !contentOpen}
-                data-workspace-panel="content"
-                data-hive={hive || undefined}
-                ref={setDetailContainer}
-              >
-                <ApiCompatibilityBanner />
-                <header className="topbar" data-dock-handle="content">
-                  {hive && <HiveNavigation />}
-                  <AppPath />
-                  <MobileContextPath />
-                  <div className="header-filter-slot" ref={setFilterTarget} />
-                  <ContentPanelClose />
-                </header>
-                <motion.main
-                  id="main-content"
-                  animate={pageAnimation}
-                  data-page-identity={pageIdentity}
-                >
-                  {!knownRoute ? (
-                    <div>
-                      <h1>{tr("common.pageNotFound")}</h1>
-                      <Button onClick={() => setArea("boards")}>
-                        {tr("common.goToBoards")}
-                      </Button>
-                    </div>
-                  ) : routeEntity.active &&
-                    (routeEntity.isPending ||
-                      (routeEntity.error && !routeEntity.data)) ? (
-                    <QueryState query={routeEntity}>{null}</QueryState>
-                  ) : taskId ? (
-                    <TaskPage />
-                  ) : agentId ? (
-                    <AgentPage />
-                  ) : teamId ? (
-                    <TeamPage />
-                  ) : area === "home" ? (
-                    null
-                  ) : area === "boards" ? (
-                    <Boards />
-                  ) : area === "agents" ? (
-                    <Agents />
-                  ) : (
-                    <Teams />
-                  )}
-                </motion.main>
-              </div>
-            </ChatWorkspace>
-          </DetailContainerContext.Provider>
-        </div>
-      </HeaderFiltersContext.Provider>
-    </MotionConfig>
+      <MotionConfig reducedMotion="user">
+        <HeaderFiltersContext.Provider value={filterTarget}>
+          <div className="app-shell icon-navigation">
+            <NavigationRail homeEnabled={homeEnabled} />
+            {settings && <SettingsWorkspace />}
+            <div className="workspace-preserved" hidden={settings}>
+              <DetailContainerContext.Provider value={detailContainer}>
+                <ChatWorkspace sessions={<SessionsSidebar />}>
+                  <div
+                    className="main-shell"
+                    id="content-panel"
+                    hidden={home || !contentOpen}
+                    data-workspace-panel="content"
+                    data-hive={hive || undefined}
+                    ref={setDetailContainer}
+                  >
+                    <ApiCompatibilityBanner />
+                    <header className="topbar" data-dock-handle="content">
+                      {hive && <HiveNavigation />}
+                      <AppPath />
+                      <MobileContextPath />
+                      <div
+                        className="header-filter-slot"
+                        ref={setFilterTarget}
+                      />
+                      <ContentPanelClose />
+                    </header>
+                    <motion.main
+                      id="main-content"
+                      animate={pageAnimation}
+                      data-page-identity={pageIdentity}
+                    >
+                      {!knownRoute ? (
+                        <div>
+                          <h1>{tr("common.pageNotFound")}</h1>
+                          <Button onClick={() => setArea("boards")}>
+                            {tr("common.goToBoards")}
+                          </Button>
+                        </div>
+                      ) : routeEntity.active &&
+                        (routeEntity.isPending ||
+                          (routeEntity.error && !routeEntity.data)) ? (
+                        <QueryState query={routeEntity}>{null}</QueryState>
+                      ) : taskId ? (
+                        <TaskPage />
+                      ) : agentId ? (
+                        <AgentPage />
+                      ) : teamId ? (
+                        <TeamPage />
+                      ) : area === "home" || settings ? null : area ===
+                        "boards" ? (
+                        <Boards />
+                      ) : area === "agents" ? (
+                        <Agents />
+                      ) : (
+                        <Teams />
+                      )}
+                    </motion.main>
+                  </div>
+                </ChatWorkspace>
+              </DetailContainerContext.Provider>
+            </div>
+          </div>
+        </HeaderFiltersContext.Provider>
+      </MotionConfig>
     </ManagedVoiceProvider>
   );
 }
