@@ -256,3 +256,5 @@ Removal is logical deletion within Bee Team, not secure erasure or disk cleanup:
 Global settings now occupy a dedicated workspace with a left sidebar and separate pages for Appearance, Chat, Voice, Archived conversations, Language, Privacy, Connection, and Data transfer. Each page has a direct `/app/settings/<section>` URL and supports browser navigation. On narrow screens, the section navigation scrolls horizontally. The chat workspace stays mounted while settings are open. Archived history opens in the settings page, and removal uses an inline confirmation instead of a modal.
 
 Planning documents for board note cards (not implemented): [design specification](docs/superpowers/specs/2026-11-30-note-cards-design.md) and [implementation plan](docs/superpowers/plans/2026-11-30-note-cards.md). The proposal covers visual/Markdown editing without AI, recoverable autosave, and independent note lifecycle.
+
+Planned manual creation of teams, agents, boards, tasks and notes: [implementation plan](docs/superpowers/plans/2026-11-30-manual-creation.md). This documents dedicated creation pages and human confirmation; the forms are not implemented yet.

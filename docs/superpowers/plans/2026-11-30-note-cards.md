@@ -155,3 +155,7 @@ Módulos novos propostos:
 Tarefas 1–4 firmam editor/contratos/persistência/board; 5–6 integram edição e salvamento; 7 é obrigatória antes de permitir notas em uma versão distribuída; 8 encerra a entrega. Não ativar capability para usuários enquanto transferência, lifecycle e editor não estiverem completos. Uma falha de fidelidade do editor é bloqueio de aceite, não motivo para descartar conteúdo.
 
 Critérios da spec 1/6/8: tarefas 2–3; 2/3/4: tarefas 1/5; 5: tarefa 6; 7: tarefa 4; 9: tarefas 3/7/8; 10: tarefas 5/8. Todos permanecem pendentes neste plano.
+
+## Integração com criação manual
+
+O [plano de criação manual](2026-11-30-manual-creation.md) acrescenta entradas globais/contextuais e delega ao fluxo de nota nova definido aqui. A fundação de drafts da tarefa 6 deve compartilhar o store tipado/IPC da tarefa 2 daquele plano, caso ambos sejam executados; manter as fachadas de notes, sem duplicar a persistência nativa. Não criar dois controladores enviando POST para o mesmo draft de nota.
