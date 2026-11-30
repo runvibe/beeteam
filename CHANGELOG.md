@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Archive conversations and manage archived conversations from app settings, including read-only history, restoration and removal from Bee Team. Protect pending work and voice calls, and preserve provider sessions, files and task history.
+
 - Move Hive navigation into the desktop content header, with compact icons in narrow panels; keep mobile navigation above the content.
 
 - Add an experimental macOS desktop app (Tauri) that runs the Bee Team server in its own process and opens the embedded UI in a native window, with optional settings in `~/.beeteam/desktop.env`. Quitting closes open event streams immediately instead of waiting on idle connections. A development mode (`node scripts/dev-desktop.mjs`) opens the window on the Vite dev server with hot reload and restarts the app when desktop code changes.

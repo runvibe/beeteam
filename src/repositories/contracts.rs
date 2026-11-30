@@ -173,9 +173,26 @@ pub trait ProjectOpener: Send + Sync {
 
 /// Local Codex voice integration lifecycle; process handles remain adapter-owned.
 pub trait VoiceProvider: Send + Sync {
+    /// Completes only after provider shutdown and finalized transcript collection.
+    fn wait_closed(&self, _id: String) -> RepositoryFuture<'_, ()> {
+        Box::pin(std::future::pending())
+    }
+    /// Release retained provider events only after their durable final flush.
+    fn release(&self, _id: String) -> RepositoryFuture<'_, ()> {
+        Box::pin(async { Ok(()) })
+    }
     fn voices(&self) -> RepositoryFuture<'_, Vec<String>>;
-    fn start(&self, sdp: String, instructions: String, voice: Option<String>) -> RepositoryFuture<'_, crate::dto::voice::VoiceConnection>;
-    fn events(&self, id: String, after: u64) -> RepositoryFuture<'_, crate::dto::voice::VoiceEvents>;
+    fn start(
+        &self,
+        sdp: String,
+        instructions: String,
+        voice: Option<String>,
+    ) -> RepositoryFuture<'_, crate::dto::voice::VoiceConnection>;
+    fn events(
+        &self,
+        id: String,
+        after: u64,
+    ) -> RepositoryFuture<'_, crate::dto::voice::VoiceEvents>;
     fn result(&self, id: String, call_id: String, content: String) -> RepositoryFuture<'_, ()>;
     fn context(&self, id: String, content: String) -> RepositoryFuture<'_, ()>;
     fn stop(&self, id: String) -> RepositoryFuture<'_, ()>;

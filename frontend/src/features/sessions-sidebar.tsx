@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ConversationLifecycleActions } from "./conversation-lifecycle-actions";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Popover } from "radix-ui";
 import {
@@ -17,7 +24,10 @@ import {
   X,
 } from "lucide-react";
 import { useApi, useList } from "@/api/context";
-import type { ManagedAgentApi, ManagedConversation } from "@/api/managed-agents";
+import type {
+  ManagedAgentApi,
+  ManagedConversation,
+} from "@/api/managed-agents";
 import { useLocale, t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/relative-time";
@@ -125,7 +135,9 @@ function SessionsSidebarContent({ api }: { api: ManagedAgentApi }) {
   });
   const items = [
     ...new Map(
-      sessions.data?.pages.flatMap((page) => page.items.map((item) => [item.id, item] as const)) ?? [],
+      sessions.data?.pages.flatMap((page) =>
+        page.items.map((item) => [item.id, item] as const),
+      ) ?? [],
     ).values(),
   ].filter((item) => matchesSearch(item, search));
   const names = useSessionNames(items, {
@@ -144,7 +156,8 @@ function SessionsSidebarContent({ api }: { api: ManagedAgentApi }) {
   };
   const startNew = () => {
     const chat = useChatPanel.getState();
-    const team = filters.teamIds.length === 1 ? filters.teamIds[0] : chat.teamId;
+    const team =
+      filters.teamIds.length === 1 ? filters.teamIds[0] : chat.teamId;
     chat.startNewSession(team);
     if (narrow) state.setDrawer(false);
   };
@@ -238,12 +251,20 @@ function SessionsSidebarContent({ api }: { api: ManagedAgentApi }) {
               variant="ghost"
               size="icon-sm"
               aria-label={`${t("sessions.sort")}: ${t(sort === "updated_desc" ? "sessions.newest" : "sessions.oldest")}`}
-              title={t(sort === "updated_desc" ? "sessions.newest" : "sessions.oldest")}
+              title={t(
+                sort === "updated_desc" ? "sessions.newest" : "sessions.oldest",
+              )}
               onClick={() =>
-                state.setSort(sort === "updated_desc" ? "updated_asc" : "updated_desc")
+                state.setSort(
+                  sort === "updated_desc" ? "updated_asc" : "updated_desc",
+                )
               }
             >
-              {sort === "updated_desc" ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
+              {sort === "updated_desc" ? (
+                <ArrowDownWideNarrow />
+              ) : (
+                <ArrowUpNarrowWide />
+              )}
             </Button>
             <Menu
               label={t("sessions.groupBy")}
@@ -254,12 +275,20 @@ function SessionsSidebarContent({ api }: { api: ManagedAgentApi }) {
             </Menu>
           </div>
         </div>
-        <nav ref={list} className="sessions-list" aria-label={t("sessions.title")}>
+        <nav
+          ref={list}
+          className="sessions-list"
+          aria-label={t("sessions.title")}
+        >
           {sessions.isPending && <p role="status">{t("sessions.loading")}</p>}
           {sessions.error && (
             <div role="alert" className="sessions-message">
               {t("sessions.error")}
-              <Button variant="ghost" size="sm" onClick={() => void sessions.refetch()}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void sessions.refetch()}
+              >
                 {t("sessions.retry")}
               </Button>
             </div>
@@ -270,7 +299,10 @@ function SessionsSidebarContent({ api }: { api: ManagedAgentApi }) {
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={names.isFetching || failedLists.some((query) => query.isFetching)}
+                disabled={
+                  names.isFetching ||
+                  failedLists.some((query) => query.isFetching)
+                }
                 onClick={() =>
                   void Promise.all([
                     names.retry(),
@@ -319,7 +351,11 @@ function SessionsSidebarContent({ api }: { api: ManagedAgentApi }) {
               {t("sessions.loadMore")}
             </Button>
           )}
-          <div ref={sentinel} className="sessions-sentinel" aria-hidden="true" />
+          <div
+            ref={sentinel}
+            className="sessions-sentinel"
+            aria-hidden="true"
+          />
         </nav>
       </aside>
     </>
@@ -449,7 +485,10 @@ type ListProps = {
   onChoose: (item: ManagedConversation) => void;
 };
 
-function GroupList({ groups, ...props }: ListProps & { groups: SessionGroup[] }) {
+function GroupList({
+  groups,
+  ...props
+}: ListProps & { groups: SessionGroup[] }) {
   return (
     <ul className="sessions-groups" role="list">
       {groups.map((group) => (
@@ -492,6 +531,7 @@ function SessionItems({
   activeId,
   onChoose,
 }: ListProps & { items: ManagedConversation[] }) {
+  const { managedAgents } = useApi();
   return (
     <ul className="sessions-items" role="list">
       {items.map((item) => (
@@ -514,6 +554,13 @@ function SessionItems({
               <RelativeTime value={item.updatedAt} />
             </span>
           </button>
+          {managedAgents && (
+            <ConversationLifecycleActions
+              api={managedAgents}
+              conversation={item}
+              menu
+            />
+          )}
         </li>
       ))}
     </ul>

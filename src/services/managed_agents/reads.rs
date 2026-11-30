@@ -29,6 +29,14 @@ pub struct MessageImage {
     pub bytes: Vec<u8>,
 }
 impl ManagedAgentService {
+    pub(crate) async fn conversation_visible(&self, id: Uuid) -> Result<()> {
+        let mut c = command("conversation");
+        c.params.insert("conversationId".into(), id.to_string());
+        let u = self.store.read(&c).await?;
+        u.records.get("managed_conversations", id)?;
+        u.rollback().await
+    }
+
     pub async fn message_image(
         &self,
         conversation: Uuid,
@@ -40,6 +48,7 @@ impl ManagedAgentService {
             .insert("conversationId".into(), conversation.to_string());
         c.params.insert("messageId".into(), message.to_string());
         let mut u = self.store.read(&c).await?;
+        u.records.get("managed_conversations", conversation)?;
         let m = u.records.get("managed_messages", message)?;
         if m.reference("conversationId") != Some(conversation) {
             return Err(Failure::missing());
@@ -84,6 +93,15 @@ impl ManagedAgentService {
         }
         let u = self.store.read(&c).await?;
         let r = &u.records;
+        if let Some(id) = c.params.get("requestId") {
+            let request = r.get("managed_requests", crate::dto::backend::parse_id(id)?)?;
+            r.get(
+                "managed_conversations",
+                request
+                    .reference("conversationId")
+                    .ok_or_else(Failure::missing)?,
+            )?;
+        }
         let limit = c.q("limit").as_u64().unwrap_or(50).clamp(1, 100) as usize;
         let out = match c.operation.as_str() {
             "managed:config" => configuration(r, c.id("agentId")?)?,

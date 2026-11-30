@@ -12,8 +12,17 @@ pub fn tools() -> Vec<Value> {
         serde_json::from_str(include_str!("../../docs/proposals/managed-agents-mcp.json")).unwrap();
     v["tools"].as_array().unwrap().iter().map(|t|{let mut t=t.clone();t.as_object_mut().unwrap().remove("x-http-operation");t["description"]=json!("Send requests to Bee Team-owned agents or inspect/configure their execution. Never accepts an external provider session ID. Requests may execute code locally; actors are metadata, not authentication.");t}).collect()
 }
+pub(super) fn lifecycle_tool(name: &str) -> bool {
+    matches!(
+        name,
+        "listArchivedManagedConversations"
+            | "archiveManagedConversation"
+            | "restoreManagedConversation"
+            | "deleteManagedConversation"
+    )
+}
 pub async fn call(state: &AppState, name: &str, args: Value) -> Result<Value> {
-    if !state.leader_chat().is_configured() {
+    if !state.leader_chat().is_configured() && !lifecycle_tool(name) {
         return Err(Failure::new(
             "local_action_forbidden",
             "Managed MCP requires the protected local runtime",
@@ -38,6 +47,10 @@ pub async fn call(state: &AppState, name: &str, args: Value) -> Result<Value> {
         "reconcileAgentRequest" => "reconcile",
         "decideAgentRequestApproval" => "decision",
         "listAgentSessions" => "sessions",
+        "listArchivedManagedConversations" => "archived-conversations",
+        "archiveManagedConversation" => "archive-conversation",
+        "restoreManagedConversation" => "restore-conversation",
+        "deleteManagedConversation" => "delete-conversation",
         "updateAgentConversation" => "update-conversation",
         "recoverAgentConversationMessageFiles" => "recover-files",
         _ => return Err(Failure::missing()),
@@ -61,7 +74,7 @@ pub async fn call(state: &AppState, name: &str, args: Value) -> Result<Value> {
         .map(uuid::Uuid::parse_str)
         .transpose()
         .map_err(|_| Failure::invalid("Invalid key"))?;
-    if op == "sessions" {
+    if matches!(op, "sessions" | "archived-conversations") {
         let query = c
             .query
             .iter()
@@ -72,7 +85,15 @@ pub async fn call(state: &AppState, name: &str, args: Value) -> Result<Value> {
                 )
             })
             .collect();
-        return Ok(json!({"data":state.managed_agents().sessions(&query).await?}));
+        let data = if op == "sessions" {
+            state.managed_agents().sessions(&query).await?
+        } else {
+            state
+                .managed_agents()
+                .archived_conversations(&query)
+                .await?
+        };
+        return Ok(json!({"data":data}));
     }
     let data = if op == "recover-files" {
         state.managed_agents().recover_files(c).await?
@@ -80,7 +101,14 @@ pub async fn call(state: &AppState, name: &str, args: Value) -> Result<Value> {
         state.managed_agents().reconcile(c).await?
     } else if matches!(
         op,
-        "send" | "configure" | "cancel" | "decision" | "update-conversation"
+        "send"
+            | "configure"
+            | "cancel"
+            | "decision"
+            | "update-conversation"
+            | "archive-conversation"
+            | "restore-conversation"
+            | "delete-conversation"
     ) {
         state.managed_agents().write(c, "mcp").await?
     } else {

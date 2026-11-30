@@ -187,6 +187,7 @@ impl ManagedAgentService {
             u.rollback().await?;
             return Ok(out.data);
         }
+        lifecycle::writable(&u.records, conversation)?;
         let row = u.records.get("managed_messages", message)?;
         if row.reference("conversationId") != Some(conversation) || row.data["role"] != "agent" {
             return Err(Failure::missing());
@@ -215,6 +216,7 @@ impl ManagedAgentService {
             u.rollback().await?;
             return Ok(out.data);
         }
+        lifecycle::writable(&u.records, conversation)?;
         let row = u.records.get("managed_messages", message)?;
         if row.reference("conversationId") != Some(conversation) || row.data["role"] != "agent" {
             return Err(Failure::missing());
@@ -254,6 +256,7 @@ impl ManagedAgentService {
             .insert("conversationId".into(), conversation.to_string());
         c.params.insert("messageId".into(), message.to_string());
         let mut u = self.store.read(&c).await?;
+        u.records.get("managed_conversations", conversation)?;
         let row = u.records.get("managed_messages", message)?;
         if row.reference("conversationId") != Some(conversation) {
             return Err(Failure::missing());

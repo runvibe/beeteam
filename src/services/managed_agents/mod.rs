@@ -2,11 +2,12 @@
 pub mod conversation;
 mod execution;
 mod files;
+mod lifecycle;
+mod prepare_conversation;
 mod reads;
 mod sessions;
-mod writes;
-mod prepare_conversation;
 mod voice_history;
+mod writes;
 use crate::{
     dto::{backend::*, managed_agents::*, managed_sessions::*},
     repositories::{
@@ -22,6 +23,7 @@ use uuid::Uuid;
 #[derive(Clone)]
 pub struct ManagedAgentService {
     store: Arc<dyn ResourceStore>,
+    pub(crate) activity: crate::services::conversation_activity::ConversationActivity,
     provider: Option<Arc<dyn IntegratedProvider>>,
     installation: String,
     controls: Arc<Mutex<HashMap<Uuid, mpsc::Sender<Control>>>>,
@@ -31,6 +33,7 @@ impl ManagedAgentService {
     pub fn new(store: Arc<dyn ResourceStore>) -> Self {
         Self {
             store,
+            activity: Default::default(),
             provider: None,
             installation: String::new(),
             controls: Default::default(),
@@ -139,6 +142,11 @@ fn public(r: &Record) -> Value {
     }
     if matches!(r.table, "managed_requests" | "managed_conversations") {
         v["updatedAt"] = json!(r.updated_at);
+        if r.table == "managed_conversations" {
+            v["archivedAt"] = json!(r.archived_at);
+            v["deletedAt"] = json!(r.deleted_at);
+            v["canonical"] = json!(r.data["canonical"] == true);
+        }
     }
     v
 }

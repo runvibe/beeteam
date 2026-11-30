@@ -118,9 +118,17 @@ pub fn create_router_with_frontend(
 
     #[cfg(feature = "mcp")]
     let api_router = if config.mcp.enabled {
-        api_router.merge(mcp::router(&config.mcp, state.clone()).layer(
-            axum::middleware::from_fn_with_state(state.clone(), data_transfer::origin),
-        ))
+        api_router.merge(
+            mcp::router(&config.mcp, state.clone())
+                .layer(axum::middleware::from_fn_with_state(
+                    local_access::Policy::new(config, false),
+                    local_access::annotate,
+                ))
+                .layer(axum::middleware::from_fn_with_state(
+                    state.clone(),
+                    data_transfer::origin,
+                )),
+        )
     } else {
         api_router
     };

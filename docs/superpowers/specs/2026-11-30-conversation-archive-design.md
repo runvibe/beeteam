@@ -1,6 +1,6 @@
 # Arquivamento e exclusão de conversas
 
-Status: proposta para revisão; implementação não autorizada por este documento.
+Status: implementação autorizada pelo usuário após a revisão do plano; validação registrada no relatório de entrega.
 Data: 2026-11-30.
 Base inspecionada: `codephi-atualizacao-da-branch`, commit `c80b0f8`.
 
@@ -8,7 +8,7 @@ Base inspecionada: `codephi-atualizacao-da-branch`, commit `c80b0f8`.
 
 Permitir organizar as conversas do Bee Team arquivando as que não precisam ficar na lista principal. Disponibilizar uma seção **Configurações → Conversas arquivadas** para consultar, restaurar ou excluir conversas arquivadas.
 
-O usuário solicitou arquivamento e uma seção de configurações para remoção. Restauração, bloqueios durante execução e a semântica de exclusão abaixo são decisões propostas pelo autor, não escolhas já confirmadas pelo usuário.
+O usuário solicitou arquivamento e uma seção de configurações para remoção. Restauração, bloqueios durante execução e a semântica de exclusão abaixo integram a especificação revisada que o usuário autorizou implementar.
 
 Abranger conversas integradas de texto e voz armazenadas em `managed_conversations`, tanto de equipes quanto conversas diretas com agentes. Não alterar referências externas (`chat_references`), chats legados em `leader_chats`, tarefas ou sessões pertencentes ao Codex Desktop.
 

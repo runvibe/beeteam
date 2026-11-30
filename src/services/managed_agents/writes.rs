@@ -1,7 +1,15 @@
 use super::*;
 impl ManagedAgentService {
     pub async fn write(&self, mut c: Command, origin: &str) -> Result<Value> {
-        self.recover().await?;
+        let lifecycle_action = matches!(
+            c.operation.as_str(),
+            "managed:archive-conversation"
+                | "managed:restore-conversation"
+                | "managed:delete-conversation"
+        );
+        if !lifecycle_action {
+            self.recover().await?;
+        }
         let key = c
             .idempotency_key
             .ok_or_else(|| Failure::new("version_required", "Idempotency-Key required"))?;
@@ -35,6 +43,11 @@ impl ManagedAgentService {
         }
         let hash =
             serde_json::to_string(&json!({"body":hash_body,"version":c.expected_version})).unwrap();
+        let activity = if lifecycle_action {
+            Some(self.activity.lock(c.id("conversationId")?).await)
+        } else {
+            None
+        };
         let mut u = self.store.begin().await?;
         if let Some(out) = u.replay("managed-local", &op, key, &hash).await? {
             if c.operation == "managed:send" {
@@ -61,8 +74,63 @@ impl ManagedAgentService {
             u.rollback().await?;
             return Ok(out.data);
         }
+        // Check retained children only after replay lookup: old response snapshots remain valid.
+        if let Some(id) = c.params.get("requestId") {
+            let request = u
+                .records
+                .get("managed_requests", crate::dto::backend::parse_id(id)?)?;
+            lifecycle::writable(
+                &u.records,
+                request
+                    .reference("conversationId")
+                    .ok_or_else(Failure::missing)?,
+            )?;
+        }
+        if let Some(id) = c.params.get("approvalId") {
+            let approval = u
+                .records
+                .get("managed_approvals", crate::dto::backend::parse_id(id)?)?;
+            let request = u.records.get(
+                "managed_requests",
+                approval
+                    .reference("requestId")
+                    .ok_or_else(Failure::missing)?,
+            )?;
+            lifecycle::writable(
+                &u.records,
+                request
+                    .reference("conversationId")
+                    .ok_or_else(Failure::missing)?,
+            )?;
+        }
         let mut control = None;
         let (data, agent) = match c.operation.as_str() {
+            "managed:archive-conversation"
+            | "managed:restore-conversation"
+            | "managed:delete-conversation" => {
+                use crate::dto::conversation_lifecycle::ConversationLifecycleAction::*;
+                if !c.body.is_null() {
+                    return Err(Failure::invalid("No body accepted"));
+                }
+                let id = c.id("conversationId")?;
+                let row = u.records.get("managed_conversations", id)?;
+                check_version(row, &c)?;
+                let agent = row.reference("agentId").ok_or_else(Failure::missing)?;
+                if c.operation != "managed:restore-conversation"
+                    && activity.as_ref().is_some_and(|n| **n > 0)
+                {
+                    return Err(Failure::new(
+                        "conversation_busy",
+                        "End the active voice call first",
+                    ));
+                }
+                let action = match c.operation.as_str() {
+                    "managed:archive-conversation" => Archive,
+                    "managed:restore-conversation" => Restore,
+                    _ => Delete,
+                };
+                (lifecycle::apply(&mut u.records, id, action)?, agent)
+            }
             "managed:configure" => {
                 let id = c.id("agentId")?;
                 let a = u.records.get("agents", id)?;
@@ -155,7 +223,8 @@ impl ManagedAgentService {
                 {
                     return Err(Failure::new("queue_full", "Agent queue is full"));
                 }
-                let conversation = prepare_conversation::prepare(&mut u.records, id, &b, &self.installation)?;
+                let conversation =
+                    prepare_conversation::prepare(&mut u.records, id, &b, &self.installation)?;
                 let generation = conversation.data["configurationVersion"].clone();
                 let mut row = Record::new(
                     "managed_requests",
@@ -265,6 +334,7 @@ impl ManagedAgentService {
             }
             "managed:update-conversation" => {
                 let id = c.id("conversationId")?;
+                lifecycle::writable(&u.records, id)?;
                 let row = u.records.get("managed_conversations", id)?;
                 check_version(row, &c)?;
                 let patch: PatchConversation = serde_json::from_value(c.body.clone())
@@ -303,7 +373,9 @@ impl ManagedAgentService {
                 let _ = tx.send(control).await;
             }
         }
-        self.schedule(agent);
+        if !lifecycle_action {
+            self.schedule(agent);
+        }
         Ok(data)
     }
 }

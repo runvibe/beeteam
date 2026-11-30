@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
-    "title": "Bee Team-owned agents — contract-first proposal",
+    "title": "Bee Team-owned agents \u00e2\u20ac\u201d contract-first proposal",
     "version": "0.1.0-draft",
     "description": "Next contract only. No routes or advertised MCP tools implemented by this file. Agent creation remains createAgent in the existing RA contract without session fields; configure execution separately."
   },
@@ -520,6 +520,63 @@
             }
           }
         }
+      },
+      "delete": {
+        "operationId": "deleteManagedConversation",
+        "x-contract-status": "proposed",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful contract response. This proposal is not an active runtime endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedConversation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See normative status mapping.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Manage Bee Team conversation lifecycle without calling the provider. Removal is logical, not physical erasure."
       }
     },
     "/api/v2/agent-conversations/{conversationId}/messages": {
@@ -1143,6 +1200,173 @@
         },
         "description": "Recover cited files from the original local installation, using message version and an idempotency key. No client-supplied paths."
       }
+    },
+    "/api/v2/agent-conversations/{conversationId}/archive": {
+      "post": {
+        "operationId": "archiveManagedConversation",
+        "x-contract-status": "proposed",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful contract response. This proposal is not an active runtime endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See normative status mapping.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Manage Bee Team conversation lifecycle without calling the provider. Removal is logical, not physical erasure."
+      }
+    },
+    "/api/v2/agent-conversations/{conversationId}/restore": {
+      "post": {
+        "operationId": "restoreManagedConversation",
+        "x-contract-status": "proposed",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful contract response. This proposal is not an active runtime endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See normative status mapping.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Manage Bee Team conversation lifecycle without calling the provider. Removal is logical, not physical erasure."
+      }
+    },
+    "/api/v2/archived-agent-conversations": {
+      "get": {
+        "operationId": "listArchivedManagedConversations",
+        "x-contract-status": "proposed",
+        "description": "Archived non-canonical conversations across agents, including direct conversations; ordered by archivedAt descending.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful contract response. This proposal is not an active runtime endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See normative status mapping.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1254,7 +1478,12 @@
       },
       "AccessMode": {
         "type": "string",
-        "enum": ["read_only", "standard", "full_access", "codex_config"]
+        "enum": [
+          "read_only",
+          "standard",
+          "full_access",
+          "codex_config"
+        ]
       },
       "SendAgentRequest": {
         "type": "object",
@@ -1592,6 +1821,23 @@
             "type": "string",
             "format": "date-time",
             "description": "Last session activity or metadata change."
+          },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "canonical": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1691,8 +1937,14 @@
           "reasoning": {
             "description": "Cumulative reasoning summary shown collapsed in chat. Never contains raw model reasoning.",
             "anyOf": [
-              { "type": "string", "maxLength": 16384, "x-maxBytes": 16384 },
-              { "type": "null" }
+              {
+                "type": "string",
+                "maxLength": 16384,
+                "x-maxBytes": 16384
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "version": {
@@ -2167,6 +2419,30 @@
           "index",
           "name",
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "DeletedConversation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "deletedAt"
         ],
         "additionalProperties": false
       }

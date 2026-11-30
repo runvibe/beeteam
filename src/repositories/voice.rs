@@ -8,13 +8,13 @@ use crate::{
     },
     repositories::contracts::{RepositoryFuture, VoiceProvider},
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     collections::{HashMap, VecDeque},
     sync::Arc,
     time::{Duration, Instant},
 };
-use tokio::sync::{Mutex, Semaphore, mpsc, oneshot, watch};
+use tokio::sync::{mpsc, oneshot, watch, Mutex, Semaphore};
 use uuid::Uuid;
 use wire::Wire;
 const MAX_EVENTS: usize = 256;
@@ -23,6 +23,7 @@ struct Session {
     commands: mpsc::Sender<Command>,
     events: Arc<Mutex<Events>>,
     done: watch::Receiver<bool>,
+    outcome: Arc<Mutex<Option<Result<()>>>>,
 }
 #[derive(Default)]
 struct Events {
@@ -112,6 +113,28 @@ impl CodexVoiceProvider {
     }
 }
 impl VoiceProvider for CodexVoiceProvider {
+    fn wait_closed(&self, id: String) -> RepositoryFuture<'_, ()> {
+        Box::pin(async move {
+            let mut session = self.session(&id).await?;
+            while !*session.done.borrow() {
+                session.done.changed().await.map_err(|_| unavailable())?;
+            }
+            let outcome = session
+                .outcome
+                .lock()
+                .await
+                .clone()
+                .ok_or_else(unavailable)?;
+            outcome
+        })
+    }
+    fn release(&self, id: String) -> RepositoryFuture<'_, ()> {
+        Box::pin(async move {
+            self.sessions.lock().await.remove(&id);
+            Ok(())
+        })
+    }
+
     fn voices(&self) -> RepositoryFuture<'_, Vec<String>> {
         Box::pin(async move {
             let mut cached = self.voices.lock().await;
@@ -150,6 +173,7 @@ impl VoiceProvider for CodexVoiceProvider {
             let id = Uuid::new_v4().to_string();
             let (tx, mut rx) = mpsc::channel(16);
             let (finished, done) = watch::channel(false);
+            let outcome = Arc::new(Mutex::new(None));
             let events = Arc::new(Mutex::new(Events {
                 last_seen: Some(Instant::now()),
                 ..Default::default()
@@ -160,14 +184,15 @@ impl VoiceProvider for CodexVoiceProvider {
                     commands: tx,
                     events: events.clone(),
                     done,
+                    outcome: outcome.clone(),
                 },
             );
-            let sessions = self.sessions.clone();
-            let key = id.clone();
             tokio::spawn(async move {
                 let _permit = permit;
                 runner::run(&mut wire, &mut rx, &events).await;
-                let final_messages = wire.stop().await.unwrap_or_default();
+                let stopped = wire.stop().await;
+                let status = stopped.as_ref().map(|_| ()).map_err(Clone::clone);
+                let final_messages = stopped.unwrap_or_default();
                 for message in final_messages {
                     if message["method"] == "thread/realtime/transcript/done" {
                         let params = &message["params"];
@@ -177,11 +202,10 @@ impl VoiceProvider for CodexVoiceProvider {
                         );
                     }
                 }
+                *outcome.lock().await = Some(status);
                 let _ = finished.send(true);
                 drop(_permit);
-                // Retain finalized text for persistence/retry after graceful stop or disconnect.
-                tokio::time::sleep(Duration::from_secs(120)).await;
-                sessions.lock().await.remove(&key);
+                // Finalized data is retained until the service durably flushes and releases it.
             });
             Ok(VoiceConnection { id, sdp: answer })
         })
@@ -219,14 +243,24 @@ impl VoiceProvider for CodexVoiceProvider {
                 return Ok(());
             };
             if *session.done.borrow() {
-                return Ok(());
+                return session
+                    .outcome
+                    .lock()
+                    .await
+                    .clone()
+                    .ok_or_else(unavailable)?;
             }
             let _ = session.commands.send(Command::Stop).await;
             tokio::time::timeout(Duration::from_secs(12), async {
                 while !*session.done.borrow() {
                     session.done.changed().await.map_err(|_| unavailable())?;
                 }
-                Ok(())
+                session
+                    .outcome
+                    .lock()
+                    .await
+                    .clone()
+                    .ok_or_else(unavailable)?
             })
             .await
             .map_err(|_| unavailable())?

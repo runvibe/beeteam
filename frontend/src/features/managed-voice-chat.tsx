@@ -123,3 +123,19 @@ function VoiceView({ owner, ...props }: Props & { owner: VoiceSessionOwner }) {
     </div>
   );
 }
+
+const noVoiceSubscribe = () => () => {};
+const noVoiceActive = () => false;
+export function useConversationVoiceActive(id: string) {
+  const owner = useContext(VoiceContext);
+  return useSyncExternalStore(
+    owner?.subscribe ?? noVoiceSubscribe,
+    owner
+      ? () => {
+          const value = owner.snapshot();
+          return value.state !== "idle" && value.conversation === id;
+        }
+      : noVoiceActive,
+    noVoiceActive,
+  );
+}

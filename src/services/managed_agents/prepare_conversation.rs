@@ -34,6 +34,7 @@ pub(super) fn prepare(
         a.data["managedGeneration"].clone()
     };
     let conversation = if let Some(cid) = b.conversation_id {
+        lifecycle::writable(records, cid)?;
         let row = records.get("managed_conversations", cid)?;
         if row.reference("agentId") != Some(id)
             || b.task_id

@@ -1,0 +1,58 @@
+.archived-conversations-dialog {
+  width: min(48rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
+}
+.archived-conversations-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.archived-conversation-row {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.archived-conversation-title {
+  max-width: 100%;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  text-align: left;
+}
+.archived-conversation-actions,
+.conversation-lifecycle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.conversation-archive-notice {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+.sessions-items > li {
+  position: relative;
+}
+.sessions-items > li > .conversation-lifecycle-actions {
+  position: absolute;
+  right: 0.25rem;
+  top: 0.25rem;
+}
+.sessions-items > li:has(> .conversation-lifecycle-actions) > .sessions-item {
+  padding-right: 2.5rem;
+}

@@ -17,6 +17,23 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
             load(tx, &mut r, table, "CAST(id AS TEXT)=$1", id, "", 1, false).await?;
         }
     }
+    if let Some(id) = c.params.get("requestId") {
+        let cid = r
+            .get("managed_requests", crate::dto::backend::parse_id(id)?)?
+            .reference("conversationId")
+            .ok_or_else(crate::dto::backend::Failure::missing)?;
+        load(
+            tx,
+            &mut r,
+            "managed_conversations",
+            "CAST(id AS TEXT)=$1",
+            &cid.to_string(),
+            "",
+            1,
+            false,
+        )
+        .await?;
+    }
     let limit = c.q("limit").as_u64().unwrap_or(50).clamp(1, 100) as i64;
     let before = c
         .q("before")
@@ -25,7 +42,7 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
         .to_owned();
     match c.operation.as_str() {
         "managed:team-approvals" => {
-            let rows = sqlx::query("SELECT a.* FROM managed_approvals a JOIN memberships m ON m.agent_id=json_extract(a.data,'$.agentId') AND m.deleted_at IS NULL JOIN agents ag ON ag.id=m.agent_id AND ag.deleted_at IS NULL JOIN managed_requests q ON q.id=json_extract(a.data,'$.requestId') AND q.deleted_at IS NULL WHERE a.deleted_at IS NULL AND json_extract(a.data,'$.state')='pending' AND m.team_id=$1 AND a.id<$2 ORDER BY a.id DESC LIMIT $3")
+            let rows = sqlx::query("SELECT a.* FROM managed_approvals a JOIN memberships m ON m.agent_id=json_extract(a.data,'$.agentId') AND m.deleted_at IS NULL JOIN agents ag ON ag.id=m.agent_id AND ag.deleted_at IS NULL JOIN managed_requests q ON q.id=json_extract(a.data,'$.requestId') AND q.deleted_at IS NULL WHERE EXISTS (SELECT 1 FROM managed_conversations c WHERE CAST(c.id AS TEXT)=json_extract(q.data,'$.conversationId') AND c.deleted_at IS NULL) AND a.deleted_at IS NULL AND json_extract(a.data,'$.state')='pending' AND m.team_id=$1 AND a.id<$2 ORDER BY a.id DESC LIMIT $3")
                 .bind(c.id("teamId")?.to_string()).bind(&before).bind(limit + 1)
                 .fetch_all(&mut **tx).await?;
             let mut agent_ids = Vec::new();
@@ -90,7 +107,7 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
                 tx,
                 &mut r,
                 table,
-                "json_extract(data,'$.agentId')=$1",
+                if table == "managed_conversations" { "json_extract(data,'$.agentId')=$1 AND archived_at IS NULL" } else { "json_extract(data,'$.agentId')=$1 AND EXISTS (SELECT 1 FROM managed_conversations c WHERE CAST(c.id AS TEXT)=json_extract(managed_requests.data,'$.conversationId') AND c.deleted_at IS NULL AND c.archived_at IS NULL)" },
                 &c.id("agentId")?.to_string(),
                 &before,
                 limit + 1,
@@ -98,10 +115,16 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
             )
             .await?;
         }
+        "managed:archived-conversations" => {
+            for row in sqlx::query("SELECT * FROM managed_conversations WHERE deleted_at IS NULL AND archived_at IS NOT NULL AND COALESCE(json_extract(data,'$.canonical'),0) != 1 AND ($1='' OR (archived_at COLLATE beeteam_timestamp,id)<($1,$2)) ORDER BY archived_at COLLATE beeteam_timestamp DESC,id DESC LIMIT $3")
+                .bind(c.q("afterTime").as_str().unwrap_or("").to_owned()).bind(c.q("afterId").as_str().unwrap_or("").to_owned()).bind(limit+1).fetch_all(&mut **tx).await? {
+                r.insert(super::reads::record("managed_conversations",&row));
+            }
+        }
         "managed:sessions" => {
             let ascending = c.q("ascending").as_bool().unwrap_or(false);
             let (compare, order) = if ascending { (">", "ASC") } else { ("<", "DESC") };
-            let sql = format!("SELECT * FROM managed_conversations WHERE deleted_at IS NULL AND json_extract(data,'$.teamId') IS NOT NULL AND (json_array_length($1)=0 OR json_extract(data,'$.teamId') IN (SELECT value FROM json_each($1))) AND (json_array_length($2)=0 OR json_extract(data,'$.agentId') IN (SELECT value FROM json_each($2))) AND (NOT $3 OR json_extract(data,'$.boardId') IN (SELECT value FROM json_each($4)) OR ($5 AND json_extract(data,'$.boardId') IS NULL)) AND ($6='' OR (updated_at,id) {compare} ($6,$7)) ORDER BY updated_at {order}, id {order} LIMIT $8");
+            let sql = format!("SELECT * FROM managed_conversations WHERE deleted_at IS NULL AND archived_at IS NULL AND json_extract(data,'$.teamId') IS NOT NULL AND (json_array_length($1)=0 OR json_extract(data,'$.teamId') IN (SELECT value FROM json_each($1))) AND (json_array_length($2)=0 OR json_extract(data,'$.agentId') IN (SELECT value FROM json_each($2))) AND (NOT $3 OR json_extract(data,'$.boardId') IN (SELECT value FROM json_each($4)) OR ($5 AND json_extract(data,'$.boardId') IS NULL)) AND ($6='' OR (updated_at,id) {compare} ($6,$7)) ORDER BY updated_at {order}, id {order} LIMIT $8");
             for row in sqlx::query(sqlx::AssertSqlSafe(sql))
                 .bind(c.q("teamIds").to_string())
                 .bind(c.q("agentIds").to_string())

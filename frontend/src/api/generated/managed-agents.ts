@@ -92,7 +92,8 @@ export interface paths {
         get: operations["getAgentConversation"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** @description Manage Bee Team conversation lifecycle without calling the provider. Removal is logical, not physical erasure. */
+        delete: operations["deleteManagedConversation"];
         options?: never;
         head?: never;
         patch: operations["updateAgentConversation"];
@@ -262,6 +263,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/agent-conversations/{conversationId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Manage Bee Team conversation lifecycle without calling the provider. Removal is logical, not physical erasure. */
+        post: operations["archiveManagedConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/agent-conversations/{conversationId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Manage Bee Team conversation lifecycle without calling the provider. Removal is logical, not physical erasure. */
+        post: operations["restoreManagedConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/archived-agent-conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Archived non-canonical conversations across agents, including direct conversations; ordered by archivedAt descending. */
+        get: operations["listArchivedManagedConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -353,6 +405,11 @@ export interface components {
              * @description Last session activity or metadata change.
              */
             updatedAt: string;
+            /** Format: date-time */
+            archivedAt?: string | null;
+            /** Format: date-time */
+            deletedAt?: string | null;
+            canonical?: boolean;
         };
         PatchConversation: {
             title?: string & (unknown & unknown);
@@ -471,6 +528,13 @@ export interface components {
             sizeBytes?: number;
             /** @enum {unknown} */
             status: "available" | "unavailable";
+        };
+        DeletedConversation: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            /** Format: date-time */
+            deletedAt: string;
         };
     };
     responses: never;

@@ -21,6 +21,16 @@ pub async fn connect(url: &str) -> Result<SqlitePool> {
         .synchronous(SqliteSynchronous::Normal)
         .busy_timeout(Duration::from_secs(30))
         .with_regexp()
+        .collation("beeteam_timestamp", |a, b| {
+            // Portable snapshots preserve offset/precision spelling; compare instants exactly.
+            match (
+                chrono::DateTime::parse_from_rfc3339(a),
+                chrono::DateTime::parse_from_rfc3339(b),
+            ) {
+                (Ok(a), Ok(b)) => a.cmp(&b),
+                _ => a.cmp(b),
+            }
+        })
         .collation("beeteam_nocase", |a, b| {
             a.to_lowercase().cmp(&b.to_lowercase())
         });

@@ -64,14 +64,71 @@ export function createManagedAgentApi(options: HttpOptions = {}) {
         ...(version === undefined ? {} : { "If-Match": `"${version}"` }),
       },
     });
+  const scope = new URL(
+    (options.baseUrl ?? "/api/v1").replace(/\/v[12]\/?$/, "/v2"),
+    typeof window === "undefined" ? "http://localhost" : window.location.href,
+  ).href;
+  const info = createTransport({
+    ...options,
+    baseUrl: (options.baseUrl ?? "/api/v1").replace(/\/v[12]\/?$/, "/v1"),
+  });
   return {
+    scope,
+    archiveAvailable: () =>
+      info<{ capabilities: string[] }>("/info").then((value) =>
+        value.capabilities.includes("conversations.archive"),
+      ),
+    archivedConversations: (query: { limit?: number; cursor?: string } = {}) =>
+      request<S["ConversationPage"]>(
+        `/archived-agent-conversations${sessionQuery(query)}`,
+      ),
+    archiveConversation: (id: string, version: number, key: string) =>
+      write<S["Conversation"]>(
+        `/agent-conversations/${encodeURIComponent(id)}/archive`,
+        undefined,
+        key,
+        version,
+      ),
+    restoreConversation: (id: string, version: number, key: string) =>
+      write<S["Conversation"]>(
+        `/agent-conversations/${encodeURIComponent(id)}/restore`,
+        undefined,
+        key,
+        version,
+      ),
+    deleteConversation: (id: string, version: number, key: string) =>
+      write<S["DeletedConversation"]>(
+        `/agent-conversations/${encodeURIComponent(id)}`,
+        undefined,
+        key,
+        version,
+        "DELETE",
+      ),
     voice: {
       voices: () => request<import("./voice").VoiceCatalog>("/voice/voices"),
-      start: (sdp: string, context: import("./voice").VoiceContext) => request<import("./voice").VoiceSession>("/voice/sessions", { method: "POST", body: JSON.stringify({ sdp, ...context }) }),
-      events: (id: string, after: number) => request<{ events: import("./voice").VoiceEvent[]; cursor: number }>(`/voice/sessions/${encodeURIComponent(id)}/events?after=${after}`),
-      result: (id: string, callId: string, content: string) => request<unknown>(`/voice/sessions/${encodeURIComponent(id)}/results`, { method: "POST", body: JSON.stringify({ callId, content }) }),
-      context: (id: string, content: string) => request<unknown>(`/voice/sessions/${encodeURIComponent(id)}/context`, { method: "POST", body: JSON.stringify({ content }) }),
-      stop: (id: string) => request<unknown>(`/voice/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+      start: (sdp: string, context: import("./voice").VoiceContext) =>
+        request<import("./voice").VoiceSession>("/voice/sessions", {
+          method: "POST",
+          body: JSON.stringify({ sdp, ...context }),
+        }),
+      events: (id: string, after: number) =>
+        request<{ events: import("./voice").VoiceEvent[]; cursor: number }>(
+          `/voice/sessions/${encodeURIComponent(id)}/events?after=${after}`,
+        ),
+      result: (id: string, callId: string, content: string) =>
+        request<unknown>(`/voice/sessions/${encodeURIComponent(id)}/results`, {
+          method: "POST",
+          body: JSON.stringify({ callId, content }),
+        }),
+      context: (id: string, content: string) =>
+        request<unknown>(`/voice/sessions/${encodeURIComponent(id)}/context`, {
+          method: "POST",
+          body: JSON.stringify({ content }),
+        }),
+      stop: (id: string) =>
+        request<unknown>(`/voice/sessions/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        }),
     },
     config: (id: string) =>
       request<S["ConfigurationState"]>(

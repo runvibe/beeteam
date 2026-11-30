@@ -19,6 +19,8 @@ struct Recording {
     persisted_cursor: u64,
     events: VecDeque<VoiceEvent>,
     touched: Instant,
+    reservation: Option<crate::services::conversation_activity::VoiceReservation>,
+    closed: bool,
 }
 #[derive(Clone)]
 pub struct VoiceService {
@@ -68,15 +70,25 @@ impl VoiceService {
                 ));
             }
         }
-        let conversation = self.managed.prepare_voice_conversation(&body).await?;
+        let (conversation, reservation) = self.managed.prepare_reserved_voice(&body).await?;
         let connection = self
             .provider
             .start(body.sdp, INSTRUCTIONS.to_owned(), body.voice)
-            .await?;
+            .await;
+        let connection = match connection {
+            Ok(connection) => connection,
+            Err(error) => {
+                // Provider start returns no session on failure; its owned process is dropped.
+                if let Some(reservation) = reservation {
+                    reservation.release().await;
+                }
+                return Err(error);
+            }
+        };
         let mut recordings = self.recordings.lock().await;
         recordings.retain(|_, recording| {
             recording.try_lock().map_or(true, |recording| {
-                recording.touched.elapsed() < Duration::from_secs(300)
+                !recording.closed || recording.touched.elapsed() < Duration::from_secs(300)
             })
         });
         recordings.insert(
@@ -86,8 +98,28 @@ impl VoiceService {
                 persisted_cursor: 0,
                 events: VecDeque::new(),
                 touched: Instant::now(),
+                reservation,
+                closed: false,
             })),
         );
+        drop(recordings);
+        let service = self.clone();
+        let session_id = connection.id.clone();
+        tokio::spawn(async move {
+            if let Err(error) = service.provider.wait_closed(session_id.clone()).await {
+                tracing::warn!(code=%error.code,"Voice closure is uncertain; reservation retained");
+                return;
+            }
+            loop {
+                match service.stop(session_id.clone()).await {
+                    Ok(()) => break,
+                    Err(error) => {
+                        tracing::warn!(code=%error.code,"Final voice persistence pending")
+                    }
+                }
+                tokio::time::sleep(Duration::from_secs(5)).await;
+            }
+        });
         Ok(VoiceSession {
             id: connection.id,
             sdp: connection.sdp,
@@ -122,7 +154,12 @@ impl VoiceService {
     pub async fn events(&self, id: String, after: u64) -> Result<VoiceEvents> {
         let recording = self.recording(&id).await?;
         let mut recording = recording.lock().await;
-        self.flush(&id, &mut recording).await?;
+        self.managed
+            .conversation_visible(recording.conversation)
+            .await?;
+        if !recording.closed {
+            self.flush(&id, &mut recording).await?;
+        }
         if after > recording.persisted_cursor {
             return Err(Failure::invalid("Invalid voice event cursor"));
         }
@@ -165,6 +202,9 @@ impl VoiceService {
             Err(_) => return self.provider.stop(id).await,
         };
         let mut recording = recording.lock().await;
+        if recording.closed {
+            return Ok(());
+        }
         let initial = self.flush(&id, &mut recording).await;
         let stopped = self.provider.stop(id.clone()).await;
         let final_flush = self.flush(&id, &mut recording).await;
@@ -172,6 +212,11 @@ impl VoiceService {
         final_flush?;
         // A successful final retry includes the earlier batch if its first commit failed.
         drop(initial);
+        self.provider.release(id).await?;
+        recording.closed = true;
+        if let Some(reservation) = recording.reservation.take() {
+            reservation.release().await;
+        }
         Ok(())
     }
 }

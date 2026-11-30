@@ -10,6 +10,7 @@ impl ApiInfoService {
         let mut capabilities = vec![
             "agents.latest-activity",
             "roles.worker",
+            "conversations.archive",
             "teams.role-icons",
             "tasks.execution-intervals",
             "tasks.timeline-points",

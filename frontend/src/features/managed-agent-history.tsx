@@ -29,8 +29,10 @@ export function ManagedAgentHistory({
   onControl,
   onDecide,
   onRecover,
+  readOnly = false,
 }: {
   scrollToBottomRequest?: number;
+  readOnly?: boolean;
   page: S["MessagePage"] | undefined;
   messages: S["Message"][];
   current: S["AgentRequest"] | undefined;
@@ -97,7 +99,7 @@ export function ManagedAgentHistory({
               current.state,
             )
           }
-          onRecover={() => onRecover(message)}
+          onRecover={readOnly ? undefined : () => onRecover(message)}
         />
       ))}
       {current && current.state !== "completed" && (

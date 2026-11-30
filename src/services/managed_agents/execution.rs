@@ -276,6 +276,10 @@ impl ManagedAgentService {
             return Ok(out.data);
         }
         let r = u.records.get("managed_requests", id)?.clone();
+        lifecycle::writable(
+            &u.records,
+            r.reference("conversationId").ok_or_else(Failure::missing)?,
+        )?;
         check_version(&r, &c)?;
         if r.data["state"] != "uncertain" {
             return Err(Failure::invalid(

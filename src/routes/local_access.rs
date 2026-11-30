@@ -87,6 +87,27 @@ pub(super) fn allowed(
     });
     host_ok && origin_ok
 }
+/// Per-request decision passed through rmcp's HTTP request parts.
+#[derive(Clone)]
+pub(super) struct LocalRequest(pub bool);
+pub(super) async fn annotate(
+    State(policy): State<Policy>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let peer = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|p| p.0);
+    let local = allowed(
+        policy.bound_local,
+        peer,
+        request.headers(),
+        &policy.mcp_origins,
+    );
+    request.extensions_mut().insert(LocalRequest(local));
+    next.run(request).await
+}
 pub(super) async fn enforce(
     State(policy): State<Policy>,
     request: Request,

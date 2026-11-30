@@ -11,6 +11,7 @@ pub(super) struct Wire {
     pub thread: String,
     next: u64,
     pending: VecDeque<Value>,
+    closed: bool,
 }
 impl Wire {
     async fn open() -> Result<(Self, PathBuf)> {
@@ -58,6 +59,7 @@ impl Wire {
             thread: String::new(),
             next: 0,
             pending: VecDeque::new(),
+            closed: false,
         };
         wire.request("initialize",json!({"clientInfo":{"name":"beeteam-voice","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}})).await?;
         wire.write(json!({"method":"initialized"})).await?;
@@ -116,10 +118,15 @@ impl Wire {
         }
     }
     pub async fn line(&mut self) -> Result<Value> {
-        if let Some(value) = self.pending.pop_front() {
-            return Ok(value);
+        let value = if let Some(value) = self.pending.pop_front() {
+            value
+        } else {
+            self.raw_line().await?
+        };
+        if value["method"] == "thread/realtime/closed" {
+            self.closed = true;
         }
-        self.raw_line().await
+        Ok(value)
     }
     async fn raw_line(&mut self) -> Result<Value> {
         let line = self
@@ -190,26 +197,30 @@ impl Wire {
         Ok(self.next)
     }
     pub async fn stop(&mut self) -> Result<Vec<Value>> {
-        self.next += 1;
-        let _ = self.write(json!({"id":self.next,"method":"thread/realtime/stop","params":{"threadId":self.thread}})).await;
         let mut final_messages = Vec::new();
-        let _ = tokio::time::timeout(Duration::from_secs(2), async {
-            while let Ok(message) = self.line().await {
+        let close = tokio::time::timeout(Duration::from_secs(7), async {
+            if !self.closed {
+                self.next += 1;
+                self.write(json!({"id":self.next,"method":"thread/realtime/stop","params":{"threadId":self.thread}})).await?;
+            }
+            while !self.closed {
+                let message = self.line().await?;
                 if message.get("method").is_some() && message.get("id").is_some() {
                     self.reject(message["id"].clone()).await?;
-                } else if message["method"] == "thread/realtime/closed" {
-                    break;
                 } else if message["method"] == "thread/realtime/transcript/done" {
                     final_messages.push(message);
-                    if final_messages.len() >= MAX_EVENTS {
-                        break;
-                    }
+                    if final_messages.len() > MAX_EVENTS { return Err(unavailable()); }
                 }
             }
             Ok::<(), Failure>(())
-        })
-        .await;
-        let _ = tokio::time::timeout(Duration::from_secs(5), self.child.kill()).await;
+        }).await.map_err(|_| unavailable()).and_then(|result|result);
+        // Always terminate our process, but never treat a missing transcript-tail acknowledgement as success.
+        let killed = tokio::time::timeout(Duration::from_secs(5), self.child.kill())
+            .await
+            .map_err(|_| unavailable())?
+            .map_err(|_| unavailable());
+        killed?;
+        close?;
         Ok(final_messages)
     }
 }
@@ -305,6 +316,7 @@ pub(super) fn fixture() -> Wire {
         thread: "owned-voice-thread".into(),
         next: 0,
         pending: VecDeque::new(),
+        closed: false,
     }
 }
 #[cfg(test)]
@@ -315,11 +327,9 @@ mod tests {
         assert_eq!(parse_voices(json!({"voices":{"v1":["alloy"],"defaultV1":"alloy","v3":["marin","cedar","marin"]}})).unwrap(),vec!["marin","cedar"]);
         assert!(parse_voices(json!({"voices":{"v1":["alloy"],"defaultV1":"alloy"}})).is_err());
         assert!(parse_voices(json!({"voices":{"v3":[42]}})).is_err());
-        assert!(
-            parse_voices(json!({"voices":{"v3":[]}}))
-                .unwrap()
-                .is_empty()
-        );
+        assert!(parse_voices(json!({"voices":{"v3":[]}}))
+            .unwrap()
+            .is_empty());
     }
     #[test]
     fn selected_voice_is_forwarded_and_omission_leaves_native_default() {
@@ -335,6 +345,14 @@ mod tests {
         assert_eq!(selected["version"], "v3");
     }
 
+    #[tokio::test]
+    async fn missing_close_acknowledgement_is_not_reported_as_success() {
+        let mut wire = fixture();
+        wire.request("test/suppress-close", json!({}))
+            .await
+            .unwrap();
+        assert!(wire.stop().await.is_err());
+    }
     #[tokio::test]
     async fn preserves_sdp_notification_before_rpc_response() {
         let mut wire = fixture();

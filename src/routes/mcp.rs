@@ -38,14 +38,26 @@ impl ServerHandler for BeeServer {
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<CallToolResult, ErrorData> {
-        let result = mcp_adapter::call(
-            &self.state,
-            &request.name,
-            request.arguments.map(Value::Object).unwrap_or(json!({})),
-        )
-        .await;
+        let local = context
+            .extensions
+            .get::<axum::http::request::Parts>()
+            .and_then(|parts| parts.extensions.get::<super::local_access::LocalRequest>())
+            .is_some_and(|local| local.0);
+        let result = if super::managed_agents_mcp::lifecycle_tool(&request.name) && !local {
+            Err(crate::dto::backend::Failure::new(
+                "local_action_forbidden",
+                "Conversation lifecycle requires direct local access from a trusted origin",
+            ))
+        } else {
+            mcp_adapter::call(
+                &self.state,
+                &request.name,
+                request.arguments.map(Value::Object).unwrap_or(json!({})),
+            )
+            .await
+        };
         let (value, error) = match result {
             Ok(v) => (v, false),
             Err(e) => (json!(e), true),

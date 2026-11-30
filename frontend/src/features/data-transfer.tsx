@@ -1,3 +1,6 @@
+import { useApi } from "@/api/context";
+import { ArchivedConversationsSettings } from "./archived-conversations-settings";
+import { ConversationArchiveNotice } from "./conversation-lifecycle-actions";
 import { CookiePreferences } from "@/analytics/consent-controls";
 import { readTransferJob, persistTransferJob } from "./transfer-job-storage";
 import {
@@ -46,12 +49,14 @@ import {
 const ongoing = (state: string) =>
   ["running", "restoring", "queued"].includes(state);
 export function DataTransferSettings() {
+  const { managedAgents } = useApi();
   useLocale();
   const open = useChatAccessSettings((state) => state.open);
   const setOpen = useChatAccessSettings((state) => state.setOpen);
   useEffect(() => () => setOpen(false), [setOpen]);
   return (
     <>
+      {managedAgents && <ConversationArchiveNotice api={managedAgents} />}
       <Tooltip.Provider delayDuration={300}>
         <Tooltip.Root>
           <Tooltip.Trigger asChild>
@@ -83,6 +88,7 @@ export function DataTransferSettings() {
           <AppearanceSettings />
           <ChatAccessSettings />
           <VoiceSettings />
+          <ArchivedConversationsSettings />
           <LanguageControl />
           <CookiePreferences />
           <ApiCompatibilityDetails />

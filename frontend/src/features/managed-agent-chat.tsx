@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ConversationLifecycleActions } from "./conversation-lifecycle-actions";
+import { registerConversationView } from "./conversation-lifecycle-mutations";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   useInfiniteQuery,
   useQuery,
@@ -11,15 +20,15 @@ import { Markdown } from "@/components/markdown";
 import type { LeaderChatApi } from "@/api/leader-chat";
 import type { ManagedAgentApi } from "@/api/managed-agents";
 import type { components } from "@/api/generated/managed-agents";
-import {
-  AgentMark,
-  Composer,
-} from "./managed-agent-chat-parts";
+import { AgentMark, Composer } from "./managed-agent-chat-parts";
 import { useManagedActions } from "./use-managed-actions";
 import { sendManagedVoice, useManagedSend } from "./use-managed-send";
 import { ManagedAgentConfigurationFields } from "./managed-agent-configuration";
 import { ManagedAgentHistory } from "./managed-agent-history";
-import { ManagedVoiceChat, type ManagedVoiceControl } from "./managed-voice-chat";
+import {
+  ManagedVoiceChat,
+  type ManagedVoiceControl,
+} from "./managed-voice-chat";
 import { ChatAccessPicker } from "./chat-access-picker";
 import { useChatPanel } from "@/state/chat-panel";
 import { useChatAccess } from "@/state/chat-access";
@@ -77,29 +86,61 @@ export function ManagedAgentChat({
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     refetchInterval: 1500,
   });
-  const conversationItems = conversations.data?.pages.flatMap((page) => page.items) ?? [];
+  const conversationItems =
+    conversations.data?.pages.flatMap((page) => page.items) ?? [];
   const requestItems = requests.data?.pages.flatMap((page) => page.items) ?? [];
   const [conversation, setConversation] = useState("");
-  const sendScope = (conversationId ?? conversation)
-    ? `conversation:${conversationId ?? conversation}`
-    : `draft:${teamId ?? ""}:${resetGeneration}`;
-  const { pending, send: sendPending, acknowledge } = useManagedSend(agentId, api, sendScope);
+  const sendScope =
+    (conversationId ?? conversation)
+      ? `conversation:${conversationId ?? conversation}`
+      : `draft:${teamId ?? ""}:${resetGeneration}`;
+  const {
+    pending,
+    send: sendPending,
+    acknowledge,
+  } = useManagedSend(agentId, api, sendScope);
   const [request, setRequest] = useState(""),
-    [draft, setDraft] = useState(() => (pending?.context.resetGeneration ?? 0) === resetGeneration ? pending?.body.content ?? "" : "");
+    [draft, setDraft] = useState(() =>
+      (pending?.context.resetGeneration ?? 0) === resetGeneration
+        ? (pending?.body.content ?? "")
+        : "",
+    );
   const pendingHere = !!pending;
   const draftAccessKey = `draft:${teamId ?? ""}:${agentId}`;
   const accessKey = conversation || draftAccessKey;
   const accessMode = useChatAccess(
     (state) => state.byChat[accessKey] ?? state.defaultMode,
   );
-  const selection = useRef({ teamId, conversation, externalConversation: conversationId, resetGeneration });
+  const selection = useRef({
+    teamId,
+    conversation,
+    externalConversation: conversationId,
+    resetGeneration,
+  });
   useLayoutEffect(() => {
-    selection.current = { teamId, conversation, externalConversation: conversationId, resetGeneration };
+    selection.current = {
+      teamId,
+      conversation,
+      externalConversation: conversationId,
+      resetGeneration,
+    };
   }, [teamId, conversation, conversationId, resetGeneration]);
-  const pendingText = pending?.context.source === "voice" ? undefined : pending?.body.content;
+  const pendingText =
+    pending?.context.source === "voice" ? undefined : pending?.body.content;
   useEffect(() => {
-    if (pendingText !== undefined && (pending?.context.conversation === conversation || (pending?.context.resetGeneration ?? 0) === resetGeneration)) setDraft(pendingText);
-  }, [pendingText, pending?.context.resetGeneration, resetGeneration, pending?.context.conversation, conversation]);
+    if (
+      pendingText !== undefined &&
+      (pending?.context.conversation === conversation ||
+        (pending?.context.resetGeneration ?? 0) === resetGeneration)
+    )
+      setDraft(pendingText);
+  }, [
+    pendingText,
+    pending?.context.resetGeneration,
+    resetGeneration,
+    pending?.context.conversation,
+    conversation,
+  ]);
   const [search, setSearch] = useState<"live" | "cached" | "disabled">("live"),
     [network, setNetwork] = useState(!!teamId && mode === "chat"),
     [mcps, setMcps] = useState(""),
@@ -120,7 +161,9 @@ export function ManagedAgentChat({
     [error, setError] = useState<unknown>(null),
     [older, setOlder] = useState<S["Message"][]>([]);
   const managedActions = useManagedActions();
-  const action = managedActions.actions.find((item) => item.agentId === agentId);
+  const action = managedActions.actions.find(
+    (item) => item.agentId === agentId,
+  );
   async function mutate(
     signature: string,
     run: (key: string) => Promise<unknown>,
@@ -138,7 +181,8 @@ export function ManagedAgentChat({
     queryFn: () => api.messages(conversation),
     enabled: !!conversation && !request,
   });
-  const needsConversationDetail = mode === "chat" && !!teamId && !!conversation;
+  const needsConversationDetail =
+    !!conversation && typeof api.conversation === "function";
   const detail = useQuery({
     queryKey: ["managed-conversation", conversation],
     queryFn: () => api.conversation(conversation),
@@ -155,11 +199,14 @@ export function ManagedAgentChat({
     setOlder([]);
     setOlderCursor(undefined);
   }, [conversation]);
-  const select = useCallback((id: string, requestId = "") => {
-    setConversation(id);
-    setRequest(requestId);
-    onConversationChange?.(id || null);
-  }, [onConversationChange]);
+  const select = useCallback(
+    (id: string, requestId = "") => {
+      setConversation(id);
+      setRequest(requestId);
+      onConversationChange?.(id || null);
+    },
+    [onConversationChange],
+  );
   useEffect(() => {
     if (
       mode !== "chat" ||
@@ -170,10 +217,15 @@ export function ManagedAgentChat({
     // External selection must settle before consuming a retained delivery result.
     if (conversationId && conversation !== conversationId) return;
     if (!acknowledge(pending.key)) return;
-    const selectedConversation = selection.current.externalConversation === undefined
-      ? selection.current.conversation : selection.current.externalConversation;
-    const sameSelection = (pending.context.resetGeneration ?? 0) === selection.current.resetGeneration ||
-      (!!pending.context.conversation && pending.context.conversation === selectedConversation &&
+    const selectedConversation =
+      selection.current.externalConversation === undefined
+        ? selection.current.conversation
+        : selection.current.externalConversation;
+    const sameSelection =
+      (pending.context.resetGeneration ?? 0) ===
+        selection.current.resetGeneration ||
+      (!!pending.context.conversation &&
+        pending.context.conversation === selectedConversation &&
         pending.context.teamId === selection.current.teamId);
     if (pending.state === "rejected") {
       if (!sameSelection) return;
@@ -181,24 +233,39 @@ export function ManagedAgentChat({
       setError(pending.error);
       return;
     }
-    if (sameSelection && !pending.context.conversation && pending.context.teamId)
-      useChatAccess.getState().moveChoice(
-        `draft:${pending.context.teamId}:${agentId}`,
-        pending.request.conversationId,
-      );
+    if (
+      sameSelection &&
+      !pending.context.conversation &&
+      pending.context.teamId
+    )
+      useChatAccess
+        .getState()
+        .moveChoice(
+          `draft:${pending.context.teamId}:${agentId}`,
+          pending.request.conversationId,
+        );
     const current = selection.current;
     const context = pending.context;
     if (
       sameSelection &&
       current.teamId === context.teamId &&
-      (current.conversation === context.conversation || selectedConversation === context.conversation) &&
+      (current.conversation === context.conversation ||
+        selectedConversation === context.conversation) &&
       current.externalConversation === context.externalConversation
     ) {
       voiceControl.current?.adoptConversation?.(pending.request.conversationId);
       select(pending.request.conversationId, pending.request.id);
     }
     if (sameSelection && pending.context.source !== "voice") setDraft("");
-  }, [acknowledge, agentId, conversation, conversationId, mode, pending, select]);
+  }, [
+    acknowledge,
+    agentId,
+    conversation,
+    conversationId,
+    mode,
+    pending,
+    select,
+  ]);
   const latestRequest = (id: string) =>
     requestItems.find((r) => r.conversationId === id)?.id ?? "";
   useEffect(() => {
@@ -223,9 +290,17 @@ export function ManagedAgentChat({
     setOlder([]);
   }, [conversationId, freshConversation, resetGeneration]);
   useEffect(() => {
-    if (freshConversation || restored.current || !requests.data || !conversations.data) return;
+    if (
+      freshConversation ||
+      restored.current ||
+      !requests.data ||
+      !conversations.data
+    )
+      return;
     restored.current = true;
-    const pendingRequest = requestItems.find((r) => ["uncertain", "awaiting_approval"].includes(r.state));
+    const pendingRequest = requestItems.find((r) =>
+      ["uncertain", "awaiting_approval"].includes(r.state),
+    );
     if (pendingRequest) {
       select(pendingRequest.conversationId, pendingRequest.id);
       return;
@@ -273,30 +348,44 @@ export function ManagedAgentChat({
   const ready = !!config.data && (teamChat || !!config.data.configuration);
   const currentConversation =
     detail.data ?? conversationItems.find((c) => c.id === conversation);
-  const previousLeader = !!currentConversation && !!teamId &&
+  const previousLeader =
+    !!currentConversation &&
+    !!teamId &&
     currentConversation.teamId === teamId &&
     currentConversation.agentId !== agentId;
-  const readOnly = !!currentConversation &&
-    (currentConversation.readOnly || (!!teamId && currentConversation.agentId !== agentId));
+  const readOnly =
+    !!currentConversation &&
+    (!!currentConversation.archivedAt ||
+      currentConversation.readOnly ||
+      (!!teamId && currentConversation.agentId !== agentId));
   const waitingForDetail = needsConversationDetail && !detail.data;
   const messages = [...older, ...(page?.items ?? [])].filter(
     (m, i, all) => all.findIndex((x) => x.id === m.id) === i,
   );
-  const conversationRequests =
-    requestItems.filter((r) => r.conversationId === conversation);
+  const conversationRequests = requestItems.filter(
+    (r) => r.conversationId === conversation,
+  );
   const pendingApprovals =
     snapshot.data?.approvals.filter((a) => a.state === "pending") ?? [];
   const canSend =
     !busy &&
     !readOnly &&
     (!waitingForDetail || !!pending) &&
-    (pending ? pendingHere && pending.state === "uncertain" :
-      (!!draft.trim() && new TextEncoder().encode(draft).length <= 65536));
+    (pending
+      ? pendingHere && pending.state === "uncertain"
+      : !!draft.trim() && new TextEncoder().encode(draft).length <= 65536);
   function send(content = draft, starter = false) {
-    if (!ready || busy || readOnly || voiceControl.current?.starting ||
+    if (
+      !ready ||
+      busy ||
+      readOnly ||
+      voiceControl.current?.starting ||
       (waitingForDetail && !pending) ||
-      (pending ? !pendingHere || starter || pending.state !== "uncertain" :
-        (!content.trim() || new TextEncoder().encode(content).length > 65536))) return;
+      (pending
+        ? !pendingHere || starter || pending.state !== "uncertain"
+        : !content.trim() || new TextEncoder().encode(content).length > 65536)
+    )
+      return;
     void act(async () => {
       const body: S["SendAgentRequest"] = {
         content,
@@ -321,7 +410,25 @@ export function ManagedAgentChat({
     setSkills(c.toolProfile.skillRoots.join("\n"));
     setEditing(!editing);
   }
-  const failure = error || config.error || conversations.error || history.error || snapshot.error || requests.error || detail.error;
+  useEffect(() => {
+    if (!conversation) return;
+    return registerConversationView(api.scope, conversation, {
+      hasDraft: () => !!draft.trim(),
+      archived: () => {
+        setDraft("");
+        select("");
+        setOlder([]);
+      },
+    });
+  }, [api.scope, conversation, draft, select]);
+  const failure =
+    error ||
+    config.error ||
+    conversations.error ||
+    history.error ||
+    snapshot.error ||
+    requests.error ||
+    detail.error;
   const showHistory = ready || mode === "management";
   return (
     <section
@@ -330,35 +437,64 @@ export function ManagedAgentChat({
     >
       {showHistory && (
         <div className="assistant-toolbar">
+          {currentConversation && !currentConversation.archivedAt && (
+            <ConversationLifecycleActions
+              api={api}
+              conversation={currentConversation}
+              menu
+              disabled={
+                busy ||
+                !!pending ||
+                conversationRequests.some(
+                  (r) =>
+                    !["completed", "failed", "cancelled"].includes(r.state),
+                )
+              }
+            />
+          )}
           {teamChat ? (
-            <span className="assistant-session-title" title={currentConversation?.title}>
+            <span
+              className="assistant-session-title"
+              title={currentConversation?.title}
+            >
               {conversation
-                ? currentConversation?.title ?? t("sessions.loading")
+                ? (currentConversation?.title ?? t("sessions.loading"))
                 : t("managed.new")}
             </span>
-          ) : <select
-            className="assistant-pill"
-            aria-label={t("managed.conversation")}
-            value={conversation}
-            disabled={!!pending}
-            onChange={(e) =>
-              select(e.target.value, latestRequest(e.target.value))
-            }
-          >
-            <option value="">{t(mode === "management" ? "managed.chooseConversation" : "managed.new")}</option>
-            {currentConversation && !conversationItems.some((item) => item.id === currentConversation.id) && (
-              <option value={currentConversation.id}>
-                {currentConversation.title}
-                {readOnly ? " · " + t("managed.readonly") : ""}
+          ) : (
+            <select
+              className="assistant-pill"
+              aria-label={t("managed.conversation")}
+              value={conversation}
+              disabled={!!pending}
+              onChange={(e) =>
+                select(e.target.value, latestRequest(e.target.value))
+              }
+            >
+              <option value="">
+                {t(
+                  mode === "management"
+                    ? "managed.chooseConversation"
+                    : "managed.new",
+                )}
               </option>
-            )}
-            {conversationItems.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-                {c.readOnly ? " · " + t("managed.readonly") : ""}
-              </option>
-            ))}
-          </select>}
+              {currentConversation &&
+                !conversationItems.some(
+                  (item) => item.id === currentConversation.id,
+                ) && (
+                  <option value={currentConversation.id}>
+                    {currentConversation.title}
+                    {readOnly ? " · " + t("managed.readonly") : ""}
+                  </option>
+                )}
+              {conversationItems.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                  {c.readOnly ? " · " + t("managed.readonly") : ""}
+                </option>
+              ))}
+            </select>
+          )}
           {!teamChat && conversationRequests.length > 1 && (
             <select
               className="assistant-pill assistant-pill-narrow"
@@ -374,15 +510,28 @@ export function ManagedAgentChat({
               ))}
             </select>
           )}
-          {((!teamChat && conversations.hasNextPage) || requests.hasNextPage) && (
+          {((!teamChat && conversations.hasNextPage) ||
+            requests.hasNextPage) && (
             <div className="assistant-history-pages">
               {!teamChat && conversations.hasNextPage && (
-                <Button type="button" variant="ghost" size="sm" disabled={conversations.isFetchingNextPage} onClick={() => void conversations.fetchNextPage()}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={conversations.isFetchingNextPage}
+                  onClick={() => void conversations.fetchNextPage()}
+                >
                   {t("managed.moreConversations")}
                 </Button>
               )}
               {requests.hasNextPage && (
-                <Button type="button" variant="ghost" size="sm" disabled={requests.isFetchingNextPage} onClick={() => void requests.fetchNextPage()}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={requests.isFetchingNextPage}
+                  onClick={() => void requests.fetchNextPage()}
+                >
                   {t("managed.moreRequests")}
                 </Button>
               )}
@@ -468,7 +617,13 @@ export function ManagedAgentChat({
           }}
         >
           {!ready && <AgentMark size="lg" />}
-          <p>{t(mode === "management" ? "managed.setupManagement" : "managed.setup")}</p>
+          <p>
+            {t(
+              mode === "management"
+                ? "managed.setupManagement"
+                : "managed.setup",
+            )}
+          </p>
           <ManagedAgentConfigurationFields
             search={search}
             network={network}
@@ -514,98 +669,198 @@ export function ManagedAgentChat({
       {showHistory && (
         <>
           <ManagedAgentHistory
+            readOnly={readOnly}
             scrollToBottomRequest={voiceScrollRequest}
             page={page}
             messages={messages}
             current={current}
             approvals={pendingApprovals}
             busy={busy}
-            showWelcome={mode === "chat" && !conversation && !messages.length && !current}
+            showWelcome={
+              mode === "chat" && !conversation && !messages.length && !current
+            }
             starters={!!starters}
-            empty={mode === "management" && conversations.isSuccess && conversationItems.length === 0}
-            hasOlder={!!(olderCursor === undefined ? page?.nextCursor : olderCursor)}
+            empty={
+              mode === "management" &&
+              conversations.isSuccess &&
+              conversationItems.length === 0
+            }
+            hasOlder={
+              !!(olderCursor === undefined ? page?.nextCursor : olderCursor)
+            }
             onPick={(prompt) => send(prompt, true)}
-            onOlder={() => void act(async () => {
-              const cursor = olderCursor === undefined ? page?.nextCursor : olderCursor;
-              if (!cursor) return;
-              const generation = resetGeneration;
-              const p = await api.messages(conversation, cursor);
-              if (selection.current.resetGeneration !== generation || selection.current.conversation !== conversation) return;
-              setOlder((old) => [...p.items, ...old]);
-              setOlderCursor(p.nextCursor);
-            })}
-            onControl={(selected) => void act(() =>
-              selected.state === "uncertain"
-                ? mutate(`reconcile:${selected.id}`, (key) => api.reconcile(selected.id, selected.version, key))
-                : mutate(`cancel:${selected.id}`, (key) => api.cancel(selected.id, selected.version, key))
-            )}
-            onDecide={(approval, decision) => void act(() =>
-              mutate(`decision:${approval.id}:${decision}`, (key) => api.decide(approval.id, approval.version, decision, key))
-            )}
-            onRecover={(message) => void act(() =>
-              mutate(`recover-files:${message.id}:${message.version}`, async (key) => {
-                const updated = await api.recoverFiles(message.conversationId, message.id, message.version, key);
-                setOlder((old) => old.map((item) => item.id === updated.id ? updated : item));
-                return updated;
+            onOlder={() =>
+              void act(async () => {
+                const cursor =
+                  olderCursor === undefined ? page?.nextCursor : olderCursor;
+                if (!cursor) return;
+                const generation = resetGeneration;
+                const p = await api.messages(conversation, cursor);
+                if (
+                  selection.current.resetGeneration !== generation ||
+                  selection.current.conversation !== conversation
+                )
+                  return;
+                setOlder((old) => [...p.items, ...old]);
+                setOlderCursor(p.nextCursor);
               })
-            )}
+            }
+            onControl={(selected) =>
+              void act(() =>
+                selected.state === "uncertain"
+                  ? mutate(`reconcile:${selected.id}`, (key) =>
+                      api.reconcile(selected.id, selected.version, key),
+                    )
+                  : mutate(`cancel:${selected.id}`, (key) =>
+                      api.cancel(selected.id, selected.version, key),
+                    ),
+              )
+            }
+            onDecide={(approval, decision) =>
+              void act(() =>
+                mutate(`decision:${approval.id}:${decision}`, (key) =>
+                  api.decide(approval.id, approval.version, decision, key),
+                ),
+              )
+            }
+            onRecover={(message) =>
+              !readOnly &&
+              void act(() =>
+                mutate(
+                  `recover-files:${message.id}:${message.version}`,
+                  async (key) => {
+                    const updated = await api.recoverFiles(
+                      message.conversationId,
+                      message.id,
+                      message.version,
+                      key,
+                    );
+                    setOlder((old) =>
+                      old.map((item) =>
+                        item.id === updated.id ? updated : item,
+                      ),
+                    );
+                    return updated;
+                  },
+                ),
+              )
+            }
           />
           {mode === "chat" && (
             <>
-              {previousLeader && <p className="assistant-readonly">{t("managed.previousLeader")}</p>}
-              {pendingHere && pending?.state === "uncertain" && (
-                <p className="assistant-readonly" role="status">{t("managed.pendingSend")}</p>
+              {previousLeader && (
+                <p className="assistant-readonly">
+                  {t("managed.previousLeader")}
+                </p>
               )}
-              <ManagedVoiceChat controlRef={voiceControl} api={api} agentId={agentId} teamId={teamId} contextMessages={messages}
-                label={[currentConversation?.title ?? t("managed.new"), voiceLabel].filter(Boolean).join(" · ")}
+              {pendingHere && pending?.state === "uncertain" && (
+                <p className="assistant-readonly" role="status">
+                  {t("managed.pendingSend")}
+                </p>
+              )}
+              <ManagedVoiceChat
+                controlRef={voiceControl}
+                api={api}
+                agentId={agentId}
+                teamId={teamId}
+                contextMessages={messages}
+                label={[
+                  currentConversation?.title ?? t("managed.new"),
+                  voiceLabel,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 onReturn={(id) => {
-                  if (teamId) useChatPanel.getState().openConversation(teamId, id);
+                  if (teamId)
+                    useChatPanel.getState().openConversation(teamId, id);
                   else select(id);
                 }}
                 onSelect={(id, requestId) => {
                   select(id, requestId);
                 }}
                 onActivate={() => setVoiceScrollRequest((value) => value + 1)}
-                conversation={conversation} selectionToken={conversationId ?? `new:${resetGeneration}`} accessMode={accessMode}
-                disabled={!ready || busy || !!pending || waitingForDetail || readOnly}
+                conversation={conversation}
+                selectionToken={conversationId ?? `new:${resetGeneration}`}
+                accessMode={accessMode}
+                disabled={
+                  !ready || busy || !!pending || waitingForDetail || readOnly
+                }
                 readOnly={readOnly}
                 onAssociated={(id) => {
-                  if (!conversation && teamId) useChatAccess.getState().choose(id, accessMode);
-                  void queryClient.invalidateQueries({ queryKey: ["managed-history", id] });
-                  void queryClient.invalidateQueries({ queryKey: ["managed-conversations", agentId] });
-                  void queryClient.invalidateQueries({ queryKey: ["managed-sessions"] });
+                  if (!conversation && teamId)
+                    useChatAccess.getState().choose(id, accessMode);
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-history", id],
+                  });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-conversations", agentId],
+                  });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-sessions"],
+                  });
                 }}
                 onTranscript={(id) => {
-                  void queryClient.invalidateQueries({ queryKey: ["managed-history", id] });
-                  void queryClient.invalidateQueries({ queryKey: ["managed-conversation", id] });
-                  void queryClient.invalidateQueries({ queryKey: ["managed-conversations", agentId] });
-                  void queryClient.invalidateQueries({ queryKey: ["managed-sessions"] });
-                  if (request) void queryClient.invalidateQueries({ queryKey: ["managed-snapshot", request] });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-history", id],
+                  });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-conversation", id],
+                  });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-conversations", agentId],
+                  });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-sessions"],
+                  });
+                  if (request)
+                    void queryClient.invalidateQueries({
+                      queryKey: ["managed-snapshot", request],
+                    });
                 }}
-                onSend={(body) => sendManagedVoice(queryClient, agentId, api, body, { teamId, conversation: body.conversationId ?? "", externalConversation: conversationId, resetGeneration, source: "voice" })}
+                onSend={(body) =>
+                  sendManagedVoice(queryClient, agentId, api, body, {
+                    teamId,
+                    conversation: body.conversationId ?? "",
+                    externalConversation: conversationId,
+                    resetGeneration,
+                    source: "voice",
+                  })
+                }
                 onQueued={() => {
-                  void queryClient.invalidateQueries({ queryKey: ["managed-requests", agentId] });
-                  void queryClient.invalidateQueries({ queryKey: ["managed-conversations", agentId] });
-                  void queryClient.invalidateQueries({ queryKey: ["managed-sessions"] });
-                }}>
-                {(voice) => <>
-                {beforeComposer?.(currentConversation?.agentId ?? agentId)}
-                <Composer
-                voice={voice}
-                value={draft}
-                onChange={setDraft}
-                onSubmit={() => send()}
-                locked={!!pending || waitingForDetail || !!voice.starting}
-                canSend={canSend && !voice.starting}
-                retry={pendingHere}
-                readOnly={readOnly}
-                accessControl={teamId ? (
-                  <ChatAccessPicker
-                    chatId={accessKey}
-                    disabled={busy || !!pending || readOnly}
-                  />
-                ) : undefined}
-              /></>}
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-requests", agentId],
+                  });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-conversations", agentId],
+                  });
+                  void queryClient.invalidateQueries({
+                    queryKey: ["managed-sessions"],
+                  });
+                }}
+              >
+                {(voice) => (
+                  <>
+                    {beforeComposer?.(currentConversation?.agentId ?? agentId)}
+                    <Composer
+                      voice={voice}
+                      value={draft}
+                      onChange={setDraft}
+                      onSubmit={() => send()}
+                      locked={!!pending || waitingForDetail || !!voice.starting}
+                      canSend={canSend && !voice.starting}
+                      retry={pendingHere}
+                      readOnly={readOnly}
+                      accessControl={
+                        teamId ? (
+                          <ChatAccessPicker
+                            chatId={accessKey}
+                            disabled={busy || !!pending || readOnly}
+                          />
+                        ) : undefined
+                      }
+                    />
+                  </>
+                )}
               </ManagedVoiceChat>
             </>
           )}

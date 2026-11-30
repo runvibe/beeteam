@@ -51,8 +51,7 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
     let content = vec![173u8; 150_000];
     store.write_blob(id, blob, &content).unwrap();
     store.append(id,"records/file_contents.jsonl",&json!({"id":blob,"blob":format!("blobs/{blob}.bin"),"bytes":content.len(),"createdAt":timestamp,"deletedAt":timestamp})).unwrap();
-    let replay =
-        json!({"legacy":true,"snapshot":{"currentSummary":"","specification":"# original collaborator","collaboratorIconId":"lightbulb","actorRole":"collaborator"}});
+    let replay = json!({"legacy":true,"snapshot":{"currentSummary":"","specification":"# original collaborator","collaboratorIconId":"lightbulb","actorRole":"collaborator"}});
     store.append(id,"records/request_replays.jsonl",&json!({"id":Uuid::now_v7(),"requestKey":Uuid::new_v4(),"actorKey":"human","operation":"createAgent","requestHash":"original","response":replay,"createdAt":timestamp,"expiresAt":timestamp,"deletedAt":null})).unwrap();
     let team = Uuid::now_v7();
     let board = Uuid::now_v7();
@@ -119,8 +118,13 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
             json!({"taskId":task,"content":"historical text"}),
         ));
     }
-    let summary=fixtures.iter().find(|(g,_,_)|*g=="execution_summaries").unwrap().1;
-    let execution=Uuid::now_v7();let interval=Uuid::now_v7();
+    let summary = fixtures
+        .iter()
+        .find(|(g, _, _)| *g == "execution_summaries")
+        .unwrap()
+        .1;
+    let execution = Uuid::now_v7();
+    let interval = Uuid::now_v7();
     fixtures.extend([
         ("task_executions",execution,json!({"taskId":task,"agentId":agent,"startSummaryId":summary,"source":"fixture","sessionId":"session","coverageRootSessionId":"session","state":"finished"})),
         ("task_execution_intervals",interval,json!({"taskId":task,"executionId":execution,"startSummaryId":summary,"endSummaryId":summary,"source":"fixture","sessionId":"session","coverageRootSessionId":"session","state":"closed","totalTokens":"9007199254740993","reason":"Literal correction"})),
@@ -130,6 +134,16 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
     ]);
     for (group, rid, payload) in &fixtures {
         store.append(id,&format!("records/{group}.jsonl"),&json!({"id":rid,"data":payload,"version":7,"createdAt":timestamp,"updatedAt":timestamp,"archivedAt":timestamp,"deletedAt":timestamp})).unwrap();
+    }
+    let conversation_states = [
+        (Uuid::now_v7(), None, None),
+        (Uuid::now_v7(), Some(timestamp), None),
+        (Uuid::now_v7(), Some(timestamp), Some(timestamp)),
+        (Uuid::now_v7(), Some(timestamp), None),
+    ];
+    for (cid, archived, deleted) in &conversation_states {
+        store.append(id,"records/managed_conversations.jsonl",&json!({"id":cid,"data":{"agentId":agent,"title":"retained conversation","configurationVersion":1,"providerThread":"owned-fixture","installationId":"fixture"},"version":3,"createdAt":timestamp,"updatedAt":timestamp,"archivedAt":archived,"deletedAt":deleted})).unwrap();
+        store.append(id,"records/managed_messages.jsonl",&json!({"id":Uuid::now_v7(),"data":{"conversationId":cid,"role":"requester","content":"# Literal history"},"version":1,"createdAt":timestamp,"updatedAt":timestamp,"archivedAt":null,"deletedAt":null})).unwrap();
     }
     let manifest = store.seal(id, "sqlite", 100).unwrap();
     let target = source.transfers().destination().await.unwrap();
@@ -201,6 +215,64 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
         .await
         .unwrap();
     store.validate_archive(final_id).unwrap();
+    for (cid, archived, deleted) in &conversation_states {
+        let rows = store.rows(final_id, "managed_conversations").unwrap();
+        let row = rows.iter().find(|r| r["id"] == cid.to_string()).unwrap();
+        for (field, expected) in [("archivedAt", archived), ("deletedAt", deleted)] {
+            let actual = row[field]
+                .as_str()
+                .map(|v| chrono::DateTime::parse_from_rfc3339(v).unwrap());
+            assert_eq!(
+                actual,
+                expected.map(|v| chrono::DateTime::parse_from_rfc3339(v).unwrap())
+            );
+        }
+        assert_eq!(row["data"]["providerThread"], "owned-fixture");
+        assert!(store
+            .rows(final_id, "managed_messages")
+            .unwrap()
+            .iter()
+            .any(|r| r["data"]["conversationId"] == cid.to_string()));
+    }
+    let managed = beeteam::services::managed_agents::ManagedAgentService::new(dest.stores().0);
+    let archived = managed
+        .archived_conversations(&Default::default())
+        .await
+        .unwrap();
+    assert_eq!(archived["items"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        archived["items"][0]["id"],
+        conversation_states[3].0.to_string()
+    );
+    let first = managed
+        .archived_conversations(&std::collections::BTreeMap::from([(
+            "limit".into(),
+            "1".into(),
+        )]))
+        .await
+        .unwrap();
+    let second = managed
+        .archived_conversations(&std::collections::BTreeMap::from([
+            ("limit".into(), "1".into()),
+            (
+                "cursor".into(),
+                first["nextCursor"].as_str().unwrap().into(),
+            ),
+        ]))
+        .await
+        .unwrap();
+    assert_ne!(first["items"][0]["id"], second["items"][0]["id"]);
+    assert!(second["nextCursor"].is_null());
+    let mut deleted_read = beeteam::services::managed_agents::command("conversation");
+    deleted_read.params.insert(
+        "conversationId".into(),
+        conversation_states[2].0.to_string(),
+    );
+    assert_eq!(
+        managed.read(deleted_read).await.unwrap_err().code,
+        "not_found"
+    );
+
     for (group, rid, payload) in fixtures {
         let rows = store.rows(final_id, group).unwrap();
         let row = rows.iter().find(|v| v["id"] == rid.to_string()).unwrap();

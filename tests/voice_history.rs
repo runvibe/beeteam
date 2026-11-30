@@ -12,8 +12,8 @@ use beeteam::{
 use managed_fixture::*;
 use serde_json::json;
 use std::sync::{
-    Arc, Mutex,
     atomic::{AtomicBool, AtomicUsize, Ordering},
+    Arc, Mutex,
 };
 use support::*;
 use uuid::Uuid;
@@ -34,6 +34,9 @@ struct Stream {
     stopped: bool,
 }
 struct FakeVoice {
+    closed: tokio::sync::Notify,
+    fail_stop: AtomicBool,
+    fail_start: AtomicBool,
     stream: Mutex<Stream>,
     starts: AtomicUsize,
     choices: Mutex<Vec<Option<String>>>,
@@ -51,6 +54,9 @@ impl FakeVoice {
                 acknowledgements: vec![],
                 stopped: false,
             }),
+            closed: tokio::sync::Notify::new(),
+            fail_stop: AtomicBool::new(false),
+            fail_start: AtomicBool::new(false),
             starts: AtomicUsize::new(0),
             choices: Mutex::new(vec![]),
             discoveries: AtomicUsize::new(0),
@@ -58,6 +64,12 @@ impl FakeVoice {
     }
 }
 impl VoiceProvider for FakeVoice {
+    fn wait_closed(&self, _id: String) -> RepositoryFuture<'_, ()> {
+        Box::pin(async move {
+            self.closed.notified().await;
+            Ok(())
+        })
+    }
     fn voices(&self) -> RepositoryFuture<'_, Vec<String>> {
         Box::pin(async move {
             self.discoveries.fetch_add(1, Ordering::SeqCst);
@@ -71,6 +83,9 @@ impl VoiceProvider for FakeVoice {
         voice: Option<String>,
     ) -> RepositoryFuture<'_, VoiceConnection> {
         Box::pin(async move {
+            if self.fail_start.swap(false, Ordering::SeqCst) {
+                return Err(Failure::new("voice_unavailable", "Known start failure"));
+            }
             self.starts.fetch_add(1, Ordering::SeqCst);
             self.choices.lock().unwrap().push(voice);
             Ok(VoiceConnection {
@@ -98,6 +113,9 @@ impl VoiceProvider for FakeVoice {
     }
     fn stop(&self, _id: String) -> RepositoryFuture<'_, ()> {
         Box::pin(async move {
+            if self.fail_stop.load(Ordering::SeqCst) {
+                return Err(Failure::new("voice_unavailable", "Uncertain stop"));
+            }
             let mut stream = self.stream.lock().unwrap();
             if !stream.stopped {
                 stream.cursor += 1;
@@ -191,12 +209,10 @@ impl Fixture {
 async fn both_speakers_are_durable_idempotent_history_without_execution() {
     let fixture = setup().await;
     let session = fixture.voice.create(fixture.start(None)).await.unwrap();
-    assert!(
-        fixture.messages(session.conversation_id).await["items"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert!(fixture.messages(session.conversation_id).await["items"]
+        .as_array()
+        .unwrap()
+        .is_empty());
     let (first, repeated) = tokio::join!(
         fixture.voice.events(session.id.clone(), 0),
         fixture.voice.events(session.id.clone(), 0)
@@ -259,12 +275,10 @@ async fn storage_failure_never_acknowledges_uncommitted_provider_events() {
     let session = fixture.voice.create(fixture.start(None)).await.unwrap();
     fixture.store.fail_next.store(true, Ordering::SeqCst);
     assert!(fixture.voice.events(session.id.clone(), 0).await.is_err());
-    assert!(
-        fixture.messages(session.conversation_id).await["items"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert!(fixture.messages(session.conversation_id).await["items"]
+        .as_array()
+        .unwrap()
+        .is_empty());
     assert_eq!(
         fixture
             .voice
@@ -279,13 +293,11 @@ async fn storage_failure_never_acknowledges_uncommitted_provider_events() {
         fixture.fake.stream.lock().unwrap().acknowledgements,
         vec![0, 0]
     );
-    assert!(
-        fixture
-            .voice
-            .events(session.id.clone(), 9999)
-            .await
-            .is_err()
-    );
+    assert!(fixture
+        .voice
+        .events(session.id.clone(), 9999)
+        .await
+        .is_err());
     assert_eq!(
         fixture.messages(session.conversation_id).await["items"]
             .as_array()
@@ -371,5 +383,145 @@ async fn explicit_voice_reaches_provider_and_default_skips_discovery() {
     assert_eq!(
         *fixture.fake.choices.lock().unwrap(),
         vec![None, Some("cedar".into())]
+    );
+}
+
+#[tokio::test]
+async fn active_voice_blocks_lifecycle_until_final_flush() {
+    let f = setup().await;
+    let session = f
+        .voice
+        .create(StartVoice {
+            agent_id: f.agent,
+            team_id: Some(f.team),
+            conversation_id: None,
+            voice: None,
+            sdp: "offer".into(),
+        })
+        .await
+        .unwrap();
+    let cid = session.conversation_id;
+    let mut read = beeteam::services::managed_agents::command("conversation");
+    read.params.insert("conversationId".into(), cid.to_string());
+    let row = f.managed.read(read.clone()).await.unwrap();
+    let mut cmd = beeteam::services::managed_agents::command("archive-conversation");
+    cmd.params = read.params.clone();
+    cmd.expected_version = row["version"].as_i64();
+    cmd.idempotency_key = Some(Uuid::new_v4());
+    let error = f.managed.write(cmd.clone(), "mcp").await.unwrap_err();
+    assert_eq!(error.code, "conversation_busy");
+    f.voice.stop(session.id.clone()).await.unwrap();
+    let row = f.managed.read(read).await.unwrap();
+    cmd.expected_version = row["version"].as_i64();
+    let out = f.managed.write(cmd, "mcp").await.unwrap();
+    assert!(out["archivedAt"].is_string());
+}
+
+async fn lifecycle(
+    f: &Fixture,
+    cid: Uuid,
+    action: &str,
+) -> beeteam::dto::backend::Result<serde_json::Value> {
+    let mut read = beeteam::services::managed_agents::command("conversation");
+    read.params.insert("conversationId".into(), cid.to_string());
+    let row = f.managed.read(read.clone()).await?;
+    let mut cmd = beeteam::services::managed_agents::command(action);
+    cmd.params = read.params;
+    cmd.expected_version = row["version"].as_i64();
+    cmd.idempotency_key = Some(Uuid::new_v4());
+    f.managed.write(cmd, "mcp").await
+}
+#[tokio::test]
+async fn deleted_conversation_hides_cached_voice_events() {
+    let f = setup().await;
+    let session = f.voice.create(f.start(None)).await.unwrap();
+    f.voice.stop(session.id.clone()).await.unwrap();
+    lifecycle(&f, session.conversation_id, "archive-conversation")
+        .await
+        .unwrap();
+    lifecycle(&f, session.conversation_id, "delete-conversation")
+        .await
+        .unwrap();
+    assert_eq!(
+        f.voice.events(session.id, 0).await.err().unwrap().code,
+        "not_found"
+    );
+}
+
+#[tokio::test]
+async fn disconnected_voice_is_flushed_without_a_browser_and_failed_stop_stays_reserved() {
+    let f = setup().await;
+    let session = f.voice.create(f.start(None)).await.unwrap();
+    f.fake.fail_stop.store(true, Ordering::SeqCst);
+    assert!(f.voice.stop(session.id.clone()).await.is_err());
+    assert_eq!(
+        lifecycle(&f, session.conversation_id, "archive-conversation")
+            .await
+            .unwrap_err()
+            .code,
+        "conversation_busy"
+    );
+    f.fake.fail_stop.store(false, Ordering::SeqCst);
+    f.fake.closed.notify_one();
+    tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        loop {
+            if lifecycle(&f, session.conversation_id, "archive-conversation")
+                .await
+                .is_ok()
+            {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("completed voice must flush and release without browser polling");
+    assert_eq!(
+        f.messages(session.conversation_id).await["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+}
+
+#[tokio::test]
+async fn voice_start_archive_race_and_failed_start_preserve_serial_order() {
+    let f = setup().await;
+    let first = f.voice.create(f.start(None)).await.unwrap();
+    f.voice.stop(first.id.clone()).await.unwrap();
+    let (voice, archive) = tokio::join!(
+        f.voice.create(f.start(Some(first.conversation_id))),
+        lifecycle(&f, first.conversation_id, "archive-conversation")
+    );
+    match (voice, archive) {
+        (Ok(session), Err(error)) => {
+            assert!(matches!(
+                error.code.as_str(),
+                "conversation_busy" | "version_conflict"
+            ));
+            f.voice.stop(session.id).await.unwrap();
+        }
+        (Err(error), Ok(_)) => {
+            assert_eq!(error.code, "conversation_archived");
+            lifecycle(&f, first.conversation_id, "restore-conversation")
+                .await
+                .unwrap();
+        }
+        _ => panic!("voice start and archive must not both succeed"),
+    }
+    f.fake.fail_start.store(true, Ordering::SeqCst);
+    assert!(f
+        .voice
+        .create(f.start(Some(first.conversation_id)))
+        .await
+        .is_err());
+    lifecycle(&f, first.conversation_id, "archive-conversation")
+        .await
+        .unwrap();
+    let restarted = VoiceService::new(f.fake.clone(), f.managed.clone());
+    assert_eq!(
+        restarted.events(first.id, 0).await.err().unwrap().code,
+        "not_found"
     );
 }

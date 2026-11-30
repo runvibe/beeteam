@@ -1,9 +1,28 @@
 //! Persist final voice text without creating an execution request.
 use super::*;
-use crate::dto::voice::{StartVoice, VoiceEvent, validate_text};
+use crate::dto::voice::{validate_text, StartVoice, VoiceEvent};
 
 impl ManagedAgentService {
     pub async fn prepare_voice_conversation(&self, body: &StartVoice) -> Result<Uuid> {
+        Ok(self.prepare_voice(body, false).await?.0)
+    }
+    pub(crate) async fn prepare_reserved_voice(
+        &self,
+        body: &StartVoice,
+    ) -> Result<(
+        Uuid,
+        Option<crate::services::conversation_activity::VoiceReservation>,
+    )> {
+        self.prepare_voice(body, true).await
+    }
+    async fn prepare_voice(
+        &self,
+        body: &StartVoice,
+        reserve: bool,
+    ) -> Result<(
+        Uuid,
+        Option<crate::services::conversation_activity::VoiceReservation>,
+    )> {
         if self.provider.is_none() {
             return Err(Failure::new(
                 "provider_unavailable",
@@ -28,6 +47,10 @@ impl ManagedAgentService {
             team_id: body.team_id,
             board_id: None,
         };
+        let mut gate = match body.conversation_id {
+            Some(id) if reserve => Some(self.activity.lock(id).await),
+            _ => None,
+        };
         let mut unit = self.store.begin().await?;
         let conversation = prepare_conversation::prepare(
             &mut unit.records,
@@ -43,8 +66,15 @@ impl ManagedAgentService {
                 .get_mut("managed_conversations", conversation.id)?
                 .data["voiceTitlePending"] = json!(true);
         }
+        // New IDs cannot be observed before this transaction commits.
+        if reserve && gate.is_none() {
+            gate = Some(self.activity.lock(conversation.id).await);
+        }
         unit.commit().await?;
-        Ok(conversation.id)
+        Ok((
+            conversation.id,
+            gate.map(crate::services::conversation_activity::VoiceReservation::acquire),
+        ))
     }
 
     pub async fn persist_voice_transcripts(
@@ -69,7 +99,7 @@ impl ManagedAgentService {
         }
         let mut unit = self.store.begin().await?;
         // The validated binding stays on its original conversation if leadership changes mid-call.
-        unit.records.get("managed_conversations", conversation)?;
+        lifecycle::writable(&unit.records, conversation)?;
         for event in transcripts {
             let content = event.content.as_ref().unwrap();
             validate_text(content, 65536)?;

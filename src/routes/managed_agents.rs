@@ -33,9 +33,12 @@ pub fn router(config: &crate::config::AppConfig) -> Router<AppState> {
         .route("/api/v2/agent-requests/{requestId}/cancel", post(write))
         .route("/api/v2/agent-requests/{requestId}/reconcile", post(write))
         .route("/api/v2/agent-conversations", get(sessions))
+        .route("/api/v2/archived-agent-conversations", get(archived))
+        .route("/api/v2/agent-conversations/{conversationId}/archive", post(write))
+        .route("/api/v2/agent-conversations/{conversationId}/restore", post(write))
         .route(
             "/api/v2/agent-conversations/{conversationId}",
-            get(read).patch(write),
+            get(read).patch(write).delete(write),
         )
         .route(
             "/api/v2/agent-conversations/{conversationId}/messages",
@@ -179,10 +182,7 @@ async fn image(
                 .map_err(|_| Failure::new("internal_error", "Invalid stored image type"))?,
         );
         headers.insert("X-Content-Type-Options", "nosniff".parse().unwrap());
-        headers.insert(
-            "Cache-Control",
-            "private, max-age=31536000, immutable".parse().unwrap(),
-        );
+        headers.insert("Cache-Control", "private, no-store".parse().unwrap());
         Ok::<_, Failure>(response)
     }
     .await;
@@ -248,10 +248,7 @@ async fn serve_file(
             "Content-Security-Policy",
             "sandbox; default-src 'none'".parse().unwrap(),
         );
-        headers.insert(
-            "Cache-Control",
-            "private, max-age=31536000, immutable".parse().unwrap(),
-        );
+        headers.insert("Cache-Control", "private, no-store".parse().unwrap());
         Ok::<_, Failure>(response)
     }
     .await;
@@ -273,7 +270,13 @@ async fn write(
     request: Request,
 ) -> Response {
     let result = async {
-        let op = if path.as_str().ends_with("/recover-files") {
+        let op = if request.method() == axum::http::Method::DELETE {
+            "delete-conversation"
+        } else if path.as_str().ends_with("/archive") {
+            "archive-conversation"
+        } else if path.as_str().ends_with("/restore") {
+            "restore-conversation"
+        } else if path.as_str().ends_with("/recover-files") {
             "recover-files"
         } else if path.as_str().ends_with("/execution-config") {
             "configure"
@@ -419,4 +422,14 @@ async fn events(
     }
     .await;
     result.unwrap_or_else(error)
+}
+
+async fn archived(
+    State(state): State<AppState>,
+    Query(q): Query<BTreeMap<String, String>>,
+) -> Response {
+    match state.managed_agents().archived_conversations(&q).await {
+        Ok(out) => json_response(out, StatusCode::OK),
+        Err(e) => error(e),
+    }
 }
