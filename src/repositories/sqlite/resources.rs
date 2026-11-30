@@ -3,7 +3,6 @@ use super::super::contracts::{RepositoryFuture, ResourceStore, TransactionStore}
 pub use super::super::records::{Records, TABLES};
 use crate::dto::backend::{Command, Failure, Outcome, Result};
 use chrono::Utc;
-use serde_json::json;
 use sqlx::{Row, Sqlite, SqlitePool, Transaction};
 use uuid::Uuid;
 
@@ -116,7 +115,7 @@ impl SqliteWork {
         hash: &str,
     ) -> Result<Option<Outcome>> {
         self.writable()?;
-        sqlx::query("UPDATE request_replays SET deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE deleted_at IS NULL AND actor_key <> 'managed-local' AND julianday(expires_at)<=julianday('now')").execute(&mut *self.tx).await?;
+        sqlx::query("UPDATE request_replays SET deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE deleted_at IS NULL AND actor_key <> 'managed-local' AND json_type(response,'$.retainForLocalDraft') IS NOT 'true' AND julianday(expires_at)<=julianday('now')").execute(&mut *self.tx).await?;
         let row=sqlx::query("SELECT request_hash,response FROM request_replays WHERE actor_key=$1 AND operation=$2 AND request_key=$3 AND deleted_at IS NULL")
             .bind(actor).bind(operation).bind(key.to_string()).fetch_optional(&mut *self.tx).await?;
         if let Some(row) = row {
@@ -139,10 +138,10 @@ impl SqliteWork {
         operation: &str,
         key: Uuid,
         hash: &str,
-        result: &Outcome,
+        snapshot: &serde_json::Value,
     ) -> Result<()> {
         self.writable()?;
-        sqlx::query("INSERT INTO request_replays(actor_key,operation,request_key,request_hash,response,id,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(actor).bind(operation).bind(key.to_string()).bind(hash).bind(json!(result).to_string()).bind(Uuid::now_v7().to_string()).bind(Utc::now()).bind(Utc::now()+chrono::Duration::hours(24)).execute(&mut *self.tx).await?;
+        sqlx::query("INSERT INTO request_replays(actor_key,operation,request_key,request_hash,response,id,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(actor).bind(operation).bind(key.to_string()).bind(hash).bind(snapshot.to_string()).bind(Uuid::now_v7().to_string()).bind(Utc::now()).bind(Utc::now()+chrono::Duration::hours(24)).execute(&mut *self.tx).await?;
         Ok(())
     }
     pub async fn put_file(&mut self, bytes: &[u8]) -> Result<Uuid> {
@@ -262,6 +261,15 @@ impl ResourceStore for ResourceRepository {
     }
 }
 impl TransactionStore for SqliteWork {
+    fn board_cards<'a>(
+        &'a mut self,
+        command: &'a Command,
+    ) -> RepositoryFuture<'a, crate::repositories::records::CardSelection> {
+        Box::pin(crate::repositories::board_cards::sqlite(
+            &mut self.tx,
+            command,
+        ))
+    }
     fn select<'a>(
         &'a mut self,
         command: &'a Command,
@@ -296,10 +304,10 @@ impl TransactionStore for SqliteWork {
         operation: &'a str,
         key: Uuid,
         hash: &'a str,
-        result: &'a Outcome,
+        snapshot: &'a serde_json::Value,
     ) -> RepositoryFuture<'a, ()> {
         Box::pin(SqliteWork::save_replay(
-            self, actor, operation, key, hash, result,
+            self, actor, operation, key, hash, snapshot,
         ))
     }
     fn put_file<'a>(&'a mut self, bytes: &'a [u8]) -> RepositoryFuture<'a, Uuid> {

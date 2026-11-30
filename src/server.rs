@@ -15,6 +15,7 @@ pub struct PreparedServer {
     listener: TcpListener,
     router: Router,
     addr: SocketAddr,
+    installation_id: uuid::Uuid,
 }
 
 /// Opens persistence, seeds, and wires runtimes. `config.port` must match the listener.
@@ -25,6 +26,7 @@ pub async fn prepare(
 ) -> Result<PreparedServer> {
     let database =
         DatabaseRepository::connect(config.database_driver, &config.database_url).await?;
+    let installation_id = database.installation_id().await?;
     let transfer_config = crate::services::data_transfer::config::TransferConfig::from_env()?;
     let transfer = if transfer_config.enabled {
         Some(
@@ -108,6 +110,7 @@ pub async fn prepare(
         tracing::info!("mcp enabled at {}", mcp_url);
     }
     Ok(PreparedServer {
+        installation_id,
         listener,
         router,
         addr: actual,
@@ -115,6 +118,9 @@ pub async fn prepare(
 }
 
 impl PreparedServer {
+    pub fn installation_id(&self) -> uuid::Uuid {
+        self.installation_id
+    }
     pub fn local_addr(&self) -> SocketAddr {
         self.addr
     }

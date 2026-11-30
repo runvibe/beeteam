@@ -1,0 +1,15 @@
+{
+  "counts": "{{tasks}} tasks · {{notes}} notes",
+  "empty": "No cards",
+  "emptyDescription": "Create a task or note, or adjust your filters.",
+  "search": "Search cards",
+  "kind": "Card type",
+  "all": "All",
+  "tasks": "Tasks",
+  "notes": "Notes",
+  "archived": "Archived notes",
+  "backToCards": "Back to cards",
+  "noArchived": "No archived notes",
+  "archiveDescription": "Archived notes remain available here.",
+  "taskOnlyFilters": "Executor and blocked filters show tasks only; notes are excluded."
+}

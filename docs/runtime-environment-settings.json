@@ -25,7 +25,7 @@
       ],
       [
         "APP_BODY_LIMIT_BYTES",
-        "1048576",
+        "2097152",
         "Positive maximum request body size in bytes. Zero or invalid input restores the default. Oversized bodies on limited routes are rejected.",
         "Tamanho máximo positivo do corpo da requisição em bytes. Zero ou valor inválido restaura o padrão. Rotas com limite rejeitam corpos maiores."
       ],

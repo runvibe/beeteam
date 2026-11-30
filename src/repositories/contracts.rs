@@ -60,6 +60,10 @@ pub trait ResourceStore: Send + Sync {
 
 /// The driver owns transaction lifecycle. Services only operate on the working records.
 pub trait TransactionStore: Send + Sync {
+    fn board_cards<'a>(
+        &'a mut self,
+        command: &'a Command,
+    ) -> RepositoryFuture<'a, super::records::CardSelection>;
     fn select<'a>(
         &'a mut self,
         command: &'a Command,
@@ -82,7 +86,7 @@ pub trait TransactionStore: Send + Sync {
         operation: &'a str,
         key: Uuid,
         hash: &'a str,
-        result: &'a Outcome,
+        snapshot: &'a serde_json::Value,
     ) -> RepositoryFuture<'a, ()>;
     fn put_file<'a>(&'a mut self, bytes: &'a [u8]) -> RepositoryFuture<'a, Uuid>;
     fn file(&mut self, id: Uuid) -> RepositoryFuture<'_, Vec<u8>>;
@@ -92,11 +96,23 @@ pub trait TransactionStore: Send + Sync {
     fn commit(self: Box<Self>, records: Records) -> RepositoryFuture<'static, ()>;
 }
 
+pub enum ReplayRetention {
+    Standard,
+    LocalDraft,
+}
+
 pub struct UnitOfWork {
     pub records: Records,
     transaction: Box<dyn TransactionStore>,
 }
 impl UnitOfWork {
+    pub async fn board_cards(
+        &mut self,
+        command: &Command,
+    ) -> Result<super::records::CardSelection> {
+        self.transaction.board_cards(command).await
+    }
+
     pub async fn select(&mut self, command: &Command) -> Result<super::records::Selection> {
         let selection = self.transaction.select(command).await?;
         self.records.rows.extend(selection.records.rows.clone());
@@ -129,8 +145,33 @@ impl UnitOfWork {
         hash: &str,
         result: &Outcome,
     ) -> Result<()> {
+        self.save_replay_with_retention(
+            actor,
+            operation,
+            key,
+            hash,
+            result,
+            ReplayRetention::Standard,
+        )
+        .await
+    }
+    pub async fn save_replay_with_retention(
+        &mut self,
+        actor: &str,
+        operation: &str,
+        key: Uuid,
+        hash: &str,
+        result: &Outcome,
+        retention: ReplayRetention,
+    ) -> Result<()> {
+        let mut snapshot = serde_json::json!(result);
+        if matches!(retention, ReplayRetention::LocalDraft) {
+            // Private envelope metadata survives raw portable transfer. Outcome
+            // deserialization returns only the original resource and its version.
+            snapshot["retainForLocalDraft"] = serde_json::Value::Bool(true);
+        }
         self.transaction
-            .save_replay(actor, operation, key, hash, result)
+            .save_replay(actor, operation, key, hash, &snapshot)
             .await
     }
     pub async fn put_file(&mut self, bytes: &[u8]) -> Result<Uuid> {
@@ -196,4 +237,25 @@ pub trait VoiceProvider: Send + Sync {
     fn result(&self, id: String, call_id: String, content: String) -> RepositoryFuture<'_, ()>;
     fn context(&self, id: String, content: String) -> RepositoryFuture<'_, ()>;
     fn stop(&self, id: String) -> RepositoryFuture<'_, ()>;
+}
+
+/// Native local drafts never access product or portable-transfer data.
+pub trait LocalDraftRepository: Send + Sync {
+    fn load(
+        &self,
+        kind: crate::dto::local_drafts::DraftKind,
+        id: Uuid,
+    ) -> anyhow::Result<serde_json::Value>;
+    fn save(
+        &self,
+        kind: crate::dto::local_drafts::DraftKind,
+        id: Uuid,
+        value: &serde_json::Value,
+    ) -> anyhow::Result<()>;
+    fn remove(&self, kind: crate::dto::local_drafts::DraftKind, id: Uuid) -> anyhow::Result<()>;
+    fn list(
+        &self,
+        kind: crate::dto::local_drafts::DraftKind,
+        offset: usize,
+    ) -> anyhow::Result<crate::dto::local_drafts::DraftSummaryPage>;
 }

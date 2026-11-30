@@ -1,4 +1,5 @@
 mod env;
+mod local_drafts;
 mod server;
 
 use beeteam::libs::telemetry::TelemetryGuard;
@@ -32,8 +33,20 @@ fn dev_url() -> Option<String> {
     }
 }
 
-fn open_main_window(app: &tauri::App, url: tauri::Url) -> tauri::Result<()> {
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+fn open_main_window(
+    app: &tauri::App,
+    url: tauri::Url,
+    draft_scope: Option<&str>,
+) -> tauri::Result<()> {
+    let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url.clone()));
+    if let Some(scope) = draft_scope {
+        let origin = url.origin().ascii_serialization();
+        let script = format!("if (window.top === window && location.origin === {}) Object.defineProperty(window, '__BEE_LOCAL_DRAFT_SCOPE__', {{value: {}}});", serde_json::to_string(&origin).unwrap(), serde_json::to_string(scope).unwrap());
+        builder = builder
+            .initialization_script(script)
+            .on_navigation(move |next| next.origin().ascii_serialization() == origin);
+    }
+    builder
         .title("Bee Team")
         .inner_size(1280.0, 800.0)
         .build()?;
@@ -50,17 +63,20 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(ServerSlot::default())
+        .invoke_handler(tauri::generate_handler![local_drafts::local_drafts])
         .setup(|app| {
             if let Some(url) = dev_url() {
-                open_main_window(app, url.parse()?)?;
+                open_main_window(app, url.parse()?, None)?;
                 return Ok(());
             }
             match boot() {
                 Ok((running, telemetry)) => {
                     let url = running.url.parse()?;
+                    let draft_scope = running.draft_scope.clone();
+                    local_drafts::install(app, &url, &draft_scope)?;
                     app.state::<ServerSlot>().0.lock().unwrap().replace(running);
                     app.manage(TelemetrySlot(telemetry));
-                    open_main_window(app, url)?;
+                    open_main_window(app, url, Some(&draft_scope))?;
                 }
                 Err(error) => {
                     let handle = app.handle().clone();

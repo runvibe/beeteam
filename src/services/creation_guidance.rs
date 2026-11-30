@@ -12,7 +12,7 @@ impl CreationGuidanceService {
     pub fn get(&self, request: CreationGuidanceRequest) -> Result<CreationGuidance> {
         let (operation, rules) = match request.entity {
             CreationEntity::Team => ("createTeam", vec![
-                "Resolve existing leader and worker identities before creating a team; do not duplicate agents. Preserve valid role cardinalities and the required coordinationContext.",
+                "Resolve existing leader and worker identities before creating a team; do not duplicate agents. Preserve valid role cardinalities and the required coordinationContext. A declared human may confirm direct creation without conversation references; agents must provide the existing coordination evidence.",
                 "Creating a team does not create a board, task or execution session. Use only catalog leaderIconId and workerIconId values when supplied.",
             ]),
             CreationEntity::Agent => ("createAgent", vec![
@@ -24,7 +24,7 @@ impl CreationGuidanceService {
                 "Preserve the requested valid status definitions and autonomy mode. The default board autonomy is manual; do not enable execution implicitly.",
             ]),
             CreationEntity::Task => ("createTask", vec![
-                "Resolve the destination boardId path parameter and the required authorAgentId and executorAgentId. Supply workScope and coordinationContext from the actual work and role context.",
+                "Resolve the destination boardId path parameter and the required authorAgentId and executorAgentId. Supply workScope and coordinationContext from the actual work and role context. A declared human may use a direct-human confirmation with the effective autonomy mode.",
                 "Tasks belong to boards, not teams. Optional parentId may refer to a task on another board; preserve hierarchy validation and do not invent workspace or team ownership.",
                 "Keep specification Markdown, short description, requirements, plan content and current work summary separate. Creating a task is not authorization to start execution or a session.",
             ]),

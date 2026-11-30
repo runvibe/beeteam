@@ -353,5 +353,45 @@
     "file": "src/features/use-voice-drag.ts",
     "text": "Escape",
     "reason": "KeyboardEvent.key protocol value for cancelling a drag, never displayed as interface copy."
+  },
+  {
+    "file": "src/features/notes/note-editor.tsx",
+    "text": "Escape",
+    "reason": "KeyboardEvent.key protocol tokens, not displayed copy."
+  },
+  {
+    "file": "src/features/notes/note-editor.tsx",
+    "text": "Enter",
+    "reason": "KeyboardEvent.key protocol tokens, not displayed copy."
+  },
+  {
+    "file": "src/features/notes/note-preview.tsx",
+    "text": "noopener noreferrer",
+    "reason": "HTML link relationship tokens protecting external links."
+  },
+  {
+    "file": "src/features/notes/note-toolbar.tsx",
+    "text": "Control+B Meta+B",
+    "reason": "Standard aria-keyshortcuts tokens, not translatable copy."
+  },
+  {
+    "file": "src/features/notes/note-toolbar.tsx",
+    "text": "Control+I Meta+I",
+    "reason": "Standard aria-keyshortcuts tokens, not translatable copy."
+  },
+  {
+    "file": "src/features/notes/note-toolbar.tsx",
+    "text": "Control+K Meta+K",
+    "reason": "Standard aria-keyshortcuts tokens, not translatable copy."
+  },
+  {
+    "file": "src/features/notes/note-toolbar.tsx",
+    "text": "Escape",
+    "reason": "KeyboardEvent.key protocol token, not displayed copy."
+  },
+  {
+    "file": "src/features/notes/source-adapter.ts",
+    "text": "Tab",
+    "reason": "CodeMirror keyboard binding token, not displayed copy."
   }
 ]

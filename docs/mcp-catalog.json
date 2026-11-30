@@ -1764,6 +1764,1530 @@
     {
       "annotations": {
         "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "GET /api/v2/boards/{boardId}/cards. List cards in a board column. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "boardId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {
+              "archived": {
+                "default": false,
+                "type": "boolean"
+              },
+              "blocked": {
+                "type": "boolean"
+              },
+              "executorAgentId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "kind": {
+                "default": "all",
+                "enum": [
+                  "all",
+                  "note",
+                  "task"
+                ],
+                "type": "string"
+              },
+              "limit": {
+                "default": 20,
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "offset": {
+                "default": 0,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedFrom": {
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "required": [
+              "statusId"
+            ],
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params",
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "list_board_cards",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "hasMore": {
+                "type": "boolean"
+              },
+              "items": {
+                "items": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "task"
+                          ],
+                          "type": "string"
+                        },
+                        "task": {
+                          "additionalProperties": false,
+                          "description": "Recursive task with required author and executor, both agents. parentId references another Task without a fixed depth limit; board and executor may differ from the parent. No team ownership. Author/history are preserved after reassignment/agent transfer. Checklist is a projection of children.",
+                          "properties": {
+                            "archivedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "authorAgentId": {
+                              "description": "Required, immutable author/owner: the agent that wrote the task. Independent of the declared actor submitting the request.",
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "autonomyMode": {
+                              "default": "manual",
+                              "description": "Individual task mode, used only when the context's origin board is in standard mode.",
+                              "enum": [
+                                "manual",
+                                "automatic"
+                              ],
+                              "type": "string"
+                            },
+                            "block": {
+                              "oneOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "blocked": {
+                                      "const": true
+                                    },
+                                    "reason": {
+                                      "maxLength": 2000,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "blocked",
+                                    "reason"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "blocked": {
+                                      "const": false
+                                    },
+                                    "reason": {
+                                      "type": "null"
+                                    }
+                                  },
+                                  "required": [
+                                    "blocked",
+                                    "reason"
+                                  ],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "boardId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "childSummary": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "done": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "total": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "done"
+                              ],
+                              "type": "object"
+                            },
+                            "createdAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "currentSummary": {
+                              "description": "Current cumulative synthesis authored by the worker (completed work, current work and pending items/next step). Empty means not yet provided. Never inferred from description, progress note or history.",
+                              "type": "string",
+                              "x-maxBytes": 16384
+                            },
+                            "deletedAt": {
+                              "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "description": {
+                              "description": "Markdown, maximum 65536 UTF-8 bytes.",
+                              "type": "string",
+                              "x-maxBytes": 65536
+                            },
+                            "executionContext": {
+                              "additionalProperties": false,
+                              "description": "The root task's origin board governs the entire recursive chain, including cross-board descendants. originBoardMode=manual forces effectiveMode=manual; automatic forces automatic; standard uses only the current task's autonomyMode. Do not inherit the parent flag or consult the destination board mode. Do not modify persisted settings. rootTaskId/originBoardId are derived from the chain and carried by the harness; the server does not execute tasks.",
+                              "properties": {
+                                "effectiveMode": {
+                                  "enum": [
+                                    "manual",
+                                    "automatic"
+                                  ],
+                                  "type": "string"
+                                },
+                                "originBoardId": {
+                                  "format": "uuid",
+                                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                  "type": "string"
+                                },
+                                "originBoardMode": {
+                                  "default": "manual",
+                                  "description": "manual = fully manual; standard = default behavior respecting each task's individual flag; automatic = fully automatic. Initial default is manual, distinct from the name standard.",
+                                  "enum": [
+                                    "manual",
+                                    "standard",
+                                    "automatic"
+                                  ],
+                                  "type": "string"
+                                },
+                                "rootTaskId": {
+                                  "format": "uuid",
+                                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                  "type": "string"
+                                }
+                              },
+                              "readOnly": true,
+                              "required": [
+                                "rootTaskId",
+                                "originBoardId",
+                                "originBoardMode",
+                                "effectiveMode"
+                              ],
+                              "type": "object"
+                            },
+                            "executorAgentId": {
+                              "description": "Required executor, reassignable by the user without a team restriction.",
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "latestExecutionSummaryId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "parentId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "parentReference": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "slug": {
+                                      "description": "Generated URL identifier, lowercase ASCII, stable across renames and unique per type including deleted records. Collisions use -2/-3; clients cannot write it.",
+                                      "maxLength": 80,
+                                      "minLength": 1,
+                                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                      "type": "string"
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "title",
+                                    "slug"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Compact parent reference, including a parent on another board; null for a root. Additive read-only field, without changing parentId."
+                            },
+                            "position": {
+                              "description": "Opaque rank generated by the server.",
+                              "type": "string"
+                            },
+                            "progress": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "note": {
+                                  "description": "Markdown, maximum 65536 UTF-8 bytes.",
+                                  "type": "string",
+                                  "x-maxBytes": 65536
+                                },
+                                "percent": {
+                                  "maximum": 100,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "percent",
+                                "note"
+                              ],
+                              "type": "object"
+                            },
+                            "slug": {
+                              "description": "Generated URL identifier, lowercase ASCII, stable across renames and unique per type including deleted records. Collisions use -2/-3; clients cannot write it.",
+                              "maxLength": 80,
+                              "minLength": 1,
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "type": "string"
+                            },
+                            "specification": {
+                              "description": "Markdown text preserved without rendering/conversion. Defines delivery, requirements, rules and acceptance criteria. Independent of the short description, execution plan and current synthesis. Empty means not yet defined; null is not accepted.",
+                              "type": "string",
+                              "x-maxBytes": 65536
+                            },
+                            "statusId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "title": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "workScope": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "projects": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "discovery": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "branch": {
+                                            "anyOf": [
+                                              {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "name": {
+                                                    "anyOf": [
+                                                      {
+                                                        "maxLength": 1024,
+                                                        "minLength": 1,
+                                                        "pattern": "\\S",
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "state": {
+                                                    "enum": [
+                                                      "named",
+                                                      "detached",
+                                                      "unknown"
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "state",
+                                                  "name"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "checkedAt": {
+                                            "format": "date-time",
+                                            "type": "string"
+                                          },
+                                          "checkoutRoot": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "commonDirectory": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "gitDirectory": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "headHash": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "isWorktree": {
+                                            "type": [
+                                              "boolean",
+                                              "null"
+                                            ]
+                                          },
+                                          "reason": {
+                                            "enum": [
+                                              null,
+                                              "path_unavailable",
+                                              "git_unavailable",
+                                              "timeout",
+                                              "output_limit",
+                                              "inspection_failed"
+                                            ]
+                                          },
+                                          "remotes": {
+                                            "items": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string"
+                                                },
+                                                "url": {
+                                                  "type": [
+                                                    "string",
+                                                    "null"
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "name",
+                                                "url"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "maxItems": 100,
+                                            "type": "array"
+                                          },
+                                          "repositoryKey": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "status": {
+                                            "enum": [
+                                              "detected",
+                                              "not_git",
+                                              "unavailable"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "status",
+                                          "reason",
+                                          "checkedAt",
+                                          "checkoutRoot",
+                                          "gitDirectory",
+                                          "commonDirectory",
+                                          "isWorktree",
+                                          "branch",
+                                          "headHash",
+                                          "repositoryKey",
+                                          "remotes"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "key": {
+                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "maxLength": 200,
+                                        "minLength": 1,
+                                        "pattern": "\\S",
+                                        "type": "string"
+                                      },
+                                      "rootPath": {
+                                        "maxLength": 4096,
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "name",
+                                      "rootPath"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 100,
+                                  "type": "array"
+                                },
+                                "repositories": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "maxLength": 200,
+                                        "minLength": 1,
+                                        "pattern": "\\S",
+                                        "type": "string"
+                                      },
+                                      "projectKeys": {
+                                        "items": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
+                                          "type": "string"
+                                        },
+                                        "maxItems": 100,
+                                        "minItems": 1,
+                                        "type": "array",
+                                        "uniqueItems": true
+                                      },
+                                      "provider": {
+                                        "enum": [
+                                          "github",
+                                          "gitlab",
+                                          "other"
+                                        ]
+                                      },
+                                      "remoteUrl": {
+                                        "anyOf": [
+                                          {
+                                            "maxLength": 2048,
+                                            "minLength": 1,
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "webUrl": {
+                                        "anyOf": [
+                                          {
+                                            "maxLength": 2048,
+                                            "minLength": 1,
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "name",
+                                      "remoteUrl",
+                                      "webUrl",
+                                      "provider",
+                                      "projectKeys"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 100,
+                                  "type": "array"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "identified",
+                                    "to_identify",
+                                    "not_applicable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "projects",
+                                "repositories"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "slug",
+                            "id",
+                            "boardId",
+                            "parentId",
+                            "title",
+                            "description",
+                            "specification",
+                            "executorAgentId",
+                            "statusId",
+                            "position",
+                            "currentSummary",
+                            "progress",
+                            "block",
+                            "childSummary",
+                            "latestExecutionSummaryId",
+                            "archivedAt",
+                            "version",
+                            "createdAt",
+                            "updatedAt",
+                            "deletedAt",
+                            "autonomyMode",
+                            "executionContext",
+                            "authorAgentId"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "task"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "note"
+                          ],
+                          "type": "string"
+                        },
+                        "note": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "boardId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "contentFormat": {
+                              "enum": [
+                                "markdown"
+                              ],
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "createdBy": {
+                              "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                              "oneOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "actorId": {
+                                      "type": "null"
+                                    },
+                                    "actorKind": {
+                                      "const": "human"
+                                    }
+                                  },
+                                  "required": [
+                                    "actorKind",
+                                    "actorId"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "actorId": {
+                                      "format": "uuid",
+                                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                      "type": "string"
+                                    },
+                                    "actorKind": {
+                                      "const": "agent"
+                                    }
+                                  },
+                                  "required": [
+                                    "actorKind",
+                                    "actorId"
+                                  ],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "deletedAt": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "excerpt": {
+                              "maxLength": 160,
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "position": {
+                              "type": "string"
+                            },
+                            "statusId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "title": {
+                              "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                              "maxLength": 256,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "minimum": 1,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "boardId",
+                            "statusId",
+                            "title",
+                            "contentFormat",
+                            "position",
+                            "createdBy",
+                            "version",
+                            "createdAt",
+                            "updatedAt",
+                            "archivedAt",
+                            "deletedAt",
+                            "excerpt"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "note"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "limit": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "nextOffset": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "noteTotal": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "offset": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "taskTotal": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "total",
+              "taskTotal",
+              "noteTotal",
+              "offset",
+              "limit",
+              "hasMore",
+              "nextOffset"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "GET /api/v2/boards/{boardId}/notes. List note summaries. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "boardId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {
+              "archived": {
+                "default": false,
+                "type": "boolean"
+              },
+              "limit": {
+                "default": 20,
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "offset": {
+                "default": 0,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedFrom": {
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params"
+        ],
+        "type": "object"
+      },
+      "name": "list_notes",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "hasMore": {
+                "type": "boolean"
+              },
+              "items": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "boardId": {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    "contentFormat": {
+                      "enum": [
+                        "markdown"
+                      ],
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "actorId": {
+                              "type": "null"
+                            },
+                            "actorKind": {
+                              "const": "human"
+                            }
+                          },
+                          "required": [
+                            "actorKind",
+                            "actorId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "actorId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "actorKind": {
+                              "const": "agent"
+                            }
+                          },
+                          "required": [
+                            "actorKind",
+                            "actorId"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "deletedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "excerpt": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "string"
+                    },
+                    "statusId": {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    "title": {
+                      "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                      "maxLength": 256,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "version": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "boardId",
+                    "statusId",
+                    "title",
+                    "contentFormat",
+                    "position",
+                    "createdBy",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "archivedAt",
+                    "deletedAt",
+                    "excerpt"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "limit": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "nextOffset": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "offset": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "total",
+              "offset",
+              "limit",
+              "hasMore",
+              "nextOffset"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "POST /api/v2/boards/{boardId}/notes. Create a Markdown note. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "content",
+              "statusId"
+            ],
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "boardId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params",
+          "actor",
+          "idempotencyKey",
+          "body"
+        ],
+        "type": "object"
+      },
+      "name": "create_note",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "contentFormat": {
+                "enum": [
+                  "markdown"
+                ],
+                "type": "string"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "createdBy": {
+                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "type": "null"
+                      },
+                      "actorKind": {
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "actorKind": {
+                        "const": "agent"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "deletedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              "updatedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "version": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "boardId",
+              "statusId",
+              "title",
+              "contentFormat",
+              "position",
+              "createdBy",
+              "version",
+              "createdAt",
+              "updatedAt",
+              "archivedAt",
+              "deletedAt",
+              "content"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
@@ -3474,44 +4998,77 @@
                 "type": "string"
               },
               "coordinationContext": {
-                "description": "mode must match the effective execution-context mode. Manual requires an approval reference; automatic does not request new coordination approval within scope. References are not authentication.",
                 "oneOf": [
                   {
-                    "additionalProperties": false,
-                    "properties": {
-                      "approvalRef": {
-                        "minLength": 1,
-                        "type": "string"
+                    "description": "mode must match the effective execution-context mode. Manual requires an approval reference; automatic does not request new coordination approval within scope. References are not authentication.",
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "approvalRef": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "conversationRef": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "mode": {
+                            "const": "manual"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "conversationRef",
+                          "approvalRef"
+                        ],
+                        "type": "object"
                       },
-                      "conversationRef": {
-                        "minLength": 1,
-                        "type": "string"
-                      },
-                      "mode": {
-                        "const": "manual"
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "conversationRef": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "mode": {
+                            "const": "automatic"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "conversationRef"
+                        ],
+                        "type": "object"
                       }
-                    },
-                    "required": [
-                      "mode",
-                      "conversationRef",
-                      "approvalRef"
-                    ],
-                    "type": "object"
+                    ]
                   },
                   {
                     "additionalProperties": false,
                     "properties": {
-                      "conversationRef": {
-                        "minLength": 1,
+                      "confirmationId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
                         "type": "string"
                       },
                       "mode": {
-                        "const": "automatic"
+                        "enum": [
+                          "manual",
+                          "automatic"
+                        ],
+                        "type": "string"
+                      },
+                      "source": {
+                        "enum": [
+                          "direct-human"
+                        ],
+                        "type": "string"
                       }
                     },
                     "required": [
                       "mode",
-                      "conversationRef"
+                      "source",
+                      "confirmationId"
                     ],
                     "type": "object"
                   }
@@ -6515,6 +8072,1311 @@
               "limit",
               "hasMore",
               "nextOffset"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "GET /api/v2/notes/{noteId}. Read a Markdown note. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "noteId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "noteId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params"
+        ],
+        "type": "object"
+      },
+      "name": "get_note",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "contentFormat": {
+                "enum": [
+                  "markdown"
+                ],
+                "type": "string"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "createdBy": {
+                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "type": "null"
+                      },
+                      "actorKind": {
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "actorKind": {
+                        "const": "agent"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "deletedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              "updatedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "version": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "boardId",
+              "statusId",
+              "title",
+              "contentFormat",
+              "position",
+              "createdBy",
+              "version",
+              "createdAt",
+              "updatedAt",
+              "archivedAt",
+              "deletedAt",
+              "content"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "PATCH /api/v2/notes/{noteId}. Edit a Markdown note. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "noteId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "noteId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params",
+          "expectedVersion",
+          "actor",
+          "idempotencyKey",
+          "body"
+        ],
+        "type": "object"
+      },
+      "name": "update_note",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "contentFormat": {
+                "enum": [
+                  "markdown"
+                ],
+                "type": "string"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "createdBy": {
+                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "type": "null"
+                      },
+                      "actorKind": {
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "actorKind": {
+                        "const": "agent"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "deletedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              "updatedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "version": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "boardId",
+              "statusId",
+              "title",
+              "contentFormat",
+              "position",
+              "createdBy",
+              "version",
+              "createdAt",
+              "updatedAt",
+              "archivedAt",
+              "deletedAt",
+              "content"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "DELETE /api/v2/notes/{noteId}. Delete a note logically. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "noteId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "noteId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params",
+          "expectedVersion",
+          "actor",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "name": "delete_note",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "contentFormat": {
+                "enum": [
+                  "markdown"
+                ],
+                "type": "string"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "createdBy": {
+                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "type": "null"
+                      },
+                      "actorKind": {
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "actorKind": {
+                        "const": "agent"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "deletedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              "updatedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "version": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "boardId",
+              "statusId",
+              "title",
+              "contentFormat",
+              "position",
+              "createdBy",
+              "version",
+              "createdAt",
+              "updatedAt",
+              "archivedAt",
+              "deletedAt",
+              "content"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "POST /api/v2/notes/{noteId}/archive. Archive or restore a note. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "archived": {
+                "type": "boolean"
+              },
+              "restoreStatusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "archived"
+            ],
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "noteId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "noteId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params",
+          "expectedVersion",
+          "actor",
+          "idempotencyKey",
+          "body"
+        ],
+        "type": "object"
+      },
+      "name": "archive_note",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "contentFormat": {
+                "enum": [
+                  "markdown"
+                ],
+                "type": "string"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "createdBy": {
+                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "type": "null"
+                      },
+                      "actorKind": {
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "actorKind": {
+                        "const": "agent"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "deletedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              "updatedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "version": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "boardId",
+              "statusId",
+              "title",
+              "contentFormat",
+              "position",
+              "createdBy",
+              "version",
+              "createdAt",
+              "updatedAt",
+              "archivedAt",
+              "deletedAt",
+              "content"
+            ],
+            "type": "object"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "version",
+          "createdId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "POST /api/v2/notes/{noteId}/move. Move or reorder a note. Actor is declared, not authenticated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "human",
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "beforeNoteId": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "statusId"
+            ],
+            "type": "object"
+          },
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "noteId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "noteId"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          },
+          "upload": {
+            "additionalProperties": false,
+            "properties": {
+              "dataBase64": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "dataBase64"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "params",
+          "expectedVersion",
+          "actor",
+          "idempotencyKey",
+          "body"
+        ],
+        "type": "object"
+      },
+      "name": "move_note",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "createdId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "boardId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "content": {
+                "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                "pattern": "^[^\\u0000]*$",
+                "type": "string",
+                "x-maxBytes": 262144
+              },
+              "contentFormat": {
+                "enum": [
+                  "markdown"
+                ],
+                "type": "string"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "createdBy": {
+                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "type": "null"
+                      },
+                      "actorKind": {
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "actorKind": {
+                        "const": "agent"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "deletedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "statusId": {
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "title": {
+                "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              "updatedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "version": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "boardId",
+              "statusId",
+              "title",
+              "contentFormat",
+              "position",
+              "createdBy",
+              "version",
+              "createdAt",
+              "updatedAt",
+              "archivedAt",
+              "deletedAt",
+              "content"
             ],
             "type": "object"
           },
@@ -36666,6 +39528,76 @@
                     "format": "date-time",
                     "type": "string"
                   },
+                  "creationContext": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actor": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "actorId": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "actorKind": {
+                                "enum": [
+                                  "human",
+                                  "agent"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "actorKind",
+                              "actorId"
+                            ],
+                            "type": "object"
+                          },
+                          "confirmationId": {
+                            "format": "uuid",
+                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                            "type": "string"
+                          },
+                          "mode": {
+                            "enum": [
+                              "manual"
+                            ],
+                            "type": "string"
+                          },
+                          "receivedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "source": {
+                            "enum": [
+                              "direct-human"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "source",
+                          "confirmationId",
+                          "actor",
+                          "receivedAt"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "readOnly": true
+                  },
                   "deletedAt": {
                     "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
                     "format": "date-time",
@@ -38753,6 +41685,76 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "creationContext": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "actor": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "actorId": {
+                                  "anyOf": [
+                                    {
+                                      "format": "uuid",
+                                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "actorKind": {
+                                  "enum": [
+                                    "human",
+                                    "agent"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "actorKind",
+                                "actorId"
+                              ],
+                              "type": "object"
+                            },
+                            "confirmationId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "mode": {
+                              "enum": [
+                                "manual"
+                              ],
+                              "type": "string"
+                            },
+                            "receivedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "direct-human"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "source",
+                            "confirmationId",
+                            "actor",
+                            "receivedAt"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "readOnly": true
+                    },
                     "deletedAt": {
                       "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
                       "format": "date-time",
@@ -39392,6 +42394,76 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "creationContext": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "actor": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "actorId": {
+                                  "anyOf": [
+                                    {
+                                      "format": "uuid",
+                                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "actorKind": {
+                                  "enum": [
+                                    "human",
+                                    "agent"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "actorKind",
+                                "actorId"
+                              ],
+                              "type": "object"
+                            },
+                            "confirmationId": {
+                              "format": "uuid",
+                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                              "type": "string"
+                            },
+                            "mode": {
+                              "enum": [
+                                "manual"
+                              ],
+                              "type": "string"
+                            },
+                            "receivedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "direct-human"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "source",
+                            "confirmationId",
+                            "actor",
+                            "receivedAt"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "readOnly": true
+                    },
                     "deletedAt": {
                       "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
                       "format": "date-time",
@@ -39731,27 +42803,59 @@
                 "x-maxBytes": 65536
               },
               "coordinationContext": {
-                "additionalProperties": false,
-                "description": "Without execution context, require approval/manual mode. Does not grant global autonomy.",
-                "properties": {
-                  "approvalRef": {
-                    "minLength": 1,
-                    "type": "string"
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "description": "Without execution context, require approval/manual mode. Does not grant global autonomy.",
+                    "properties": {
+                      "approvalRef": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "conversationRef": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "mode": {
+                        "const": "manual"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "conversationRef",
+                      "approvalRef"
+                    ],
+                    "type": "object"
                   },
-                  "conversationRef": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "mode": {
-                    "const": "manual"
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "confirmationId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "mode": {
+                        "enum": [
+                          "manual"
+                        ],
+                        "type": "string"
+                      },
+                      "source": {
+                        "enum": [
+                          "direct-human"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "source",
+                      "confirmationId"
+                    ],
+                    "type": "object"
                   }
-                },
-                "required": [
-                  "mode",
-                  "conversationRef",
-                  "approvalRef"
-                ],
-                "type": "object"
+                ]
               },
               "leaderIconId": {
                 "description": "Stable closed catalog ID. Legacy teams default to crown for leader and user-round for worker.",
@@ -39922,6 +43026,76 @@
               "createdAt": {
                 "format": "date-time",
                 "type": "string"
+              },
+              "creationContext": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actorId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "actorKind": {
+                            "enum": [
+                              "human",
+                              "agent"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "actorKind",
+                          "actorId"
+                        ],
+                        "type": "object"
+                      },
+                      "confirmationId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "mode": {
+                        "enum": [
+                          "manual"
+                        ],
+                        "type": "string"
+                      },
+                      "receivedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "source": {
+                        "enum": [
+                          "direct-human"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "source",
+                      "confirmationId",
+                      "actor",
+                      "receivedAt"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "readOnly": true
               },
               "deletedAt": {
                 "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
@@ -40456,6 +43630,76 @@
                 "format": "date-time",
                 "type": "string"
               },
+              "creationContext": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actorId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "actorKind": {
+                            "enum": [
+                              "human",
+                              "agent"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "actorKind",
+                          "actorId"
+                        ],
+                        "type": "object"
+                      },
+                      "confirmationId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "mode": {
+                        "enum": [
+                          "manual"
+                        ],
+                        "type": "string"
+                      },
+                      "receivedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "source": {
+                        "enum": [
+                          "direct-human"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "source",
+                      "confirmationId",
+                      "actor",
+                      "receivedAt"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "readOnly": true
+              },
               "deletedAt": {
                 "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
                 "format": "date-time",
@@ -40921,6 +44165,76 @@
                 "format": "date-time",
                 "type": "string"
               },
+              "creationContext": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actorId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "actorKind": {
+                            "enum": [
+                              "human",
+                              "agent"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "actorKind",
+                          "actorId"
+                        ],
+                        "type": "object"
+                      },
+                      "confirmationId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "mode": {
+                        "enum": [
+                          "manual"
+                        ],
+                        "type": "string"
+                      },
+                      "receivedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "source": {
+                        "enum": [
+                          "direct-human"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "source",
+                      "confirmationId",
+                      "actor",
+                      "receivedAt"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "readOnly": true
+              },
               "deletedAt": {
                 "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
                 "format": "date-time",
@@ -41313,6 +44627,76 @@
               "createdAt": {
                 "format": "date-time",
                 "type": "string"
+              },
+              "creationContext": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actorId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "actorKind": {
+                            "enum": [
+                              "human",
+                              "agent"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "actorKind",
+                          "actorId"
+                        ],
+                        "type": "object"
+                      },
+                      "confirmationId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "mode": {
+                        "enum": [
+                          "manual"
+                        ],
+                        "type": "string"
+                      },
+                      "receivedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "source": {
+                        "enum": [
+                          "direct-human"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "source",
+                      "confirmationId",
+                      "actor",
+                      "receivedAt"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "readOnly": true
               },
               "deletedAt": {
                 "description": "Soft deletion: corresponds to deleted_at in PostgreSQL; does not physically remove data.",
@@ -42040,6 +45424,23 @@
               ],
               "type": "object"
             },
+            "ArchiveNote": {
+              "additionalProperties": false,
+              "properties": {
+                "archived": {
+                  "type": "boolean"
+                },
+                "restoreStatusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "archived"
+              ],
+              "type": "object"
+            },
             "Assignment": {
               "additionalProperties": false,
               "description": "A new executor agent is required, never null. The user may transfer responsibility. Preserves author, task history and execution context; does not copy the previous executor's internal history. No team restriction.",
@@ -42316,6 +45717,104 @@
                 "automatic"
               ],
               "type": "string"
+            },
+            "BoardCard": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "task"
+                      ],
+                      "type": "string"
+                    },
+                    "task": {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "task"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "note"
+                      ],
+                      "type": "string"
+                    },
+                    "note": {
+                      "$ref": "#/components/schemas/NoteSummary"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "note"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "BoardCardsPage": {
+              "additionalProperties": false,
+              "properties": {
+                "hasMore": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/BoardCard"
+                  },
+                  "type": "array"
+                },
+                "limit": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "nextOffset": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "noteTotal": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "offset": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "taskTotal": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "items",
+                "total",
+                "taskTotal",
+                "noteTotal",
+                "offset",
+                "limit",
+                "hasMore",
+                "nextOffset"
+              ],
+              "type": "object"
             },
             "BoardCreated": {
               "additionalProperties": false,
@@ -43065,6 +46564,33 @@
               ],
               "type": "object"
             },
+            "CreateNote": {
+              "additionalProperties": false,
+              "properties": {
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "content",
+                "statusId"
+              ],
+              "type": "object"
+            },
             "CreatePlan": {
               "additionalProperties": false,
               "properties": {
@@ -43098,7 +46624,7 @@
                   "$ref": "#/components/schemas/TaskAutonomyMode"
                 },
                 "coordinationContext": {
-                  "$ref": "#/components/schemas/CoordinationContext"
+                  "$ref": "#/components/schemas/CreationCoordinationContext"
                 },
                 "description": {
                   "description": "Markdown, maximum 65536 UTF-8 bytes.",
@@ -43143,6 +46669,16 @@
                 "executorAgentId"
               ],
               "type": "object"
+            },
+            "CreationCoordinationContext": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CoordinationContext"
+                },
+                {
+                  "$ref": "#/components/schemas/DirectHumanCreationContext"
+                }
+              ]
             },
             "CurrentSummary": {
               "description": "Current cumulative synthesis authored by the worker (completed work, current work and pending items/next step). Empty means not yet provided. Never inferred from description, progress note or history.",
@@ -43222,6 +46758,35 @@
               },
               "required": [
                 "label"
+              ],
+              "type": "object"
+            },
+            "DirectHumanCreationContext": {
+              "additionalProperties": false,
+              "properties": {
+                "confirmationId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "mode": {
+                  "enum": [
+                    "manual",
+                    "automatic"
+                  ],
+                  "type": "string"
+                },
+                "source": {
+                  "enum": [
+                    "direct-human"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mode",
+                "source",
+                "confirmationId"
               ],
               "type": "object"
             },
@@ -43856,6 +47421,264 @@
                 "parentId",
                 "parentVersion",
                 "coordinationContext"
+              ],
+              "type": "object"
+            },
+            "MoveNote": {
+              "additionalProperties": false,
+              "properties": {
+                "beforeNoteId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "statusId"
+              ],
+              "type": "object"
+            },
+            "Note": {
+              "additionalProperties": false,
+              "properties": {
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "boardId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "contentFormat": {
+                  "enum": [
+                    "markdown"
+                  ],
+                  "type": "string"
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "createdBy": {
+                  "$ref": "#/components/schemas/DeclaredActor"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "version": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "boardId",
+                "statusId",
+                "title",
+                "contentFormat",
+                "position",
+                "createdBy",
+                "version",
+                "createdAt",
+                "updatedAt",
+                "archivedAt",
+                "deletedAt",
+                "content"
+              ],
+              "type": "object"
+            },
+            "NotePage": {
+              "additionalProperties": false,
+              "properties": {
+                "hasMore": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteSummary"
+                  },
+                  "type": "array"
+                },
+                "limit": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "nextOffset": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "offset": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "items",
+                "total",
+                "offset",
+                "limit",
+                "hasMore",
+                "nextOffset"
+              ],
+              "type": "object"
+            },
+            "NoteSummary": {
+              "additionalProperties": false,
+              "properties": {
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "boardId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "contentFormat": {
+                  "enum": [
+                    "markdown"
+                  ],
+                  "type": "string"
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "createdBy": {
+                  "$ref": "#/components/schemas/DeclaredActor"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "excerpt": {
+                  "maxLength": 160,
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "version": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "boardId",
+                "statusId",
+                "title",
+                "contentFormat",
+                "position",
+                "createdBy",
+                "version",
+                "createdAt",
+                "updatedAt",
+                "archivedAt",
+                "deletedAt",
+                "excerpt"
               ],
               "type": "object"
             },
@@ -46932,6 +50755,25 @@
                 "hasMore",
                 "nextOffset"
               ],
+              "type": "object"
+            },
+            "UpdateNote": {
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                  "type": "string"
+                }
+              },
+              "required": [],
               "type": "object"
             },
             "UploadAttachment": {
@@ -50528,6 +54370,23 @@
               ],
               "type": "object"
             },
+            "ArchiveNote": {
+              "additionalProperties": false,
+              "properties": {
+                "archived": {
+                  "type": "boolean"
+                },
+                "restoreStatusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "archived"
+              ],
+              "type": "object"
+            },
             "Assignment": {
               "additionalProperties": false,
               "description": "A new executor agent is required, never null. The user may transfer responsibility. Preserves author, task history and execution context; does not copy the previous executor's internal history. No team restriction.",
@@ -50804,6 +54663,104 @@
                 "automatic"
               ],
               "type": "string"
+            },
+            "BoardCard": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "task"
+                      ],
+                      "type": "string"
+                    },
+                    "task": {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "task"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "note"
+                      ],
+                      "type": "string"
+                    },
+                    "note": {
+                      "$ref": "#/components/schemas/NoteSummary"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "note"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "BoardCardsPage": {
+              "additionalProperties": false,
+              "properties": {
+                "hasMore": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/BoardCard"
+                  },
+                  "type": "array"
+                },
+                "limit": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "nextOffset": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "noteTotal": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "offset": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "taskTotal": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "items",
+                "total",
+                "taskTotal",
+                "noteTotal",
+                "offset",
+                "limit",
+                "hasMore",
+                "nextOffset"
+              ],
+              "type": "object"
             },
             "BoardCreated": {
               "additionalProperties": false,
@@ -51553,6 +55510,33 @@
               ],
               "type": "object"
             },
+            "CreateNote": {
+              "additionalProperties": false,
+              "properties": {
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "content",
+                "statusId"
+              ],
+              "type": "object"
+            },
             "CreatePlan": {
               "additionalProperties": false,
               "properties": {
@@ -51586,7 +55570,7 @@
                   "$ref": "#/components/schemas/TaskAutonomyMode"
                 },
                 "coordinationContext": {
-                  "$ref": "#/components/schemas/CoordinationContext"
+                  "$ref": "#/components/schemas/CreationCoordinationContext"
                 },
                 "description": {
                   "description": "Markdown, maximum 65536 UTF-8 bytes.",
@@ -51631,6 +55615,16 @@
                 "executorAgentId"
               ],
               "type": "object"
+            },
+            "CreationCoordinationContext": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CoordinationContext"
+                },
+                {
+                  "$ref": "#/components/schemas/DirectHumanCreationContext"
+                }
+              ]
             },
             "CurrentSummary": {
               "description": "Current cumulative synthesis authored by the worker (completed work, current work and pending items/next step). Empty means not yet provided. Never inferred from description, progress note or history.",
@@ -51710,6 +55704,35 @@
               },
               "required": [
                 "label"
+              ],
+              "type": "object"
+            },
+            "DirectHumanCreationContext": {
+              "additionalProperties": false,
+              "properties": {
+                "confirmationId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "mode": {
+                  "enum": [
+                    "manual",
+                    "automatic"
+                  ],
+                  "type": "string"
+                },
+                "source": {
+                  "enum": [
+                    "direct-human"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mode",
+                "source",
+                "confirmationId"
               ],
               "type": "object"
             },
@@ -52344,6 +56367,264 @@
                 "parentId",
                 "parentVersion",
                 "coordinationContext"
+              ],
+              "type": "object"
+            },
+            "MoveNote": {
+              "additionalProperties": false,
+              "properties": {
+                "beforeNoteId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "statusId"
+              ],
+              "type": "object"
+            },
+            "Note": {
+              "additionalProperties": false,
+              "properties": {
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "boardId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "contentFormat": {
+                  "enum": [
+                    "markdown"
+                  ],
+                  "type": "string"
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "createdBy": {
+                  "$ref": "#/components/schemas/DeclaredActor"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "version": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "boardId",
+                "statusId",
+                "title",
+                "contentFormat",
+                "position",
+                "createdBy",
+                "version",
+                "createdAt",
+                "updatedAt",
+                "archivedAt",
+                "deletedAt",
+                "content"
+              ],
+              "type": "object"
+            },
+            "NotePage": {
+              "additionalProperties": false,
+              "properties": {
+                "hasMore": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteSummary"
+                  },
+                  "type": "array"
+                },
+                "limit": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "nextOffset": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "offset": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "items",
+                "total",
+                "offset",
+                "limit",
+                "hasMore",
+                "nextOffset"
+              ],
+              "type": "object"
+            },
+            "NoteSummary": {
+              "additionalProperties": false,
+              "properties": {
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "boardId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "contentFormat": {
+                  "enum": [
+                    "markdown"
+                  ],
+                  "type": "string"
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "createdBy": {
+                  "$ref": "#/components/schemas/DeclaredActor"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "excerpt": {
+                  "maxLength": 160,
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "version": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "boardId",
+                "statusId",
+                "title",
+                "contentFormat",
+                "position",
+                "createdBy",
+                "version",
+                "createdAt",
+                "updatedAt",
+                "archivedAt",
+                "deletedAt",
+                "excerpt"
               ],
               "type": "object"
             },
@@ -55420,6 +59701,25 @@
                 "hasMore",
                 "nextOffset"
               ],
+              "type": "object"
+            },
+            "UpdateNote": {
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                  "type": "string"
+                }
+              },
+              "required": [],
               "type": "object"
             },
             "UploadAttachment": {
@@ -58793,6 +63093,23 @@
               ],
               "type": "object"
             },
+            "ArchiveNote": {
+              "additionalProperties": false,
+              "properties": {
+                "archived": {
+                  "type": "boolean"
+                },
+                "restoreStatusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "archived"
+              ],
+              "type": "object"
+            },
             "Assignment": {
               "additionalProperties": false,
               "description": "A new executor agent is required, never null. The user may transfer responsibility. Preserves author, task history and execution context; does not copy the previous executor's internal history. No team restriction.",
@@ -59069,6 +63386,104 @@
                 "automatic"
               ],
               "type": "string"
+            },
+            "BoardCard": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "task"
+                      ],
+                      "type": "string"
+                    },
+                    "task": {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "task"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "note"
+                      ],
+                      "type": "string"
+                    },
+                    "note": {
+                      "$ref": "#/components/schemas/NoteSummary"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "note"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "BoardCardsPage": {
+              "additionalProperties": false,
+              "properties": {
+                "hasMore": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/BoardCard"
+                  },
+                  "type": "array"
+                },
+                "limit": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "nextOffset": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "noteTotal": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "offset": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "taskTotal": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "items",
+                "total",
+                "taskTotal",
+                "noteTotal",
+                "offset",
+                "limit",
+                "hasMore",
+                "nextOffset"
+              ],
+              "type": "object"
             },
             "BoardCreated": {
               "additionalProperties": false,
@@ -59818,6 +64233,33 @@
               ],
               "type": "object"
             },
+            "CreateNote": {
+              "additionalProperties": false,
+              "properties": {
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "content",
+                "statusId"
+              ],
+              "type": "object"
+            },
             "CreatePlan": {
               "additionalProperties": false,
               "properties": {
@@ -59851,7 +64293,7 @@
                   "$ref": "#/components/schemas/TaskAutonomyMode"
                 },
                 "coordinationContext": {
-                  "$ref": "#/components/schemas/CoordinationContext"
+                  "$ref": "#/components/schemas/CreationCoordinationContext"
                 },
                 "description": {
                   "description": "Markdown, maximum 65536 UTF-8 bytes.",
@@ -59896,6 +64338,16 @@
                 "executorAgentId"
               ],
               "type": "object"
+            },
+            "CreationCoordinationContext": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CoordinationContext"
+                },
+                {
+                  "$ref": "#/components/schemas/DirectHumanCreationContext"
+                }
+              ]
             },
             "CurrentSummary": {
               "description": "Current cumulative synthesis authored by the worker (completed work, current work and pending items/next step). Empty means not yet provided. Never inferred from description, progress note or history.",
@@ -59975,6 +64427,35 @@
               },
               "required": [
                 "label"
+              ],
+              "type": "object"
+            },
+            "DirectHumanCreationContext": {
+              "additionalProperties": false,
+              "properties": {
+                "confirmationId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "mode": {
+                  "enum": [
+                    "manual",
+                    "automatic"
+                  ],
+                  "type": "string"
+                },
+                "source": {
+                  "enum": [
+                    "direct-human"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mode",
+                "source",
+                "confirmationId"
               ],
               "type": "object"
             },
@@ -60609,6 +65090,264 @@
                 "parentId",
                 "parentVersion",
                 "coordinationContext"
+              ],
+              "type": "object"
+            },
+            "MoveNote": {
+              "additionalProperties": false,
+              "properties": {
+                "beforeNoteId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "statusId"
+              ],
+              "type": "object"
+            },
+            "Note": {
+              "additionalProperties": false,
+              "properties": {
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "boardId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "contentFormat": {
+                  "enum": [
+                    "markdown"
+                  ],
+                  "type": "string"
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "createdBy": {
+                  "$ref": "#/components/schemas/DeclaredActor"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "version": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "boardId",
+                "statusId",
+                "title",
+                "contentFormat",
+                "position",
+                "createdBy",
+                "version",
+                "createdAt",
+                "updatedAt",
+                "archivedAt",
+                "deletedAt",
+                "content"
+              ],
+              "type": "object"
+            },
+            "NotePage": {
+              "additionalProperties": false,
+              "properties": {
+                "hasMore": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteSummary"
+                  },
+                  "type": "array"
+                },
+                "limit": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "nextOffset": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "offset": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "items",
+                "total",
+                "offset",
+                "limit",
+                "hasMore",
+                "nextOffset"
+              ],
+              "type": "object"
+            },
+            "NoteSummary": {
+              "additionalProperties": false,
+              "properties": {
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "boardId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "contentFormat": {
+                  "enum": [
+                    "markdown"
+                  ],
+                  "type": "string"
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "createdBy": {
+                  "$ref": "#/components/schemas/DeclaredActor"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "excerpt": {
+                  "maxLength": 160,
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "statusId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "version": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "boardId",
+                "statusId",
+                "title",
+                "contentFormat",
+                "position",
+                "createdBy",
+                "version",
+                "createdAt",
+                "updatedAt",
+                "archivedAt",
+                "deletedAt",
+                "excerpt"
               ],
               "type": "object"
             },
@@ -63685,6 +68424,25 @@
                 "hasMore",
                 "nextOffset"
               ],
+              "type": "object"
+            },
+            "UpdateNote": {
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "content": {
+                  "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected.",
+                  "pattern": "^[^\\u0000]*$",
+                  "type": "string",
+                  "x-maxBytes": 262144
+                },
+                "title": {
+                  "description": "One to 256 Unicode characters after trimming. U+0000 is rejected.",
+                  "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$",
+                  "type": "string"
+                }
+              },
+              "required": [],
               "type": "object"
             },
             "UploadAttachment": {

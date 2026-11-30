@@ -4,6 +4,7 @@ pub mod contracts;
 pub mod creation_guidance;
 pub mod echo;
 pub mod health;
+pub mod notes;
 pub mod session_bindings;
 pub mod session_delivery;
 pub mod usage;
@@ -37,3 +38,5 @@ pub mod managed_sessions;
 pub mod voice;
 
 pub mod conversation_lifecycle;
+
+pub mod local_drafts;

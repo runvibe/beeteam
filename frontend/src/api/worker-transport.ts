@@ -89,7 +89,7 @@ export function createWorkerTransport(options: HttpOptions) {
     if (supportsWorkerContract(verified)) return worker<T>(path, init, binary);
     const adapted = toLegacyWorker(path, init);
     const value = await legacy<unknown>(adapted.path, adapted.init, binary);
-    return (binary ? value : fromLegacyWorker(path, value)) as T;
+    return (binary ? value : fromLegacyWorker(path, value, init.method)) as T;
   }
   async function auxiliary<T>(
     path: string,

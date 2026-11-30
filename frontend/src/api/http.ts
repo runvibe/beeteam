@@ -6,6 +6,8 @@ import type { TaskOverview } from "./generated/kanban/TaskOverview";
 import { ApiError } from "./types";
 import type { HttpOptions } from "./http-transport";
 import { createWorkerTransport } from "./worker-transport";
+import { createManualCreationApi } from "./manual-creation";
+import { createNotesApi } from "./notes";
 const segment = encodeURIComponent;
 function query(
   filters: Filters & { kind?: "model" | "harness"; summaryId?: string } = {},
@@ -43,6 +45,8 @@ export function createHttpApi(options: HttpOptions = {}): BeeApi {
   return {
     leaderChat: createLeaderChatApi(options),
     managedAgents: createManagedAgentApi(options),
+    manualCreation: createManualCreationApi(request),
+    notes: createNotesApi(options),
     createComment: (taskId,input,version,key)=>request(`/tasks/${segment(taskId)}/comments`,{method:"POST",body:JSON.stringify(input),headers:{"If-Match":`"${version}"`,"Idempotency-Key":key}}),
     sessionDeliveries: (taskId,commentId,signal)=>request(`/tasks/${segment(taskId)}/session-deliveries`+query({limit:100,...(commentId?{commentId}:{})}),{signal}),
     info,

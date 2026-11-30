@@ -1,6 +1,10 @@
 # Cards de nota — plano de implementação
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Este pedido autoriza a criação dos documentos; nenhuma tarefa de produto foi executada.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Implementação autorizada e realizada posteriormente neste mesmo trabalho.
+
+## Estado da execução
+
+As funcionalidades deste plano foram implementadas. O [relatório de implementação e verificação](../../reports/2026-11-30-note-cards-and-manual-creation.md) registra as decisões finais, os testes executados e os limites de validação. As listas abaixo preservam o roteiro original; não são uma afirmação de execução manual de cada procedimento proposto.
 
 **Goal:** Adicionar documentos de nota aos boards, editáveis visualmente e em Markdown, com salvamento confiável e sem IA.
 

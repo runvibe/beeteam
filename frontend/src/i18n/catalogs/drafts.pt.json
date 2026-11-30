@@ -1,0 +1,10 @@
+{
+  "storageUnavailable": "O armazenamento local de rascunhos está indisponível.",
+  "storageBlocked": "O armazenamento local de rascunhos está bloqueado.",
+  "invalidIdentity": "Identificação de rascunho inválida.",
+  "tooLarge": "O rascunho local excede 8 MiB.",
+  "writeAborted": "Não foi possível salvar o rascunho neste dispositivo.",
+  "corruptDrafts": "Não foi possível ler alguns rascunhos salvos neste dispositivo.",
+  "inUse": "Este rascunho está aberto em outra aba.",
+  "lockUnavailable": "Não foi possível reservar este rascunho para edição. Tente reabrir esta página."
+}

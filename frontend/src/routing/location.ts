@@ -8,7 +8,7 @@ function logicalPath(path: string) {
 const mounted = () => /^\/app(?:\/|$)/.test(location.pathname);
 export function appHref(to: string) {
   if (/^\/home\/?(?:[?#]|$)/.test(to)) return to.replace(/^\/home\/?/, "/app/");
-  return /^\/(boards|tasks|agents|teams|settings)(?:\/|[?#]|$)/.test(to) ? "/app" + to : to;
+  return /^\/(boards|tasks|agents|teams|settings|create|notes)(?:\/|[?#]|$)/.test(to) ? "/app" + to : to;
 }
 export function canonicalizeEntry() {
   const entry = new URL(location.href);
@@ -56,6 +56,7 @@ export function navigate(to: string, replace = false) {
   savePosition(currentUrl());
   const previous = currentUrl();
   if (to === previous) return;
+  if (!window.dispatchEvent(new CustomEvent("beeteam:before-navigate", { cancelable: true, detail: { to, replace } }))) return;
   const detailView = (url: string) =>
     ["task.view", "agent.view", "team.view"]
       .map((key) => new URLSearchParams(url.split("?")[1]).get(key) ?? "")
@@ -97,7 +98,7 @@ export function safeOrigin(value: string | null): string | null {
   if (value) value = logicalPath(value);
   if (
     !value ||
-    (!/^\/(boards|tasks|agents|teams|home)(\/|\?|$)/.test(value) &&
+    (!/^\/(boards|tasks|agents|teams|home|settings|create|notes)(\/|\?|$)/.test(value) &&
       value !== "/" &&
       !value.startsWith("/?")) ||
     value.startsWith("//")
@@ -183,7 +184,7 @@ export function subroute(path: string) {
   return path + `?${params}`;
 }
 export function isKnownRoute(url: string) {
-  return /^\/(?:settings(?:\/(?:appearance|chat|voice|archived|language|privacy|connection|data))?|home|boards(?:\/[^/]+(?:\/settings)?)?|tasks\/[^/]+|agents(?:\/[^/]+(?:\/settings)?)?|teams(?:\/[^/]+(?:\/settings)?)?)?\/?$/.test(
+  return /^\/(?:create\/(?:agents|teams|boards|tasks|notes)|notes\/[^/]+|boards\/[^/]+\/notes\/new|settings(?:\/(?:appearance|chat|voice|archived|language|privacy|connection|data))?|home|boards(?:\/[^/]+(?:\/settings)?)?|tasks\/[^/]+|agents(?:\/[^/]+(?:\/settings)?)?|teams(?:\/[^/]+(?:\/settings)?)?)?\/?$/.test(
     url.split("?")[0],
   );
 }

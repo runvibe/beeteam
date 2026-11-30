@@ -116,6 +116,9 @@ fn select(path: &str, mcp_path: &str) -> Option<Asset> {
         ["home" | "boards" | "agents" | "teams" | "settings"] => true,
         ["settings", "appearance" | "chat" | "voice" | "archived" | "language" | "privacy" | "connection"
         | "data"] => true,
+        ["create", "agents" | "teams" | "boards" | "tasks" | "notes"] => true,
+        ["notes", id] => uuid::Uuid::parse_str(id).is_ok(),
+        ["boards", id, "notes", "new"] => alias(id),
         ["boards" | "agents" | "teams" | "tasks", id] => alias(id),
         ["boards" | "agents" | "teams", id, "settings"] => alias(id),
         _ => false,

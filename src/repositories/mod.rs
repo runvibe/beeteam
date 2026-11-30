@@ -5,9 +5,10 @@ pub mod resources;
 
 pub mod changes;
 
+mod board_cards;
+pub mod chat_tools;
 pub mod codex_access;
 pub mod codex_integrated;
-pub mod chat_tools;
 pub mod codex_mcp_scope;
 pub mod codex_session;
 pub mod contracts;
@@ -40,7 +41,10 @@ pub mod project_discovery;
 
 mod managed_agent_reads;
 
-pub mod agent_workspace;
 mod agent_output;
+pub mod agent_workspace;
 
 pub mod voice;
+
+pub mod installation;
+pub mod local_drafts;

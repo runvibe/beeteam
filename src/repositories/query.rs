@@ -43,7 +43,7 @@ fn projection(table: &str, c: &Command) -> String {
         _ => base.into(),
     }
 }
-fn archived() -> &'static str {
+pub(crate) fn archived() -> &'static str {
     "EXISTS(WITH RECURSIVE a AS (SELECT id,parent_id,board_id,archived_at FROM tasks WHERE id=r.id UNION SELECT t.id,t.parent_id,t.board_id,t.archived_at FROM tasks t JOIN a ON t.id=a.parent_id WHERE t.deleted_at IS NULL) SELECT 1 FROM a JOIN boards b ON b.id=a.board_id WHERE a.archived_at IS NOT NULL OR b.archived_at IS NOT NULL)"
 }
 
@@ -67,7 +67,9 @@ fn base(c: &Command, table: &'static str) -> Result<QueryBuilder<Postgres>> {
     } else {
         "r.deleted_at IS NULL"
     });
-    if c.operation == "listOpenExecutionIntervals" { q.push(" AND r.state='open'"); }
+    if c.operation == "listOpenExecutionIntervals" {
+        q.push(" AND r.state='open'");
+    }
     if c.operation != "listAgentActivities" && c.operation != "listTeamMembers" {
         for key in ["boardId", "taskId", "agentId", "planId", "intervalId"] {
             if let Some(id) = c.params.get(key) {
@@ -214,10 +216,14 @@ fn filters(q: &mut QueryBuilder<Postgres>, c: &Command) {
             "mediaType" => {
                 q.push("(");
                 for (index, mime) in expected.as_str().unwrap_or("").split(',').enumerate() {
-                    if index > 0 { q.push(" OR "); }
+                    if index > 0 {
+                        q.push(" OR ");
+                    }
                     q.push("lower(");
                     field(q, key, true);
-                    q.push(")=lower(").push_bind(mime.trim().to_owned()).push(")");
+                    q.push(")=lower(")
+                        .push_bind(mime.trim().to_owned())
+                        .push(")");
                 }
                 q.push(")");
             }
@@ -245,10 +251,17 @@ fn filters(q: &mut QueryBuilder<Postgres>, c: &Command) {
 }
 
 pub(super) async fn select(tx: &mut Transaction<'_, Postgres>, c: &Command) -> Result<Selection> {
-    if c.operation == "getAgentLatestActivity" { return super::agent_activity::postgres(tx,c).await; }
-    if c.operation=="getTaskExecutionIntervalUsage" { return crate::repositories::tracking::postgres::select(tx,c).await; }
-    if matches!(c.operation.as_str(), "getTaskUsage" | "listTaskUsageDimensions") {
-        return super::usage::postgres::select(tx,c).await;
+    if c.operation == "getAgentLatestActivity" {
+        return super::agent_activity::postgres(tx, c).await;
+    }
+    if c.operation == "getTaskExecutionIntervalUsage" {
+        return crate::repositories::tracking::postgres::select(tx, c).await;
+    }
+    if matches!(
+        c.operation.as_str(),
+        "getTaskUsage" | "listTaskUsageDimensions"
+    ) {
+        return super::usage::postgres::select(tx, c).await;
     }
     if c.operation == "listTaskParticipants" {
         return super::participants::postgres(tx, c).await;
@@ -269,13 +282,7 @@ pub(super) async fn select(tx: &mut Transaction<'_, Postgres>, c: &Command) -> R
     let descending = c.q("sortOrder") == "desc";
     if matches!(
         sort,
-        "position"
-            | "revision"
-            | "sequence"
-            | "progress"
-            | "version"
-            | "workerCount"
-            | "sizeBytes"
+        "position" | "revision" | "sequence" | "progress" | "version" | "workerCount" | "sizeBytes"
     ) {
         q.push("(");
         field(&mut q, sort, true);
@@ -306,7 +313,10 @@ pub(super) async fn select(tx: &mut Transaction<'_, Postgres>, c: &Command) -> R
     for row in rows {
         items.push(row.get::<Value, _>("value"));
     }
-    if !matches!(c.operation.as_str(), "listTeamMembers" | "getTimelinePoints") {
+    if !matches!(
+        c.operation.as_str(),
+        "listTeamMembers" | "getTimelinePoints"
+    ) {
         let ids = items
             .iter()
             .map(|value| crate::dto::backend::value_id(&value["id"]))

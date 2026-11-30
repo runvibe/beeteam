@@ -19,10 +19,7 @@ impl TransferRepository {
 impl TransferDatabase for TransferRepository {
     fn destination(&self) -> TransferFuture<'_, Destination> {
         Box::pin(async move {
-            sqlx::query("INSERT INTO beeteam_installation(singleton,id) VALUES(true,$1) ON CONFLICT DO NOTHING").bind(Uuid::now_v7()).execute(&self.pool).await?;
-            let id: Uuid = sqlx::query_scalar("SELECT id FROM beeteam_installation")
-                .fetch_one(&self.pool)
-                .await?;
+            let id = crate::repositories::installation::postgres(&self.pool).await?;
             let mut empty = true;
             for table in groups().into_iter().chain(["authors", "posts"]) {
                 let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(super::seed::count(

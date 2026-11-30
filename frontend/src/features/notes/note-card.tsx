@@ -1,0 +1,223 @@
+import { ArrowDown, ArrowUp, FileText } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { v7 } from "uuid";
+import { useApi } from "@/api/context";
+import type { MoveNote, NoteSummary } from "@/api/notes";
+import { ApiError } from "@/api/types";
+import { useLocale, t as tr } from "@/i18n";
+import { openCardBody, openCardLink } from "@/routing/card-navigation";
+import { destination } from "@/routing/location";
+import { invalidateNoteLists } from "./note-queries";
+import { noteDraftStore } from "./note-draft-store";
+import type { NoteDraftStore } from "./note-save-controller";
+import { loadCardMove, persistCardMove, type CardMove } from "./note-card-move";
+import "./note-card.css";
+
+type Column = { id: string; name: string; archivedAt?: string | null };
+const activeMoves = new Set<string>();
+export function NoteCard({
+  note,
+  columns,
+  readOnly = false,
+  previousNoteId,
+  nextNoteId,
+  afterNextNoteId,
+  canAppend = false,
+  draftStore = noteDraftStore,
+}: {
+  note: NoteSummary;
+  columns?: readonly Column[];
+  previousNoteId?: string;
+  nextNoteId?: string;
+  afterNextNoteId?: string;
+  canAppend?: boolean;
+  readOnly?: boolean;
+  draftStore?: NoteDraftStore;
+}) {
+  const language = useLocale();
+  const api = useApi().notes;
+  const client = useQueryClient();
+  const [pending, setPending] = useState<CardMove | null>(null);
+  const loaded = useRef(false);
+  const [checking, setChecking] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const href = destination(`/notes/${encodeURIComponent(note.id)}`);
+  const movable = api && !readOnly && !note.archivedAt;
+  const destinations =
+    columns?.filter(
+      (column) => !column.archivedAt && column.id !== note.statusId,
+    ) ?? [];
+  const updated = new Date(note.updatedAt);
+  useEffect(() => {
+    if (!movable || loaded.current) return;
+    let active = true;
+    void loadCardMove(draftStore, note)
+      .then((found) => {
+        if (active) {
+          loaded.current = true;
+          setPending(found);
+        }
+      })
+      .catch(() => {
+        if (active) setError(tr("notes.storageUnavailable"));
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [movable, draftStore, note]);
+
+  const move = async (payload: MoveNote) => {
+    if (!api || activeMoves.has(note.id)) return;
+    activeMoves.add(note.id);
+    setBusy(true);
+    setError(null);
+    let request = pending;
+    try {
+      request ??= await loadCardMove(draftStore, note);
+      request ??= {
+        operation: "move",
+        noteId: note.id,
+        payload,
+        key: v7(),
+        expectedVersion: note.version,
+        revision: 0,
+      };
+      await persistCardMove(draftStore, note, request);
+      setPending(request);
+    } catch {
+      setError(tr("notes.storageUnavailable"));
+      setBusy(false);
+      activeMoves.delete(note.id);
+      return;
+    }
+    try {
+      await api.move(
+        note.id,
+        request.payload,
+        request.expectedVersion,
+        request.key,
+      );
+      await draftStore.remove(note.id);
+      setPending(null);
+      invalidateNoteLists(client, note.boardId, note.id);
+    } catch (cause) {
+      if (
+        cause instanceof ApiError &&
+        cause.status >= 400 &&
+        cause.status < 500 &&
+        ![408, 425, 429].includes(cause.status)
+      ) {
+        await draftStore.remove(note.id).catch(() => {});
+        setPending(null);
+        if (cause.status === 412 || cause.status === 404)
+          invalidateNoteLists(client, note.boardId, note.id);
+      }
+      setError(
+        cause instanceof Error ? cause.message : tr("notes.savePhase.error"),
+      );
+    } finally {
+      activeMoves.delete(note.id);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article
+      className="task-card note-card"
+      data-task-id={note.id}
+      onClick={(event) => openCardBody(event, href)}
+    >
+      <a
+        className="task-card-main note-card-main"
+        href={href}
+        onClick={openCardLink}
+      >
+        <FileText
+          size={17}
+          className="note-card-icon"
+          aria-label={tr("notes.note")}
+        />
+        <span className="note-card-title">{note.title}</span>
+      </a>
+      {note.excerpt && <p className="note-card-excerpt">{note.excerpt}</p>}
+      <div className="note-card-meta">
+        {!Number.isNaN(updated.valueOf()) && (
+          <time dateTime={note.updatedAt}>
+            {new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
+              updated,
+            )}
+          </time>
+        )}
+        {movable && (
+          <div className="note-card-actions">
+            {previousNoteId && (
+              <button
+                type="button"
+                title={tr("notes.moveUp")}
+                aria-label={tr("notes.moveUp")}
+                disabled={checking || busy || !!pending}
+                onClick={() =>
+                  void move({
+                    statusId: note.statusId,
+                    beforeNoteId: previousNoteId,
+                  })
+                }
+              >
+                <ArrowUp size={15} />
+              </button>
+            )}
+            {nextNoteId && (afterNextNoteId || canAppend) && (
+              <button
+                type="button"
+                title={tr("notes.moveDown")}
+                aria-label={tr("notes.moveDown")}
+                disabled={checking || busy || !!pending}
+                onClick={() =>
+                  void move({
+                    statusId: note.statusId,
+                    beforeNoteId: afterNextNoteId ?? null,
+                  })
+                }
+              >
+                <ArrowDown size={15} />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {movable && destinations.length > 0 && (
+        <select
+          className="note-card-column"
+          aria-label={tr("notes.move")}
+          value=""
+          disabled={checking || busy || !!pending}
+          onChange={(event) => void move({ statusId: event.target.value })}
+        >
+          <option value="" disabled>
+            {tr("notes.move")}
+          </option>
+          {destinations.map((column) => (
+            <option key={column.id} value={column.id}>
+              {column.name}
+            </option>
+          ))}
+        </select>
+      )}
+      {error && (
+        <p className="note-card-error" role="alert">
+          {error}
+        </p>
+      )}
+      {movable && pending && !busy && (
+        <button type="button" onClick={() => void move(pending.payload)}>
+          {tr("notes.retry")}
+        </button>
+      )}
+    </article>
+  );
+}

@@ -56,7 +56,7 @@ async fn success(app: &Router, name: &str, args: Value) -> Value {
 async fn sdk_tools_resources_prompts_and_atomic_compounds() {
     let (app, pool) = app_with_pool().await;
     let init=rpc(&app,"initialize",json!({"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}})).await;
-    assert_eq!(init["result"]["serverInfo"]["name"],"beeteam-mcp");
+    assert_eq!(init["result"]["serverInfo"]["name"], "beeteam-mcp");
     let instructions = init["result"]["instructions"].as_str().unwrap();
     assert!(instructions.starts_with("Bee Team local storage."));
     assert!(!instructions.contains("Get Bee Team"));
@@ -64,7 +64,7 @@ async fn sdk_tools_resources_prompts_and_atomic_compounds() {
     assert!(init["result"]["capabilities"].get("prompts").is_some());
     let listing = rpc(&app, "tools/list", json!({})).await;
     let tools = listing["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 108);
+    assert_eq!(tools.len(), 116);
     for tool in tools {
         jsonschema::validator_for(&tool["inputSchema"])
             .unwrap_or_else(|e| panic!("{}: {e}", tool["name"]));
@@ -73,16 +73,32 @@ async fn sdk_tools_resources_prompts_and_atomic_compounds() {
         }
     }
     let resources = rpc(&app, "resources/list", json!({})).await;
-    for (old,new) in [
-        ("beeteam://skills/collaborator","beeteam://skills/worker"),
-        ("beeteam://references/collaborator-bootstrap","beeteam://references/worker-bootstrap"),
-        ("beeteam://references/collaborator-workflow","beeteam://references/worker-workflow"),
-        ("beeteam://references/collaborator-resumption","beeteam://references/worker-resumption"),
+    for (old, new) in [
+        ("beeteam://skills/collaborator", "beeteam://skills/worker"),
+        (
+            "beeteam://references/collaborator-bootstrap",
+            "beeteam://references/worker-bootstrap",
+        ),
+        (
+            "beeteam://references/collaborator-workflow",
+            "beeteam://references/worker-workflow",
+        ),
+        (
+            "beeteam://references/collaborator-resumption",
+            "beeteam://references/worker-resumption",
+        ),
     ] {
-        assert!(!resources["result"]["resources"].as_array().unwrap().iter().any(|r|r["uri"]==old));
-        let legacy = rpc(&app,"resources/read",json!({"uri":old})).await;
-        let canonical = rpc(&app,"resources/read",json!({"uri":new})).await;
-        assert_eq!(legacy["result"]["contents"][0]["text"],canonical["result"]["contents"][0]["text"]);
+        assert!(!resources["result"]["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["uri"] == old));
+        let legacy = rpc(&app, "resources/read", json!({"uri":old})).await;
+        let canonical = rpc(&app, "resources/read", json!({"uri":new})).await;
+        assert_eq!(
+            legacy["result"]["contents"][0]["text"],
+            canonical["result"]["contents"][0]["text"]
+        );
         assert!(canonical["result"]["contents"][0]["text"].is_string());
     }
     assert_eq!(
@@ -126,13 +142,7 @@ async fn sdk_tools_resources_prompts_and_atomic_compounds() {
             }
             _ => {
                 let name = uri.rsplit('/').next().unwrap();
-                if [
-                    "task-briefing",
-                    "worker-resumption",
-                    "delivery-review",
-                ]
-                .contains(&name)
-                {
+                if ["task-briefing", "worker-resumption", "delivery-review"].contains(&name) {
                     format!("prompts/{name}.md")
                 } else {
                     format!("references/{name}.md")
@@ -411,8 +421,10 @@ async fn exact_comment_lookup_and_compound_receipts() {
     // PostgreSQL persists row timestamps in microseconds, while the immediate
     // mutation response can retain nanoseconds. All other data stays exact.
     let mut expected = created["data"].clone();
-    let written = chrono::DateTime::parse_from_rfc3339(expected["createdAt"].as_str().unwrap()).unwrap();
-    let stored = chrono::DateTime::parse_from_rfc3339(found["data"]["createdAt"].as_str().unwrap()).unwrap();
+    let written =
+        chrono::DateTime::parse_from_rfc3339(expected["createdAt"].as_str().unwrap()).unwrap();
+    let stored =
+        chrono::DateTime::parse_from_rfc3339(found["data"]["createdAt"].as_str().unwrap()).unwrap();
     assert_eq!(written.timestamp_micros(), stored.timestamp_micros());
     expected["createdAt"] = found["data"]["createdAt"].clone();
     assert_eq!(found["data"], expected);
@@ -496,7 +508,7 @@ async fn bundled_comment_protocol_catalog_and_hashes() {
     let app = app().await;
     let listing = rpc(&app, "tools/list", json!({})).await;
     let tools = listing["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 108);
+    assert_eq!(tools.len(), 116);
     for tool in tools {
         jsonschema::validator_for(&tool["inputSchema"]).unwrap();
         if let Some(schema) = tool.get("outputSchema") {
@@ -510,11 +522,7 @@ async fn bundled_comment_protocol_catalog_and_hashes() {
             "Get a Team Lead",
             "get-a-team-lead",
         ),
-        (
-            "beeteam://skills/worker",
-            "Get a Worker",
-            "get-a-worker",
-        ),
+        ("beeteam://skills/worker", "Get a Worker", "get-a-worker"),
     ] {
         let matches: Vec<_> = resources["result"]["resources"]
             .as_array()

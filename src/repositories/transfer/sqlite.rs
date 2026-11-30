@@ -19,14 +19,7 @@ impl TransferRepository {
 impl TransferDatabase for TransferRepository {
     fn destination(&self) -> TransferFuture<'_, Destination> {
         Box::pin(async move {
-            sqlx::query("INSERT OR IGNORE INTO beeteam_installation(singleton,id) VALUES(1,$1)")
-                .bind(Uuid::now_v7().to_string())
-                .execute(&self.pool)
-                .await?;
-            let id: String = sqlx::query_scalar("SELECT id FROM beeteam_installation")
-                .fetch_one(&self.pool)
-                .await?;
-            let id = Uuid::parse_str(&id)?;
+            let id = crate::repositories::installation::sqlite(&self.pool).await?;
             let mut empty = true;
             for table in groups() {
                 let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(super::seed::count(

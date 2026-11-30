@@ -14,6 +14,7 @@ pub const TABLES: &[&str] = &[
     "teams",
     "boards",
     "statuses",
+    "notes",
     "tasks",
     "plans",
     "plan_revisions",
@@ -113,6 +114,15 @@ impl Records {
         self.rows.insert((r.table, id), r);
         id
     }
+}
+
+pub struct CardSelection {
+    pub entries: Vec<(&'static str, Uuid)>,
+    pub records: Records,
+    pub note_total: usize,
+    pub task_total: usize,
+    pub offset: usize,
+    pub limit: usize,
 }
 
 pub struct Selection {

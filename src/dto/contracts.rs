@@ -12,6 +12,18 @@ pub struct Operation {
     pub definition: Value,
     pub parameters: Vec<Value>,
 }
+impl Operation {
+    pub fn needs_replay(&self) -> bool {
+        self.method == "POST" || matches!(self.name.as_str(), "updateNote" | "deleteNote")
+    }
+    pub fn direct_human_creation(&self, body: &Value) -> bool {
+        matches!(self.name.as_str(), "createTeam" | "createTask")
+            && body["coordinationContext"]["source"] == "direct-human"
+    }
+    pub fn note_mutation(&self) -> bool {
+        self.method != "GET" && self.path.contains("/notes")
+    }
+}
 pub static OPERATIONS: LazyLock<Vec<Operation>> = LazyLock::new(|| {
     let mut result = Vec::new();
     for source in [
@@ -211,6 +223,17 @@ pub fn query(op: &Operation, raw: Vec<(String, String)>) -> Result<BTreeMap<Stri
             result.remove("archived");
         }
     }
+    if matches!(op.name.as_str(), "listBoardCards" | "listNotes")
+        && result
+            .get("title")
+            .and_then(Value::as_str)
+            .is_some_and(|title| title.contains('\0'))
+    {
+        return Err(Failure::invalid("Note title filter cannot contain U+0000"));
+    }
+    if op.name == "listBoardCards" && !result.contains_key("statusId") {
+        return Err(Failure::invalid("Missing query parameter: statusId"));
+    }
     for prefix in ["created", "updated", "occurred"] {
         if let (Some(from), Some(before)) = (
             result.get(&format!("{prefix}From")).and_then(Value::as_str),
@@ -249,7 +272,16 @@ pub fn validate_envelope(command: &Command) -> Result<()> {
     if op.method != "GET" {
         command.actor()?.validate()?;
     }
-    if op.method == "POST" && command.idempotency_key.is_none() {
+    if (op.note_mutation() || op.direct_human_creation(&command.body))
+        && command
+            .idempotency_key
+            .is_some_and(|key| super::backend::parse_id(&key.to_string()).is_err())
+    {
+        return Err(Failure::invalid(
+            "Idempotency key must be UUIDv7 for notes and direct human creation",
+        ));
+    }
+    if op.needs_replay() && command.idempotency_key.is_none() {
         return Err(Failure::invalid("Idempotency-Key required"));
     }
     Ok(())

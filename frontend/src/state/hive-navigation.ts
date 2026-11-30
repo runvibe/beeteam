@@ -28,6 +28,6 @@ export function useRememberHiveLocation() {
   const area = useUi((state) => state.area);
   const url = useLocation();
   useEffect(() => {
-    if (isHiveArea(area)) useHiveNavigation.getState().remember(currentUrl());
+    if (isHiveArea(area) && !/^\/(create|notes)(\/|$)/.test(url) && !/^\/boards\/[^/]+\/notes\/new/.test(url)) useHiveNavigation.getState().remember(currentUrl());
   }, [area, url]);
 }

@@ -1,3 +1,4 @@
+import { CreateMenu } from "./create-menu";
 import { useSiteLink } from "@/state/site-link";
 import { NavigationTooltip } from "./navigation-tooltip";
 import { BeeTeamLogo } from "./bee-team-logo";
@@ -24,6 +25,7 @@ import {
   destination,
   navigate,
   currentUrl,
+  useLocation,
 } from "@/routing/location";
 
 export function NavigationRail({
@@ -36,7 +38,9 @@ export function NavigationRail({
   const showContent = useChatPanel((state) => state.setContentOpen);
   const siteLink = useSiteLink();
   useRememberHiveLocation();
-  const section = isHiveArea(area) ? "hive" : area;
+  const route = useLocation().split("?")[0];
+  const dedicated = /^\/(create|notes)(\/|$)/.test(route) || /^\/boards\/[^/]+\/notes\/new/.test(route);
+  const section = dedicated ? "create" : isHiveArea(area) ? "hive" : area;
   const homeHref = area === "home" ? currentUrl() : destination("/home");
   const openHome = () => {
     useChatPanel.getState().startNewSession(null);
@@ -88,6 +92,7 @@ export function NavigationRail({
       </a>
       <Tooltip.Provider delayDuration={300}>
         <nav aria-label={tr("common.mainNavigation")}>
+          <CreateMenu />
           {homeEnabled && <ReleaseNotice installedVersion={appVersion} />}
           {homeEnabled && (
             <NavigationTooltip label={tr("common.home")}>

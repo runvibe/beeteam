@@ -38,6 +38,9 @@ struct FileInput {
 fn empty() -> Value {
     json!({})
 }
+fn mcp_name(op: &contracts::Operation) -> &str {
+    op.definition["x-mcp-name"].as_str().unwrap_or(&op.name)
+}
 pub(super) fn tools() -> Vec<Value> {
     let mut tools = vec![
         json!({"name":"health_check","description":"Service health","inputSchema":{"type":"object","properties":{},"additionalProperties":false}}),
@@ -47,6 +50,7 @@ pub(super) fn tools() -> Vec<Value> {
         let mut paths = serde_json::Map::new();
         let mut required = Vec::new();
         let mut query = serde_json::Map::new();
+        let mut required_query = Vec::new();
         for p in &op.parameters {
             let p = contracts::resolve(&op.document, p);
             if let Some(name) = p["name"].as_str() {
@@ -57,6 +61,9 @@ pub(super) fn tools() -> Vec<Value> {
                     );
                     required.push(name.to_owned());
                 } else if p["in"] == "query" {
+                    if op.name == "listBoardCards" && p["required"] == true {
+                        required_query.push(name.to_owned());
+                    }
                     query.insert(
                         name.into(),
                         contracts::inline_schema(&op.document, &p["schema"]),
@@ -69,10 +76,19 @@ pub(super) fn tools() -> Vec<Value> {
         if !required.is_empty() {
             needed.push("params")
         }
+        let mut query_schema =
+            json!({"type":"object","properties":query,"additionalProperties":false});
+        if !required_query.is_empty() {
+            query_schema["required"] = json!(required_query);
+            needed.push("query");
+        }
+        if op.note_mutation() && op.name != "createNote" {
+            needed.push("expectedVersion");
+        }
         if op.method != "GET" {
             needed.push("actor")
         }
-        if op.method == "POST" {
+        if op.needs_replay() {
             needed.push("idempotencyKey")
         }
         if op
@@ -95,9 +111,9 @@ pub(super) fn tools() -> Vec<Value> {
                 .unwrap_or(json!({}));
             json!({"type":"object","properties":{"data":data,"version":{"type":["integer","null"]},"createdId":{"type":["string","null"],"format":"uuid"}},"required":["data","version","createdId"],"additionalProperties":false})
         };
-        tools.push(json!({"name":op.name,"description":format!("{} {}. {}. Actor is declared, not authenticated.",op.method,op.path,if op.name == "createExecutionSummary" { op.definition["description"].as_str().unwrap_or("") } else { op.definition["summary"].as_str().unwrap_or("") }),"annotations":{"readOnlyHint":op.method=="GET","destructiveHint":false,"idempotentHint":op.method=="GET"||op.method=="POST","openWorldHint":false},"outputSchema":output,"inputSchema":{"type":"object","additionalProperties":false,"properties":{
+        tools.push(json!({"name":mcp_name(op),"description":format!("{} {}. {}. Actor is declared, not authenticated.",op.method,op.path,if op.name == "createExecutionSummary" { op.definition["description"].as_str().unwrap_or("") } else { op.definition["summary"].as_str().unwrap_or("") }),"annotations":{"readOnlyHint":op.method=="GET","destructiveHint":false,"idempotentHint":op.method=="GET"||op.needs_replay(),"openWorldHint":false},"outputSchema":output,"inputSchema":{"type":"object","additionalProperties":false,"properties":{
             "params":{"type":"object","properties":paths,"required":required,"additionalProperties":false},
-            "query":{"type":"object","properties":query,"additionalProperties":false},"body":body,
+            "query":query_schema,"body":body,
             "actor":{"type":"object","properties":{"kind":{"enum":["human","agent"]},"id":{"type":["string","null"],"format":"uuid"}},"required":["kind"],"additionalProperties":false},
             "expectedVersion":{"type":"integer","minimum":1},"idempotencyKey":{"type":"string","format":"uuid"},
             "upload":{"type":"object","properties":{"name":{"type":"string"},"mediaType":{"type":"string"},"dataBase64":{"type":"string"}},"required":["name","mediaType","dataBase64"],"additionalProperties":false}
@@ -115,7 +131,8 @@ pub(super) fn tools() -> Vec<Value> {
 }
 pub(super) async fn call(state: &AppState, name: &str, arguments: Value) -> Result<Value> {
     if name == "get_creation_guidance" {
-        let request = serde_json::from_value(arguments).map_err(|e| Failure::invalid(e.to_string()))?;
+        let request =
+            serde_json::from_value(arguments).map_err(|e| Failure::invalid(e.to_string()))?;
         return serde_json::to_value(state.creation_guidance().get(request)?)
             .map_err(|e| Failure::new("internal_error", e.to_string()));
     }
@@ -142,7 +159,10 @@ pub(super) async fn call(state: &AppState, name: &str, arguments: Value) -> Resu
             .map_err(|_| Failure::invalid("Invalid echo arguments"))?;
         return Ok(json!(services::echo::echo(input)));
     }
-    let op = contracts::operation(name)?;
+    let op = OPERATIONS
+        .iter()
+        .find(|op| mcp_name(op) == name)
+        .ok_or_else(Failure::missing)?;
     let args: Arguments =
         serde_json::from_value(arguments).map_err(|e| Failure::invalid(e.to_string()))?;
     for parameter in op
@@ -201,7 +221,7 @@ pub(super) async fn call(state: &AppState, name: &str, arguments: Value) -> Resu
     let result = state
         .backend()
         .execute(Command {
-            operation: name.into(),
+            operation: op.name.clone(),
             params: args.params.clone(),
             query,
             body: args.body,

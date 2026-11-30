@@ -140,7 +140,7 @@ function Actions({
             </Button>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content className="sessions-popover" align="end">
+            <Popover.Content className="sessions-popover sessions-context-menu" align="end" sideOffset={4}>
               {buttons}
             </Popover.Content>
           </Popover.Portal>

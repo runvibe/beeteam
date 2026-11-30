@@ -6,6 +6,7 @@ import { projectTask, descendantIds } from "./projections";
 import { ApiError } from "./types";
 import { mockParticipants } from "./mock-participants";
 import { mockOverview } from "./mock-overview";
+import { createMockManualCreation } from "./mock-manual-creation";
 import type { BeeApi, Resources, Filters, Page, Entities } from "./types";
 import { makeSeed, type Database } from "./seed";
 type Row = Record<string, unknown>;
@@ -282,6 +283,7 @@ export function createMockApi(
     return rows as unknown as Resources[K][];
   }
   const api: BeeApi = {
+    manualCreation: createMockManualCreation(db, wait),
     async createComment(taskId,input,version) {
       await wait();
       const task=db.tasks.find(t=>t.id===taskId);
@@ -293,7 +295,7 @@ export function createMockApi(
     info: async () => ({
       apiVersion: "demo",
       supportedContractVersions: ["v1", "v2"],
-      capabilities: ["teams.role-icons", "roles.worker"],
+      capabilities: ["teams.role-icons", "roles.worker", "creation.direct-human"],
     }),
     async agentLatestActivity(agentId) {
       await api.get("agents", agentId);

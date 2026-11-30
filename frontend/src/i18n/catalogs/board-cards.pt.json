@@ -1,0 +1,15 @@
+{
+  "counts": "{{tasks}} tarefas · {{notes}} notas",
+  "empty": "Nenhum card",
+  "emptyDescription": "Crie uma tarefa ou nota, ou ajuste os filtros.",
+  "search": "Buscar cards",
+  "kind": "Tipo de card",
+  "all": "Todos",
+  "tasks": "Tarefas",
+  "notes": "Notas",
+  "archived": "Notas arquivadas",
+  "backToCards": "Voltar aos cards",
+  "noArchived": "Nenhuma nota arquivada",
+  "archiveDescription": "As notas arquivadas ficam disponíveis aqui.",
+  "taskOnlyFilters": "Os filtros de executor e bloqueio mostram somente tarefas; as notas ficam ocultas."
+}

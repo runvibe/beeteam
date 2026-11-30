@@ -1,6 +1,10 @@
 # Criação manual de times, agentes, boards, tarefas e notas — plano
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Este documento é planejamento; nenhuma funcionalidade abaixo foi implementada por este pedido.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Implementação autorizada e realizada posteriormente neste mesmo trabalho.
+
+## Estado da execução
+
+As funcionalidades deste plano foram implementadas. O [relatório de implementação e verificação](../../reports/2026-11-30-note-cards-and-manual-creation.md) registra as decisões finais, os testes executados e os limites de validação. As listas abaixo preservam o roteiro original; não são uma afirmação de execução manual de cada procedimento proposto.
 
 **Goal:** Permitir que uma pessoa crie os cinco tipos de recurso diretamente na interface, com formulários claros, sem precisar pedir a um agente ou iniciar um chat.
 

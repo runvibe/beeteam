@@ -76,6 +76,7 @@ export function Teams() {
   return (
     <>
       <header className="page-heading listing-heading">
+        <Button variant="outline" size="sm" onClick={() => navigate(destination("/create/teams"))}>{tr("creation.newTeam")}</Button>
         <div className="sr-only">
           <h1>{tr("common.teams")}</h1>
           <p>{tr("teams.oneLeaderPerTeamOneIdentityPerAgent")}</p>
@@ -295,6 +296,7 @@ function TeamDetail({ id }: { id: string }) {
               )}
             </DetailRecordList>
             <h3>{tr("teams.managedBoards")}</h3>
+            {!q.data.archivedAt && <Button variant="outline" size="sm" onClick={() => navigate(destination("/create/boards") + `&teamId=${id}`)}>{tr("creation.newBoard")}</Button>}
             <DetailRecordList
               resource="boards"
               scope=""

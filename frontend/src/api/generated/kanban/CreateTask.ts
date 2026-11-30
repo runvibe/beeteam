@@ -11,7 +11,7 @@ export type CreateTask = {
   executorAgentId: string;
   /** Format: uuid */
   statusId?: string;
-  coordinationContext: import("./CoordinationContext").CoordinationContext;
+  coordinationContext: import("./CreationCoordinationContext").CreationCoordinationContext;
   autonomyMode?: import("./TaskAutonomyMode").TaskAutonomyMode;
   /** Format: uuid */
   authorAgentId: string;

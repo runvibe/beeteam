@@ -61,7 +61,10 @@ async fn board(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
     if c.operation == "updateBoard" {
         let old = unit.records.get("boards", id)?.clone();
         check_version(&old, c.expected_version)?;
-        if b["archived"] == true || b.get("teamId").is_some_and(|team| *team != old.data["teamId"]) {
+        if b["archived"] == true
+            || b.get("teamId")
+                .is_some_and(|team| *team != old.data["teamId"])
+        {
             super::onboarding::protect(&old)?;
         }
         if old.archived_at.is_some() && b["archived"] != false {
@@ -123,6 +126,18 @@ async fn board(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                 return Err(Failure::missing());
             }
             check_version(&old, c.expected_version)?;
+            if b["archived"] == true
+                && unit
+                    .records
+                    .list("notes")
+                    .into_iter()
+                    .any(|n| n.archived_at.is_none() && n.reference("statusId") == Some(sid))
+            {
+                return Err(Failure::new(
+                    "status_in_use",
+                    "Status contains active notes",
+                ));
+            }
             if (b["archived"] == true || b.get("isDone").is_some_and(|v| *v != old.data["isDone"]))
                 && unit
                     .records
@@ -454,8 +469,14 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
             let rid=unit.records.insert(Record::new("comments",json!({"taskId":id,"body":b["body"],"actorId":c.actor()?.id,"actorKind":c.actor()?.kind})));
             let recipients = crate::services::managed_sessions::queue::recipients(b)?;
             if !recipients.is_empty() {
-                unit.records.get_mut("comments", rid)?.data["mentionedAgentIds"] = json!(recipients);
-                crate::services::managed_sessions::queue::comment(&mut unit.records, id, rid, &recipients)?;
+                unit.records.get_mut("comments", rid)?.data["mentionedAgentIds"] =
+                    json!(recipients);
+                crate::services::managed_sessions::queue::comment(
+                    &mut unit.records,
+                    id,
+                    rid,
+                    &recipients,
+                )?;
             }
             created = Some(("comments", rid));
             unit.records.get_mut("tasks", id)?.touch();

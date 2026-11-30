@@ -1,24 +1,25 @@
+mod commit_report;
 pub mod composite;
 mod files;
 pub mod hierarchy;
 mod kanban;
+mod notes;
 pub mod onboarding;
-mod task_parent;
 mod overview;
-mod usage;
-mod commit_report;
 mod project_discovery;
-mod tracking;
 mod queries;
 mod ra;
-mod session_bindings;
-mod team_role_icons;
 pub mod service;
+mod session_bindings;
+mod task_parent;
+mod team_role_icons;
+mod tracking;
+mod usage;
 
 use crate::{
     dto::{backend::*, contracts},
     repositories::{
-        contracts::{ResourceStore, UnitOfWork, ProjectDiscovery},
+        contracts::{ProjectDiscovery, ReplayRetention, ResourceStore, UnitOfWork},
         records::{Record, Records},
     },
 };
@@ -32,10 +33,15 @@ pub async fn execute(
     discovery: &dyn ProjectDiscovery,
     mut command: Command,
 ) -> Result<Outcome> {
-    crate::dto::worker_contract::body(contracts::operation(&command.operation)?, &mut command.body, false, true)?;
+    crate::dto::worker_contract::body(
+        contracts::operation(&command.operation)?,
+        &mut command.body,
+        false,
+        true,
+    )?;
     contracts::validate_envelope(&command)?;
     let validation = contracts::validate(&command);
-    if contracts::operation(&command.operation)?.method != "POST" {
+    if !contracts::operation(&command.operation)?.needs_replay() {
         validation.clone()?;
     }
     for (name, value) in command.params.iter_mut() {
@@ -74,7 +80,7 @@ pub async fn execute(
         if let Some(id) = actor.id {
             if op.method == "GET" {
                 unit.records.get("agents", id)?;
-            } else {
+            } else if !op.note_mutation() {
                 active(&unit.records, "agents", id)?;
             }
         }
@@ -88,6 +94,9 @@ pub async fn execute(
     let mut digest = Sha256::new();
     digest
         .update(serde_json::to_vec(&crate::dto::worker_contract::replay_input(&command)?).unwrap());
+    if op.note_mutation() {
+        digest.update(serde_json::to_vec(&command.expected_version).unwrap());
+    }
     if let Some(upload) = &command.upload {
         digest.update(&upload.bytes);
         digest.update(upload.name.as_bytes());
@@ -98,7 +107,7 @@ pub async fn execute(
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
-    if op.method == "POST" {
+    if op.needs_replay() {
         if let Some(mut replay) = unit
             .replay(
                 &actor_key,
@@ -113,6 +122,13 @@ pub async fn execute(
             return Ok(replay);
         }
     }
+    // A note receipt belongs to its original declared actor even after archival.
+    // Newly submitted note writes still require an active agent.
+    if op.note_mutation() {
+        if let Some(id) = command.actor()?.id {
+            active(&unit.records, "agents", id)?;
+        }
+    }
     // Exact saved replays remain valid across additive contract upgrades.
     // New mutations must always satisfy the current full request schema.
     if command.operation == "createExecutionSummary" {
@@ -120,13 +136,35 @@ pub async fn execute(
         crate::dto::work_scope::require_commit_report(&command.body)?;
     }
     validation?;
+    if op.direct_human_creation(&command.body) {
+        if command.actor()?.kind != "human" {
+            return Err(Failure::new(
+                "invalid_actor_context",
+                "Direct creation requires a declared human actor",
+            ));
+        }
+        if command.operation == "createTask"
+            && (!command.body["parentId"].is_null()
+                || command
+                    .body
+                    .get("autonomyMode")
+                    .is_some_and(|v| v != "manual"))
+        {
+            return Err(Failure::invalid(
+                "Direct creation requires a root task with manual individual preference",
+            ));
+        }
+    }
     if matches!(command.operation.as_str(), "createTask" | "updateTask") {
         if command.operation == "updateTask" {
             let task = unit.records.get("tasks", command.id("taskId")?)?;
             check_version(task, command.expected_version)?;
             if command.body.get("specification").is_some() {
                 crate::dto::work_scope::require_projects(
-                    command.body.get("workScope").unwrap_or(&task.data["workScope"]),
+                    command
+                        .body
+                        .get("workScope")
+                        .unwrap_or(&task.data["workScope"]),
                 )?;
             }
         }
@@ -139,9 +177,14 @@ pub async fn execute(
             if let Some(actor_id) = command.actor.as_ref().and_then(|a| a.id) {
                 active(&unit.records, "agents", actor_id)?;
             }
-            if op.method == "POST" {
+            if op.needs_replay() {
                 if let Some(mut replay) = unit
-                    .replay(&actor_key, &operation_key, command.idempotency_key.unwrap(), &hash)
+                    .replay(
+                        &actor_key,
+                        &operation_key,
+                        command.idempotency_key.unwrap(),
+                        &hash,
+                    )
                     .await?
                 {
                     fill_legacy_task_fields(&mut replay.data);
@@ -168,6 +211,8 @@ pub async fn execute(
         files::run(&mut unit, &command).await?
     } else if op.method == "GET" {
         Outcome::data(queries::run(&mut unit, &command).await?)
+    } else if op.note_mutation() {
+        notes::mutate(&mut unit, &command)?
     } else if op.path.contains("agents")
         || op.path.contains("teams")
         || command.operation == "changeTeamComposition"
@@ -182,13 +227,25 @@ pub async fn execute(
     )) {
         result.data = project(&op.document, schema, &result.data);
     }
-    if op.method == "POST" {
-        unit.save_replay(
+    if op.needs_replay() {
+        let human_creation = command.actor()?.kind == "human"
+            && command
+                .idempotency_key
+                .is_some_and(|id| id.get_version_num() == 7)
+            && (matches!(op.name.as_str(), "createAgent" | "createBoard")
+                || op.direct_human_creation(&command.body));
+        let retention = if op.note_mutation() || human_creation {
+            ReplayRetention::LocalDraft
+        } else {
+            ReplayRetention::Standard
+        };
+        unit.save_replay_with_retention(
             &actor_key,
             &operation_key,
             command.idempotency_key.unwrap(),
             &hash,
             &result,
+            retention,
         )
         .await?;
     }
@@ -197,7 +254,8 @@ pub async fn execute(
 }
 fn project(doc: &Value, schema: &Value, value: &Value) -> Value {
     let mut canonical = value.clone();
-    crate::dto::worker_contract::transform(doc, schema, &mut canonical, false, false).expect("read projection");
+    crate::dto::worker_contract::transform(doc, schema, &mut canonical, false, false)
+        .expect("read projection");
     let value = &canonical;
     let schema = contracts::resolve(doc, schema);
     if let Some(alternatives) = schema

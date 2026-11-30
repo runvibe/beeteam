@@ -18,3 +18,5 @@ pub mod managed_agents;
 pub mod voice;
 
 pub mod conversation_activity;
+
+pub mod local_drafts;

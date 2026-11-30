@@ -51,7 +51,7 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
     let content = vec![173u8; 150_000];
     store.write_blob(id, blob, &content).unwrap();
     store.append(id,"records/file_contents.jsonl",&json!({"id":blob,"blob":format!("blobs/{blob}.bin"),"bytes":content.len(),"createdAt":timestamp,"deletedAt":timestamp})).unwrap();
-    let replay = json!({"legacy":true,"snapshot":{"currentSummary":"","specification":"# original collaborator","collaboratorIconId":"lightbulb","actorRole":"collaborator"}});
+    let replay = json!({"retainForLocalDraft":true,"legacy":true,"snapshot":{"currentSummary":"","specification":"# original collaborator","collaboratorIconId":"lightbulb","actorRole":"collaborator"}});
     store.append(id,"records/request_replays.jsonl",&json!({"id":Uuid::now_v7(),"requestKey":Uuid::new_v4(),"actorKey":"human","operation":"createAgent","requestHash":"original","response":replay,"createdAt":timestamp,"expiresAt":timestamp,"deletedAt":null})).unwrap();
     let team = Uuid::now_v7();
     let board = Uuid::now_v7();
@@ -71,6 +71,11 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
         ("boards", other_board, json!({"teamId":team})),
         ("statuses", status, json!({"boardId":board})),
         ("statuses", other_status, json!({"boardId":other_board})),
+        (
+            "notes",
+            Uuid::now_v7(),
+            json!({"boardId":board,"statusId":status,"position":"00000000000000000000","title":"Notes","contentFormat":"markdown","content":"# Olá\r\n\r\n<script>x</script>","excerpt":"Olá","createdBy":{"actorKind":"human","actorId":null}}),
+        ),
         // Child intentionally precedes parent in JSONL; restore must topologically order it.
         (
             "tasks",

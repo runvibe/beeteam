@@ -26,13 +26,35 @@ pub fn timestamp(v: &Value) -> Result<Option<chrono::DateTime<chrono::Utc>>> {
 }
 fn refs(table: &str) -> Vec<(&'static str, &'static str, bool)> {
     match table {
-        "task_executions" => vec![("taskId","tasks",false),("agentId","agents",false),("startSummaryId","execution_summaries",false),("endSummaryId","execution_summaries",true)],
-        "task_execution_intervals" => vec![("taskId","tasks",false),("executionId","task_executions",false),("startSummaryId","execution_summaries",false),("endSummaryId","execution_summaries",true)],
-        "task_execution_interval_counters" | "task_execution_interval_revisions" => vec![("taskId","tasks",false),("intervalId","task_execution_intervals",false)],
-        "task_execution_tracking_events" => vec![("taskId","tasks",false),("executionId","task_executions",false),("summaryId","execution_summaries",false),("intervalId","task_execution_intervals",true)],
+        "task_executions" => vec![
+            ("taskId", "tasks", false),
+            ("agentId", "agents", false),
+            ("startSummaryId", "execution_summaries", false),
+            ("endSummaryId", "execution_summaries", true),
+        ],
+        "task_execution_intervals" => vec![
+            ("taskId", "tasks", false),
+            ("executionId", "task_executions", false),
+            ("startSummaryId", "execution_summaries", false),
+            ("endSummaryId", "execution_summaries", true),
+        ],
+        "task_execution_interval_counters" | "task_execution_interval_revisions" => vec![
+            ("taskId", "tasks", false),
+            ("intervalId", "task_execution_intervals", false),
+        ],
+        "task_execution_tracking_events" => vec![
+            ("taskId", "tasks", false),
+            ("executionId", "task_executions", false),
+            ("summaryId", "execution_summaries", false),
+            ("intervalId", "task_execution_intervals", true),
+        ],
         "teams" => vec![("leaderId", "agents", false)],
         "memberships" => vec![("teamId", "teams", false), ("agentId", "agents", false)],
         "boards" => vec![("teamId", "teams", false)],
+        "notes" => vec![
+            ("boardId", "boards", false),
+            ("statusId", "statuses", false),
+        ],
         "statuses" => vec![("boardId", "boards", false)],
         "tasks" => vec![
             ("boardId", "boards", false),
@@ -54,7 +76,15 @@ fn refs(table: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("contentId", "file_contents", false),
         ],
         "chat_references" | "agent_session_bindings" => vec![("agentId", "agents", false)],
-        "session_deliveries" => vec![("taskId","tasks",false),("commentId","comments",false),("targetAgentId","agents",false),("bindingId","agent_session_bindings",true),("originBindingId","agent_session_bindings",true),("requesterAgentId","agents",true),("replyCommentId","comments",true)],
+        "session_deliveries" => vec![
+            ("taskId", "tasks", false),
+            ("commentId", "comments", false),
+            ("targetAgentId", "agents", false),
+            ("bindingId", "agent_session_bindings", true),
+            ("originBindingId", "agent_session_bindings", true),
+            ("requesterAgentId", "agents", true),
+            ("replyCommentId", "comments", true),
+        ],
         "board_events" => vec![("boardId", "boards", false)],
         _ => vec![],
     }
@@ -65,6 +95,7 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
     let mut links = Vec::new();
     let mut tasks = BTreeMap::new();
     let mut status_boards = BTreeMap::new();
+    let mut note_columns = Vec::new();
     let mut slugs = BTreeSet::new();
     let mut blobs = BTreeSet::new();
     let mut leaders = BTreeMap::new();
@@ -155,6 +186,29 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
                         "duplicate_slug"
                     );
                 }
+                if table == "notes" {
+                    let title = data["title"].as_str().context("invalid_note_title")?;
+                    let content = data["content"].as_str().context("invalid_note_content")?;
+                    crate::dto::notes::validate_note_fields(title, content)?;
+                    ensure!(
+                        data["contentFormat"] == "markdown"
+                            && data["position"].is_string()
+                            && data["excerpt"]
+                                .as_str()
+                                .is_some_and(|text| text.chars().count() <= 160),
+                        "invalid_note"
+                    );
+                    match data["createdBy"]["actorKind"].as_str() {
+                        Some("human") => {
+                            ensure!(data["createdBy"]["actorId"].is_null(), "invalid_note_actor")
+                        }
+                        Some("agent") => {
+                            links.push(("agents".to_string(), uuid(&data["createdBy"]["actorId"])?))
+                        }
+                        _ => anyhow::bail!("invalid_note_actor"),
+                    }
+                    note_columns.push((uuid(&data["boardId"])?, uuid(&data["statusId"])?));
+                }
                 if table == "statuses" {
                     status_boards.insert(rid, uuid(&data["boardId"])?);
                 }
@@ -231,6 +285,12 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
     for link in links {
         store.check(id, started)?;
         ensure!(ids.contains(&link), "orphan_reference");
+    }
+    for (board, status) in note_columns {
+        ensure!(
+            status_boards.get(&status) == Some(&board),
+            "status_board_mismatch"
+        );
     }
     for (team, agent) in memberships {
         ensure!(leaders.get(&team) != Some(&agent), "role_conflict");

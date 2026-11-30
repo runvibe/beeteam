@@ -1,0 +1,57 @@
+.note-card {
+  min-height: 7.5rem;
+}
+.note-card .note-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.note-card-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--muted-foreground);
+}
+.note-card-title {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.note-card-excerpt {
+  color: var(--muted-foreground);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+.note-card-meta,
+.note-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.note-card-meta {
+  min-height: 1.5rem;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.note-card-actions button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.3rem;
+}
+.note-card-actions button:hover {
+  background: var(--accent);
+}
+.note-card-column {
+  max-width: 100%;
+  font-size: 0.85rem;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.note-card-error {
+  color: var(--destructive);
+}

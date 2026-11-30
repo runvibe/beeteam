@@ -1,3 +1,11 @@
+import draftsEn from "./catalogs/drafts.en.json";
+import draftsPt from "./catalogs/drafts.pt.json";
+import boardCardsEn from "./catalogs/board-cards.en.json";
+import boardCardsPt from "./catalogs/board-cards.pt.json";
+import creationEn from "./catalogs/creation.en.json";
+import creationPt from "./catalogs/creation.pt.json";
+import notesEn from "./catalogs/notes.en.json";
+import notesPt from "./catalogs/notes.pt.json";
 import managedEn from "./catalogs/managed.en.json";
 import managedPt from "./catalogs/managed.pt.json";
 import agentsEn from "./catalogs/agents.en.json";
@@ -34,9 +42,13 @@ export const resources = {
   en: {
     translation: {
       agents: agentsEn,
+      creation: creationEn,
+      notes: notesEn,
       chat: chatEn,
       managed: managedEn,
       boards: boardsEn,
+      boardCards: boardCardsEn,
+      drafts: draftsEn,
       common: commonEn,
       compatibility: compatibilityEn,
       errors: errorsEn,
@@ -54,9 +66,13 @@ export const resources = {
   pt: {
     translation: {
       agents: agentsPt,
+      creation: creationPt,
+      notes: notesPt,
       chat: chatPt,
       managed: managedPt,
       boards: boardsPt,
+      boardCards: boardCardsPt,
+      drafts: draftsPt,
       common: commonPt,
       compatibility: compatibilityPt,
       errors: errorsPt,

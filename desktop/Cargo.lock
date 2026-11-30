@@ -411,6 +411,7 @@ dependencies = [
  "anyhow",
  "beeteam",
  "dotenvy",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

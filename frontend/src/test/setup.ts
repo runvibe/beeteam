@@ -14,3 +14,10 @@ class TestResizeObserver {
 if (typeof window !== "undefined") window.ResizeObserver = TestResizeObserver;
 
 if (typeof window !== "undefined") window.scrollTo = () => {};
+
+import { testDraftLocks } from "./draft-locks";
+if (typeof window !== "undefined" && !navigator.locks)
+  Object.defineProperty(navigator, "locks", {
+    configurable: true,
+    value: testDraftLocks(),
+  });

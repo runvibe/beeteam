@@ -2,7 +2,6 @@ pub use super::contracts::UnitOfWork;
 use super::contracts::{RepositoryFuture, ResourceStore, TransactionStore};
 pub use super::records::{Record, Records, TABLES};
 use crate::dto::backend::{Command, Failure, Outcome, Result};
-use serde_json::json;
 use sqlx::{PgPool, Postgres, Row, Transaction};
 use uuid::Uuid;
 
@@ -97,7 +96,7 @@ impl PostgresWork {
         key: Uuid,
         hash: &str,
     ) -> Result<Option<Outcome>> {
-        sqlx::query("UPDATE request_replays SET deleted_at=now() WHERE deleted_at IS NULL AND actor_key <> 'managed-local' AND expires_at<=now()").execute(&mut *self.tx).await?;
+        sqlx::query("UPDATE request_replays SET deleted_at=now() WHERE deleted_at IS NULL AND actor_key <> 'managed-local' AND response->'retainForLocalDraft' IS DISTINCT FROM 'true'::jsonb AND expires_at<=now()").execute(&mut *self.tx).await?;
         let row=sqlx::query("SELECT request_hash,response FROM request_replays WHERE actor_key=$1 AND operation=$2 AND request_key=$3 AND deleted_at IS NULL")
             .bind(actor).bind(operation).bind(key).fetch_optional(&mut *self.tx).await?;
         if let Some(row) = row {
@@ -119,9 +118,9 @@ impl PostgresWork {
         operation: &str,
         key: Uuid,
         hash: &str,
-        result: &Outcome,
+        snapshot: &serde_json::Value,
     ) -> Result<()> {
-        sqlx::query("INSERT INTO request_replays(actor_key,operation,request_key,request_hash,response) VALUES($1,$2,$3,$4,$5)").bind(actor).bind(operation).bind(key).bind(hash).bind(json!(result)).execute(&mut *self.tx).await?;
+        sqlx::query("INSERT INTO request_replays(actor_key,operation,request_key,request_hash,response) VALUES($1,$2,$3,$4,$5)").bind(actor).bind(operation).bind(key).bind(hash).bind(snapshot).execute(&mut *self.tx).await?;
         Ok(())
     }
     pub async fn put_file(&mut self, bytes: &[u8]) -> Result<Uuid> {
@@ -235,6 +234,15 @@ impl ResourceStore for ResourceRepository {
     }
 }
 impl TransactionStore for PostgresWork {
+    fn board_cards<'a>(
+        &'a mut self,
+        command: &'a Command,
+    ) -> RepositoryFuture<'a, crate::repositories::records::CardSelection> {
+        Box::pin(crate::repositories::board_cards::postgres(
+            &mut self.tx,
+            command,
+        ))
+    }
     fn select<'a>(
         &'a mut self,
         command: &'a Command,
@@ -269,10 +277,10 @@ impl TransactionStore for PostgresWork {
         operation: &'a str,
         key: Uuid,
         hash: &'a str,
-        result: &'a Outcome,
+        snapshot: &'a serde_json::Value,
     ) -> RepositoryFuture<'a, ()> {
         Box::pin(PostgresWork::save_replay(
-            self, actor, operation, key, hash, result,
+            self, actor, operation, key, hash, snapshot,
         ))
     }
     fn put_file<'a>(&'a mut self, bytes: &'a [u8]) -> RepositoryFuture<'a, Uuid> {

@@ -1,0 +1,10 @@
+{
+  "storageUnavailable": "Local draft storage is unavailable.",
+  "storageBlocked": "Local draft storage is blocked.",
+  "invalidIdentity": "Invalid draft identity.",
+  "tooLarge": "The local draft exceeds 8 MiB.",
+  "writeAborted": "The draft could not be saved locally.",
+  "corruptDrafts": "Some locally saved drafts could not be read.",
+  "inUse": "This draft is open in another tab.",
+  "lockUnavailable": "Could not reserve this draft for editing. Try reopening this page."
+}

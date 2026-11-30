@@ -44,7 +44,10 @@ pub fn generate() {
         ))
         .unwrap();
     verify_source_hash(&manifest, &root);
-    assert!(manifest.get("siteSources").is_none(), "Embedded UI must contain only the application");
+    assert!(
+        manifest.get("siteSources").is_none(),
+        "Embedded UI must contain only the application"
+    );
     assert_eq!(manifest["nodeEnv"], "production");
     assert_eq!(manifest["apiMode"], "http");
     assert_eq!(manifest["apiBase"], "/api/v1");
@@ -77,7 +80,8 @@ pub fn generate() {
             entry["sha256"], digest,
             "Frontend bytes changed; rebuild frontend"
         );
-        let immutable = (name.starts_with("assets/") || name.starts_with("app/assets/")) && !root.join("public").join(name).exists();
+        let immutable = (name.starts_with("assets/") || name.starts_with("app/assets/"))
+            && !root.join("public").join(name).exists();
         output.push_str(&format!(
             "Asset {{ path: {:?}, bytes: include_bytes!({:?}), etag: {:?}, immutable: {} }},\n",
             format!("/{name}"),
@@ -135,10 +139,21 @@ pub fn source_hash(root: &Path) -> String {
             )
         })
         .collect();
-    for name in ["docs/team-role-icons.json", "docs/mcp-catalog.json", "Cargo.toml"] {
+    for name in [
+        "docs/team-role-icons.json",
+        "docs/mcp-catalog.json",
+        "Cargo.toml",
+    ] {
         let path = root.parent().unwrap().join(name);
-        assert_eq!(fs::canonicalize(&path).unwrap(), fs::canonicalize(root).unwrap().parent().unwrap().join(name), "external embedded UI inputs cannot traverse symlinks");
-        assert!(!fs::symlink_metadata(&path).unwrap().file_type().is_symlink());
+        assert_eq!(
+            fs::canonicalize(&path).unwrap(),
+            fs::canonicalize(root).unwrap().parent().unwrap().join(name),
+            "external embedded UI inputs cannot traverse symlinks"
+        );
+        assert!(!fs::symlink_metadata(&path)
+            .unwrap()
+            .file_type()
+            .is_symlink());
         inputs.push((format!("../{name}"), path));
         println!("cargo:rerun-if-changed={name}");
     }

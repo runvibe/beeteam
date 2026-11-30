@@ -64,6 +64,8 @@ it("uses a fixed icon navigation with keyboard tooltips and updates the active r
   await user.tab();
   expect(brand).toHaveFocus();
   await user.tab();
+  expect(within(nav).getByRole("button", { name: "Criar" })).toHaveFocus();
+  await user.tab();
   expect(hive).toHaveFocus();
   expect(await screen.findByRole("tooltip")).toHaveTextContent("Hive");
   await user.keyboard("{Escape}");

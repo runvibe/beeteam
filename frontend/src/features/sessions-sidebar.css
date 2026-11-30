@@ -345,3 +345,26 @@
     transition: none;
   }
 }
+
+/* Session actions are a small context menu, separate from the filter panels. */
+.sessions-context-menu {
+  width: max-content;
+  min-width: 164px;
+  max-width: min(224px, calc(100vw - 24px));
+  padding: 4px;
+  gap: 2px;
+  border-radius: 7px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 10%);
+}
+.sessions-context-menu button {
+  justify-content: flex-start;
+  min-height: 30px;
+  height: auto;
+  padding: 5px 8px;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  border-radius: 4px;
+}
+.sessions-context-menu button svg { width: 14px; height: 14px; opacity: 0.72; }

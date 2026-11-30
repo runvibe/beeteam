@@ -21,7 +21,7 @@ import { Button } from "./components/ui/button";
 import { AppPath } from "./components/context-path";
 import { MobileContextPath } from "./components/mobile-context-path";
 import { DetailContainerContext } from "./components/detail-layout/use-detail-mobile";
-import { useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { HeaderFiltersContext } from "./components/header-filters";
 import { Boards } from "./features/boards";
 import { TaskPage } from "./features/tasks";
@@ -37,6 +37,8 @@ import { ManagedVoiceProvider } from "./features/managed-voice-chat";
 import "./App.css";
 import "./navigation.css";
 import "./scrollbars.css";
+const CreatePage = lazy(() => import("./features/create/create-page").then(m => ({ default: m.CreatePage })));
+const NotePage = lazy(() => import("./features/notes/note-page").then(m => ({ default: m.NotePage })));
 export function App({ homeEnabled = false }: { homeEnabled?: boolean } = {}) {
   useLocale();
   useFocusSource();
@@ -50,6 +52,11 @@ export function App({ homeEnabled = false }: { homeEnabled?: boolean } = {}) {
   const path = url.split("?")[0];
   const home = path === "/home";
   const settings = path === "/settings" || path.startsWith("/settings/");
+  const creationKind = /^\/create\/(agents|teams|boards|tasks|notes)\/?$/.exec(path)?.[1] as import("./features/create/create-page").CreationKind | undefined;
+  const noteId = /^\/notes\/([^/]+)\/?$/.exec(path)?.[1];
+  const newNoteBoard = /^\/boards\/([^/]+)\/notes\/new\/?$/.exec(path)?.[1];
+  const dedicated = settings || !!creationKind || !!noteId || !!newNoteBoard;
+  const params = new URLSearchParams(url.split("?")[1]);
   const previousPath = useRef(path);
   useLayoutEffect(() => {
     const chat = useChatPanel.getState();
@@ -73,7 +80,12 @@ export function App({ homeEnabled = false }: { homeEnabled?: boolean } = {}) {
           <div className="app-shell icon-navigation">
             <NavigationRail homeEnabled={homeEnabled} />
             {settings && <SettingsWorkspace />}
-            <div className="workspace-preserved" hidden={settings}>
+            {(creationKind || noteId || newNoteBoard) && <section className="creation-workspace" aria-label={tr(creationKind ? "creation.create" : "notes.note")}>
+              <Suspense fallback={<div role="status">{tr("common.loading")}</div>}>
+                {creationKind ? <CreatePage key={url} kind={creationKind} /> : <NotePage key={params.get("draftId") ?? noteId ?? newNoteBoard} noteId={noteId} boardId={newNoteBoard} statusId={params.get("statusId") ?? undefined} draftId={params.get("draftId") ?? undefined} />}
+              </Suspense>
+            </section>}
+            <div className="workspace-preserved" hidden={dedicated}>
               <DetailContainerContext.Provider value={detailContainer}>
                 <ChatWorkspace sessions={<SessionsSidebar />}>
                   <div

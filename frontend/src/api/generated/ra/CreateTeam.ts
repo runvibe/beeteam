@@ -10,5 +10,5 @@ export type CreateTeam = {
   /** Format: uuid */
   leaderId: string;
   workerIds?: string[];
-  coordinationContext: import("./ApprovalCoordinationContext").ApprovalCoordinationContext;
+  coordinationContext: import("./CreationCoordinationContext").CreationCoordinationContext;
 };

@@ -65,13 +65,13 @@ const overview: Adapter = (value) =>
     usage,
   });
 
-export function fromLegacyWorker(path: string, value: unknown): unknown {
+export function fromLegacyWorker(path: string, value: unknown, method?: string): unknown {
   const parts = path.split("?")[0].split("/").filter(Boolean);
   if (parts[0] === "agents" && parts.length <= 2)
-    return parts.length === 1 ? page(agent)(value) : agent(value);
+    return parts.length === 1 && method !== "POST" ? page(agent)(value) : agent(value);
   if (parts[0] === "teams") {
     if (parts.length <= 2)
-      return parts.length === 1 ? page(team)(value) : team(value);
+      return parts.length === 1 && method !== "POST" ? page(team)(value) : team(value);
     if (parts[2] === "members") return page(member)(value);
   }
   if (parts[0] !== "tasks") return value;
@@ -111,6 +111,10 @@ export function toLegacyWorker(path: string, init: RequestInit) {
   )
     body = JSON.stringify(
       rename(JSON.parse(body), "workerIconId", "collaboratorIconId"),
+    );
+  if (pathname === "/teams" && init.method === "POST" && typeof body === "string")
+    body = JSON.stringify(
+      rename(rename(JSON.parse(body), "workerIds", "collaboratorIds"), "workerIconId", "collaboratorIconId"),
     );
   return {
     path: pathname + (params.size ? `?${params}` : ""),

@@ -27,6 +27,12 @@ impl DatabaseRepository {
             }
         }
     }
+    pub async fn installation_id(&self) -> Result<uuid::Uuid> {
+        match &self.pool {
+            DatabasePool::Postgres(pool) => super::installation::postgres(pool).await,
+            DatabasePool::Sqlite(pool) => super::installation::sqlite(pool).await,
+        }
+    }
     pub fn transfers(&self) -> std::sync::Arc<dyn super::transfer::contracts::TransferDatabase> {
         match &self.pool {
             DatabasePool::Postgres(pool) => std::sync::Arc::new(

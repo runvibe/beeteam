@@ -21,7 +21,10 @@ pub async fn seeded_app() -> (Router, AppState) {
     state.backend().ensure_onboarding().await.unwrap();
     (create_router(state.clone(), &config), state)
 }
-fn test_config(database_driver: beeteam::config::DatabaseDriver, database_url: String) -> AppConfig {
+fn test_config(
+    database_driver: beeteam::config::DatabaseDriver,
+    database_url: String,
+) -> AppConfig {
     AppConfig {
         database_driver,
         database_url,
@@ -94,7 +97,7 @@ pub async fn request(
     body: Value,
     version: Option<i64>,
 ) -> (u16, Value) {
-    request_key(app, method, path, body, version, uuid::Uuid::new_v4()).await
+    request_key(app, method, path, body, version, uuid::Uuid::now_v7()).await
 }
 pub async fn request_key(
     app: &Router,

@@ -2,7 +2,8 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use anyhow::{anyhow, Result};
 
-pub const DEFAULT_BODY_LIMIT_BYTES: usize = 1_048_576;
+// A full 256 KiB Markdown note can expand to six bytes per scalar in JSON.
+pub const DEFAULT_BODY_LIMIT_BYTES: usize = 2 * 1024 * 1024;
 pub const DEFAULT_MCP_PATH: &str = "/mcp";
 
 #[derive(Clone, Debug)]

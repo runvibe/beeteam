@@ -111,20 +111,36 @@ pub(super) async fn run(unit: &mut UnitOfWork, c: &Command) -> Result<Value> {
         }
     }
     if c.params.contains_key("intervalId") {
-        let interval=records.get("task_execution_intervals",c.id("intervalId")?)?;
-        if interval.reference("taskId")!=Some(c.id("taskId")?) {return Err(Failure::missing());}
+        let interval = records.get("task_execution_intervals", c.id("intervalId")?)?;
+        if interval.reference("taskId") != Some(c.id("taskId")?) {
+            return Err(Failure::missing());
+        }
     }
     match c.operation.as_str() {
-        "getTaskExecutionIntervalUsage" | "getTaskUsage" | "listTaskUsageDimensions" => Ok(unit.select(c).await?.items.remove(0)),
+        "getTaskExecutionIntervalUsage" | "getTaskUsage" | "listTaskUsageDimensions" => {
+            Ok(unit.select(c).await?.items.remove(0))
+        }
         "getAgentLatestActivity" => {
-            let activity = unit.select(c).await?.items.into_iter().next()
+            let activity = unit
+                .select(c)
+                .await?
+                .items
+                .into_iter()
+                .next()
                 .map(serde_json::from_value::<crate::dto::agent_activity::AgentActivity>)
-                .transpose().map_err(|_| Failure::new("internal_error", "Invalid agent activity projection"))?;
+                .transpose()
+                .map_err(|_| Failure::new("internal_error", "Invalid agent activity projection"))?;
             serde_json::to_value(crate::dto::agent_activity::AgentLatestActivity { activity })
                 .map_err(|_| Failure::new("internal_error", "Unable to serialize agent activity"))
         }
         "getAgent" => resource(records, "agents", c.id("agentId")?),
         "getTeam" => resource(records, "teams", c.id("teamId")?),
+        "getNote" => {
+            let note = records.get("notes", c.id("noteId")?)?;
+            records.get("boards", value_id(&note.data["boardId"])?)?;
+            Ok(note.value())
+        }
+        "listBoardCards" | "listNotes" => super::notes::list(unit, c).await,
         "getBoard" => resource(records, "boards", c.id("boardId")?),
         "getComment" => comment(records, c.id("taskId")?, c.id("commentId")?),
         "getTask" => resource(records, "tasks", c.id("taskId")?),
@@ -140,15 +156,23 @@ async fn list(unit: &mut UnitOfWork, c: &Command) -> Result<Value> {
     if page.table == "teams" {
         items.iter_mut().for_each(super::team_role_icons::resolve);
     }
-    items.iter_mut().for_each(|item| mark_system(page.table, item));
+    items
+        .iter_mut()
+        .for_each(|item| mark_system(page.table, item));
     if c.operation == "getTimelinePoints" {
         // SQL keeps actorId only for filtering. The output contract has exactly five fields.
-        items = items.into_iter().map(|item| {
-            let point: crate::dto::timeline::TimelinePoint = serde_json::from_value(item)
-                .map_err(|_| Failure::new("internal_error", "Invalid timeline point projection"))?;
-            serde_json::to_value(point)
-                .map_err(|_| Failure::new("internal_error", "Unable to serialize timeline point"))
-        }).collect::<Result<Vec<_>>>()?;
+        items = items
+            .into_iter()
+            .map(|item| {
+                let point: crate::dto::timeline::TimelinePoint = serde_json::from_value(item)
+                    .map_err(|_| {
+                        Failure::new("internal_error", "Invalid timeline point projection")
+                    })?;
+                serde_json::to_value(point).map_err(|_| {
+                    Failure::new("internal_error", "Unable to serialize timeline point")
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
     }
     if page.table == "tasks" && c.operation != "listAgentActivities" {
         for item in &mut items {

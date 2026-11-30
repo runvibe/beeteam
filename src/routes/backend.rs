@@ -270,6 +270,7 @@ async fn handle(
             location = match op.name.as_str() {
                 "createAgent" | "createTeam" | "createBoard" => format!("{location}/{id}"),
                 "createTask" => format!("/api/{}/tasks/{id}", if legacy { "v1" } else { "v2" }),
+                "createNote" => format!("/api/{}/notes/{id}", if legacy { "v1" } else { "v2" }),
                 "uploadAgentImage" => location,
                 _ => format!("{location}#{id}"),
             };

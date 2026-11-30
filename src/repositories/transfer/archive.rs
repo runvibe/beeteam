@@ -33,7 +33,8 @@ impl Default for Limits {
             compressed: 2 * 1024 * 1024 * 1024,
             expanded: 10 * 1024 * 1024 * 1024,
             entries: 100_000,
-            line: 1024 * 1024,
+            // A maximal UTF-8 note can expand sixfold when JSON escapes control characters.
+            line: 2 * 1024 * 1024,
             seconds: 1800,
         }
     }
@@ -300,7 +301,7 @@ impl ArchiveStore {
         }
         ensure!(entries.len() + 1 <= self.limits.entries, "entry_limit");
         let manifest = Manifest {
-            format_version: 1,
+            format_version: 2,
             archive_id: id,
             application_version: env!("CARGO_PKG_VERSION").into(),
             source_driver: driver.into(),
@@ -385,10 +386,15 @@ impl ArchiveStore {
         ensure!(manifest_bytes.len() <= 64 * 1024 * 1024, "manifest_limit");
         let manifest: Manifest = serde_json::from_value(super::json::parse(&manifest_bytes)?)?;
         ensure!(
-            manifest.format_version == 1
+            matches!(manifest.format_version, 1 | 2)
                 && manifest.archive_id.get_version_num() == 7
                 && manifest.sequence_floor >= 0,
             "unsupported_manifest"
+        );
+        let legacy_format = manifest.format_version == 1;
+        ensure!(
+            legacy_format != manifest.entries.contains_key("records/notes.jsonl"),
+            "invalid_notes_inventory"
         );
         let expected: BTreeSet<_> = manifest
             .entries
@@ -398,67 +404,40 @@ impl ArchiveStore {
             .collect();
         ensure!(seen == expected, "inventory_mismatch");
         self.ensure_space(total)?;
-        let legacy_intervals = INTERVAL_GROUPS
-            .iter()
-            .all(|t| !manifest.entries.contains_key(&format!("records/{t}.jsonl")));
-        let legacy_session_bindings = !manifest
-            .entries
-            .contains_key("records/agent_session_bindings.jsonl");
-        let legacy_managed = MANAGED_GROUPS
-            .iter()
-            .all(|t| !manifest.entries.contains_key(&format!("records/{t}.jsonl")));
-        let legacy_chat = CHAT_GROUPS
-            .iter()
-            .all(|t| !manifest.entries.contains_key(&format!("records/{t}.jsonl")));
-        let legacy_deliveries = !manifest
-            .entries
-            .contains_key("records/session_deliveries.jsonl");
-        for t in groups() {
-            if legacy_managed && MANAGED_GROUPS.contains(&t) {
-                continue;
+        let mut omitted = BTreeSet::new();
+        if legacy_format {
+            // Format 1 acquired these groups over several releases. Accept each
+            // related family only if every member is absent.
+            for family in [
+                INTERVAL_GROUPS,
+                CHAT_GROUPS,
+                MANAGED_GROUPS,
+                &["agent_session_bindings"],
+                &["session_deliveries"],
+                &["notes"],
+            ] {
+                if family
+                    .iter()
+                    .all(|t| !manifest.entries.contains_key(&format!("records/{t}.jsonl")))
+                {
+                    omitted.extend(family.iter().copied());
+                }
             }
-            if legacy_chat && CHAT_GROUPS.contains(&t) {
-                continue;
-            }
-            if legacy_deliveries && t == "session_deliveries" {
-                continue;
-            }
-            if legacy_session_bindings && t == "agent_session_bindings" {
-                continue;
-            }
-            if legacy_intervals && INTERVAL_GROUPS.contains(&t) {
-                continue;
-            }
+        }
+        for group in groups() {
             ensure!(
-                manifest.entries.contains_key(&format!("records/{t}.jsonl")),
+                omitted.contains(group)
+                    || manifest
+                        .entries
+                        .contains_key(&format!("records/{group}.jsonl")),
                 "missing_group"
             );
         }
         let dir = self.directory(id).join("verified");
         fs::create_dir_all(dir.join("records"))?;
         fs::create_dir_all(dir.join("blobs"))?;
-        if legacy_session_bindings {
-            File::create(dir.join("records/agent_session_bindings.jsonl"))?;
-        }
-        if legacy_managed {
-            for t in MANAGED_GROUPS {
-                File::create(dir.join(format!("records/{t}.jsonl")))?;
-            }
-        }
-        if legacy_chat {
-            for t in CHAT_GROUPS {
-                File::create(dir.join(format!("records/{t}.jsonl")))?;
-            }
-        }
-        if legacy_deliveries {
-            File::create(dir.join("records/session_deliveries.jsonl"))?;
-        }
-        // Normalize only absent additive groups to empty staging files. No rows,
-        // evidence, manifest entries or archive bytes are fabricated or rewritten.
-        if legacy_intervals {
-            for t in INTERVAL_GROUPS {
-                File::create(dir.join(format!("records/{t}.jsonl")))?;
-            }
+        for group in omitted {
+            File::create(dir.join(format!("records/{group}.jsonl")))?;
         }
         let mut actual_total = manifest_bytes.len() as u64;
         for (name, entry) in &manifest.entries {

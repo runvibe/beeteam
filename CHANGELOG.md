@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Create agents, teams, boards and tasks manually from dedicated pages, with explicit human choices, recoverable drafts and safe retries. Creation does not start execution or send messages.
+- Add board note cards with visual Markdown editing, source mode, recoverable autosave, inline conflict resolution, archive and restore. Browse notes and tasks together with server-side pagination and separate counts.
+- Preserve local drafts across desktop restarts and changing loopback ports. Portable transfer format 2 includes notes and continues to accept format 1 archives.
+- Make the sessions context menu smaller and more subtle, with compact spacing and icons.
+
 - Give global settings a dedicated workspace with left navigation and separate, linkable pages. Browse archived conversations and read their history without modals, with inline removal confirmation and responsive navigation.
 
 - Archive conversations and manage archived conversations from app settings, including read-only history, restoration and removal from Bee Team. Protect pending work and voice calls, and preserve provider sessions, files and task history.

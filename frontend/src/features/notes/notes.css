@@ -1,0 +1,477 @@
+.note-page {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  padding: clamp(0.8rem, 3vw, 2.4rem);
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.note-page .note-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  color: var(--muted-foreground);
+}
+.note-page .note-back:hover {
+  color: var(--foreground);
+}
+.note-header {
+  display: grid;
+  gap: 0.75rem;
+}
+.note-title {
+  width: 100%;
+  color: var(--foreground);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 4.2vw, 3rem);
+  line-height: 1.2;
+  font-weight: 650;
+  padding: 0.15rem 0.4rem;
+  margin-inline: -0.4rem;
+}
+.note-title:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.note-title::placeholder {
+  color: var(--muted-foreground);
+}
+.note-page-meta,
+.note-page-actions,
+.note-save-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.note-page-meta {
+  justify-content: space-between;
+}
+.note-save-state {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.note-save-state svg {
+  flex: none;
+}
+.note-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+.note-page :is(button, select),
+.note-editor :is(button, select) {
+  border-radius: 0.4rem;
+}
+.note-page button,
+.note-editor button {
+  cursor: pointer;
+}
+.note-page [disabled],
+.note-editor [disabled] {
+  cursor: default;
+  opacity: 0.62;
+}
+.note-page :is(button, select, a, input):focus-visible,
+.note-editor :is(button, select, a, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.note-page-actions button,
+.note-page select,
+.note-recovery button,
+.note-inline-form button,
+.note-inline-form input {
+  border: 1px solid var(--border);
+  padding: 0.32rem 0.65rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 0.9rem;
+}
+.note-page-actions button:not([disabled]):hover,
+.note-recovery button:hover,
+.note-inline-form button:hover {
+  background: var(--accent);
+}
+.note-page .note-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.note-page .note-primary:not([disabled]):hover {
+  background: color-mix(in oklch, var(--primary), var(--background) 16%);
+  color: var(--primary-foreground);
+}
+.note-page .note-destructive {
+  color: var(--destructive);
+}
+.note-editor {
+  border-radius: 0.7rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.note-editor-header,
+.note-toolbar,
+.note-selection-toolbar,
+.note-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.note-editor-header {
+  border-bottom: 1px solid var(--border);
+  padding: 0.45rem 0.65rem;
+  justify-content: space-between;
+}
+.note-mode-switch {
+  display: inline-flex;
+  background: var(--muted);
+  padding: 0.18rem;
+  border-radius: 0.5rem;
+}
+.note-mode-switch button,
+.note-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  color: var(--muted-foreground);
+  font-size: 0.88rem;
+}
+.note-mode-switch button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 1px 3px color-mix(in oklch, var(--foreground), transparent 86%);
+}
+.note-wrap[aria-pressed="true"],
+.note-wrap:hover {
+  color: var(--foreground);
+}
+.note-mode-undo {
+  margin-inline-start: auto;
+}
+.note-toolbar {
+  padding: 0.32rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+.note-toolbar select {
+  padding: 0.22rem 0.3rem;
+  color: var(--foreground);
+  background: var(--card);
+  font-size: 0.88rem;
+  min-width: 7.65rem;
+}
+.note-toolbar select:hover,
+.note-tool-button:hover {
+  background: var(--accent);
+}
+.note-tool-divider {
+  width: 1px;
+  height: 1.15rem;
+  background: var(--border);
+  margin-inline: 0.2rem;
+}
+.note-tool-button {
+  width: 2rem;
+  height: 2rem;
+  display: inline-grid;
+  place-items: center;
+}
+.note-editor-panel {
+  position: relative;
+}
+.note-prose,
+.note-preview {
+  min-width: 0;
+}
+.note-prose .ProseMirror,
+.note-preview {
+  min-height: min(52vh, 32rem);
+  padding: clamp(0.8rem, 4vw, 2.7rem);
+  outline: none;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.note-prose .ProseMirror:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--ring), transparent 58%);
+  outline-offset: -2px;
+}
+.note-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 650;
+  line-height: 1.2;
+  margin: 1.2em 0 0.55em;
+}
+.note-prose h1 {
+  font-size: 2rem;
+}
+.note-prose h2 {
+  font-size: 1.65rem;
+}
+.note-prose h3 {
+  font-size: 1.35rem;
+}
+.note-prose h4 {
+  font-size: 1.15rem;
+}
+.note-prose h5 {
+  font-size: 1.05rem;
+}
+.note-prose h6 {
+  text-transform: uppercase;
+  font-size: 0.82rem;
+}
+.note-prose p {
+  margin: 0.65em 0;
+}
+.note-prose
+  :is(p, h1, h2, h3, h4, h5, h6, ol, ul, pre, blockquote):first-child {
+  margin-top: 0;
+}
+.note-prose :is(ul, ol) {
+  padding-inline-start: 1.55rem;
+  margin-block: 0.7rem;
+}
+.note-prose ul {
+  list-style: disc;
+}
+.note-prose ol {
+  list-style: decimal;
+}
+.note-prose ul ul {
+  list-style: circle;
+}
+.note-prose li > p {
+  margin-block: 0.18rem;
+}
+.note-prose li:is([data-item-type="task"], .task-list-item) {
+  list-style: none;
+}
+.note-prose .note-check,
+.note-prose .task-list-item input {
+  margin-inline-start: -1.25rem;
+  margin-inline-end: 0.45rem;
+  accent-color: var(--primary);
+}
+.note-prose li[data-checked="true"] > p {
+  color: var(--muted-foreground);
+}
+.note-prose blockquote {
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 0.85rem;
+  color: var(--muted-foreground);
+  margin-block: 0.8rem;
+}
+.note-prose :is(pre, code),
+.note-source-host .cm-editor {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+.note-prose :not(pre) > code {
+  padding: 0.12rem 0.28rem;
+  border-radius: 0.3rem;
+  background: var(--muted);
+}
+.note-prose pre {
+  padding: 0.8rem 1rem;
+  border-radius: 0.45rem;
+  background: var(--muted);
+  overflow: auto;
+  margin-block: 1rem;
+}
+.note-prose pre[data-language]:not([data-language=""])::before {
+  content: attr(data-language);
+  display: block;
+  color: var(--muted-foreground);
+  margin-bottom: 0.45rem;
+  font-size: 0.75rem;
+}
+.note-prose a {
+  text-underline-offset: 0.2em;
+  text-decoration: underline;
+}
+.note-prose img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 36rem;
+  object-fit: contain;
+}
+.note-prose hr {
+  border-color: var(--border);
+  margin-block: 1.2rem;
+}
+.note-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 0.85rem;
+}
+.note-prose .tableWrapper {
+  overflow-x: auto;
+}
+.note-prose :is(th, td) {
+  padding: 0.4rem 0.55rem;
+  min-width: 4rem;
+  border: 1px solid var(--border);
+}
+.note-prose th {
+  background: var(--muted);
+  text-align: inherit;
+}
+.note-prose .selectedCell {
+  background: var(--accent);
+}
+.note-prose [data-align="right"] {
+  text-align: right;
+}
+.note-prose [data-align="center"] {
+  text-align: center;
+}
+.note-prose [data-align="left"] {
+  text-align: left;
+}
+.note-source-host .cm-editor {
+  min-height: min(52vh, 32rem);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.note-source-host .cm-scroller {
+  overflow: auto;
+}
+.note-source-host .cm-gutters {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  border-color: var(--border);
+}
+.note-source-host .cm-activeLine,
+.note-source-host .cm-activeLineGutter {
+  background: color-mix(in oklch, var(--accent), transparent 42%);
+}
+.note-source-host .cm-cursor {
+  border-color: var(--foreground);
+}
+.note-source-host .cm-content {
+  padding-block: 0.65rem;
+}
+.dark .note-source-host .cm-content span {
+  filter: brightness(1.6) saturate(0.75);
+}
+.note-inline-form {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+.note-inline-form label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.875rem;
+}
+.note-inline-form input {
+  border-radius: 0.4rem;
+}
+.note-floating-anchor,
+.note-slash-menu {
+  position: absolute;
+  z-index: 3;
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 6px 20px color-mix(in oklch, var(--foreground), transparent 88%);
+  border-radius: 0.5rem;
+}
+.note-floating-anchor {
+  transform: translateY(-100%);
+  padding: 0.25rem;
+}
+.note-slash-menu {
+  display: grid;
+  width: min(13.6rem, 92%);
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.28rem;
+}
+.note-slash-menu button {
+  padding: 0.32rem 0.55rem;
+  text-align: start;
+}
+.note-slash-menu button:is([aria-current], :hover) {
+  background: var(--accent);
+}
+.note-editor-notice {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  padding: 0.55rem 0.8rem;
+}
+.note-field-error {
+  color: var(--destructive);
+  font-size: 0.88rem;
+}
+.note-recovery {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--muted);
+}
+.note-recovery h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.note-recovery p {
+  color: var(--muted-foreground);
+}
+.note-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.note-comparison section {
+  background: var(--card);
+  border-radius: 0.4rem;
+  padding: 0.55rem;
+}
+.note-comparison h3 {
+  font-weight: 650;
+}
+.note-comparison pre {
+  max-height: 11rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+}
+.note-local-list {
+  display: grid;
+  gap: 0.4rem;
+}
+.note-local-list a {
+  text-decoration: underline;
+}
+@media (max-width: 540px) {
+  .note-page {
+    padding: 0.7rem;
+  }
+  .note-page-meta {
+    align-items: flex-start;
+  }
+  .note-title {
+    margin-inline: 0;
+  }
+  .note-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .note-editor-header,
+  .note-toolbar {
+    padding-inline: 0.35rem;
+  }
+  .note-mode-undo {
+    margin-inline-start: 0;
+  }
+}

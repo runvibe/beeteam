@@ -1,3 +1,7 @@
+import { ArchivedNotes } from "./archived-notes";
+import { MixedBoard } from "./mixed-board";
+import { CreateMenu } from "@/components/create-menu";
+import { useApiCompatibility } from "@/api/compatibility";
 import { formatPercent, formatNumber, useLocale, t as tr } from "@/i18n";
 
 import {
@@ -82,6 +86,7 @@ function BoardIndex() {
   return (
     <>
       <header className="page-heading listing-heading">
+        <Button variant="outline" size="sm" onClick={() => navigate(destination("/create/boards"))}>{tr("creation.newBoard")}</Button>
         <div className="sr-only">
           <h1>{tr("common.boards")}</h1>
           <p>{tr("boards.aViewOfTheWorkDecisionsAndWhatComesNext")}</p>
@@ -191,6 +196,10 @@ function BoardScreen({ id }: { id: string }) {
   useLocale();
   const api = useApi();
   const entity = useEntity("boards", id);
+  const compatibility = useApiCompatibility();
+  const [noteArchive, setNoteArchive] = useUrlState<string>("kanban.archivedNotes", "false", { values: ["false", "true"] });
+  const mixed = compatibility.supports("boards.notes") && !!api.notes;
+  const [kind, setKind] = useUrlState<"all" | "task" | "note">("kanban.kind", "all", { values: ["all", "task", "note"] });
   const [title, setTitle] = useUrlState<string>("kanban.title", ""),
     [blocked, setBlocked] = useUrlState<string>("kanban.blocked", "", {
       values: booleanValues,
@@ -224,6 +233,7 @@ function BoardScreen({ id }: { id: string }) {
   const q = useQuery({
     queryKey: ["board-view", id, filters],
     queryFn: () => api.board(id, filters),
+    enabled: !mixed,
   });
   return (
     <>
@@ -243,6 +253,8 @@ function BoardScreen({ id }: { id: string }) {
               <p>{entity.data.description}</p>
             </div>
             <div className="listing-heading-actions">
+              {!entity.data.archivedAt && <CreateMenu boardId={id} />}
+              {mixed && <Button variant="ghost" size="sm" aria-pressed={noteArchive === "true"} onClick={() => setNoteArchive(noteArchive === "true" ? "false" : "true")}>{tr(noteArchive === "true" ? "boardCards.backToCards" : "boardCards.archived")}</Button>}
               <FilterBar
                 inHeader
                 trailingAction={
@@ -273,18 +285,22 @@ function BoardScreen({ id }: { id: string }) {
                     <Search
                       value={title}
                       onChange={setTitle}
-                      label={tr("boards.searchTasks")}
+                      label={tr(mixed ? "boardCards.search" : "boards.searchTasks")}
                     />
                   </>
                 }
-                active={!!(title || executor || blocked || updatedFrom)}
+                active={!!(title || executor || blocked || updatedFrom || kind !== "all")}
                 onClear={() => {
                   setTitle("");
                   setExecutor("");
                   setBlocked("");
                   setUpdatedFrom("");
+                  setKind("all");
                 }}
               >
+                {mixed && <Choice label={tr("boardCards.kind")} value={kind} onChange={value => setKind(value as typeof kind)} options={[
+                  { value: "all", label: tr("boardCards.all") }, { value: "task", label: tr("boardCards.tasks") }, { value: "note", label: tr("boardCards.notes") },
+                ]} />}
                 <EntityFilter
                   resource="agents"
                   label={tr("boards.executor")}
@@ -323,7 +339,8 @@ function BoardScreen({ id }: { id: string }) {
         )}
       </QueryState>
 
-      <QueryState query={q}>
+      {mixed && noteArchive !== "true" && (executor || blocked) && <p className="small-note" role="status">{tr("boardCards.taskOnlyFilters")}</p>}
+      {mixed && noteArchive === "true" ? <ArchivedNotes boardId={id} /> : mixed ? <MixedBoard boardId={id} filters={filters} kind={kind} readOnly={!!entity.data?.archivedAt} /> : <QueryState query={q}>
         {q.data && (
           <KanbanCarousel
             key={JSON.stringify(filters)}
@@ -343,7 +360,7 @@ function BoardScreen({ id }: { id: string }) {
             ))}
           </KanbanCarousel>
         )}
-      </QueryState>
+      </QueryState>}
       {entity.data && (
         <BoardSettings
           board={entity.data}

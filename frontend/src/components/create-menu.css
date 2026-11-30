@@ -1,0 +1,9 @@
+.create-menu { z-index: 100; min-width: 176px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--popover, var(--background)); color: var(--foreground); box-shadow: 0 5px 18px #00000014; }
+.create-menu [role="menuitem"] { display: flex; align-items: center; gap: 9px; padding: 7px 9px; font-size: 12px; line-height: 18px; border-radius: 4px; cursor: pointer; outline: none; }
+.create-menu [data-highlighted] { background: var(--accent); }
+.create-menu svg { color: var(--muted-foreground); }
+.creation-workspace { flex: 1; min-width: 0; min-height: 0; overflow: auto; background: var(--background); }
+
+.mixed-column-counts { padding: 0 12px 6px; margin: 0; font-size: 11px; }
+.archived-notes { padding: 16px; }
+.archived-note-link { display: flex; flex-direction: column; align-items: start; width: 100%; height: auto; padding: 12px; white-space: normal; text-align: left; }

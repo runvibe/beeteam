@@ -84,7 +84,8 @@
     "managed_requests": "Agent requests",
     "managed_messages": "Agent messages",
     "managed_approvals": "Agent approvals",
-    "managed_events": "Agent events"
+    "managed_events": "Agent events",
+    "notes": "Notes"
   },
   "error": {
     "disabled": "Transfer is disabled.",

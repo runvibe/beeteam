@@ -112,6 +112,12 @@ pub(super) async fn run(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
             let mut data = defaults(body, &["purpose", "context"]);
             data.as_object_mut().unwrap().remove("workerIds");
             data.as_object_mut().unwrap().remove("coordinationContext");
+            if body["coordinationContext"]["source"] == "direct-human" {
+                let mut evidence = body["coordinationContext"].clone();
+                evidence["actor"] = c.actor()?.value();
+                evidence["receivedAt"] = json!(Utc::now());
+                data["creationContext"] = evidence;
+            }
             data["slug"] = json!(
                 unit.allocate_slug("teams", data["name"].as_str().unwrap())
                     .await?

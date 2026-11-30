@@ -17,7 +17,7 @@ pub(super) fn record(table: &'static str, row: &PgRow) -> Record {
     }
 }
 
-async fn load_ids(
+pub(crate) async fn load_ids(
     tx: &mut Transaction<'_, Postgres>,
     records: &mut Records,
     table: &'static str,
@@ -52,6 +52,7 @@ pub(super) async fn context(tx: &mut Transaction<'_, Postgres>, c: &Command) -> 
         ("teamId", "teams"),
         ("boardId", "boards"),
         ("taskId", "tasks"),
+        ("noteId", "notes"),
         ("planId", "plans"),
         ("commentId", "comments"),
         ("intervalId", "task_execution_intervals"),
@@ -76,6 +77,15 @@ pub(super) async fn context(tx: &mut Transaction<'_, Postgres>, c: &Command) -> 
     }
     if let Some(id) = c.actor.as_ref().and_then(|a| a.id) {
         load_ids(tx, &mut records, "agents", &[id]).await?;
+    }
+    if c.operation == "getNote" {
+        let note = records.get("notes", c.id("noteId")?)?;
+        let board = crate::dto::backend::value_id(&note.data["boardId"])?;
+        load_ids(tx, &mut records, "boards", &[board]).await?;
+        return Ok(records);
+    }
+    if c.operation == "listBoardCards" || c.operation == "listNotes" {
+        return Ok(records);
     }
     if c.operation == "getBoardView" {
         let rows = sqlx::query("SELECT * FROM statuses WHERE board_id=$1 AND deleted_at IS NULL")

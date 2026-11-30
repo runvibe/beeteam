@@ -86,6 +86,7 @@ export function Agents() {
   return (
     <>
       <header className="page-heading listing-heading">
+        <Button variant="outline" size="sm" onClick={() => navigate(destination("/create/agents"))}>{tr("creation.newAgent")}</Button>
         <div className="sr-only">
           <h1>{tr("common.agents")}</h1>
           <p>
