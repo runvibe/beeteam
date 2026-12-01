@@ -63,6 +63,20 @@ function mount(enabled = true, complete = true) {
   }
   return { view, action, panel, tile, pointer };
 }
+it("leaves modified shortcuts available to the browser and handles plain camera keys", () => {
+  const { action, panel } = mount();
+  for (const modifier of ["ctrlKey", "metaKey", "altKey"]) {
+    for (const key of ["f", "=", "-", "0", "ArrowLeft"]) {
+      expect(fireEvent.keyDown(panel, { key, [modifier]: true })).toBe(true);
+    }
+  }
+  expect(action).not.toHaveBeenCalled();
+  expect(fireEvent.keyDown(panel, { key: "ArrowLeft" })).toBe(false);
+  expect(action).toHaveBeenCalledExactlyOnceWith({
+    type: "setFreeCamera",
+    camera: { ...layout.camera, x: 48 },
+  });
+});
 it("commits release coordinates in world pixels and cancels resizes", () => {
   const { pointer, action, tile } = mount();
   pointer(tile, "pointerdown", 10, 20);

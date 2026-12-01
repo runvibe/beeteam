@@ -179,7 +179,7 @@ export function FreeCanvas({
           );
         }}
         onKeyDown={(e) => {
-          if (!surfaceTarget(e.target)) return;
+          if (e.ctrlKey || e.metaKey || e.altKey || !surfaceTarget(e.target)) return;
           const id = (e.target as HTMLElement).closest<HTMLElement>("[data-id]")
             ?.dataset.id;
           if (gesture.keyboard(e, id)) {
