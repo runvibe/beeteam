@@ -3,10 +3,14 @@ import {
   type GeometryOperation,
   type Variant,
 } from "./preference-layout";
+import { applyFree, type FreeOperation } from "./free-preferences";
+import { validFreeLayout, type FreeLayout } from "./free-geometry";
 export type Size = "small" | "medium" | "large";
 export type View = "kanban" | "grid";
 export interface Preferences {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
+  gridMode?: "auto" | "free";
+  freeLayout?: FreeLayout;
   layoutsByColumns?: Record<string, Variant>;
   selectedView: View;
   orderedCardIds: string[];
@@ -14,6 +18,7 @@ export interface Preferences {
   revision: number;
 }
 export type Operation =
+  | FreeOperation
   | GeometryOperation
   | { type: "select"; view: View }
   | { type: "resize"; id: string; size: Size }
@@ -37,9 +42,9 @@ function validClampedIds(variant: Variant): boolean {
 }
 export function validate(value: unknown): Preferences {
   const p = value as Preferences | undefined;
-  if (p && p.schemaVersion > 2) throw new Error("layout_schema_unsupported");
+  if (p && p.schemaVersion > 3) throw new Error("layout_schema_unsupported");
   if (
-    p?.schemaVersion === 2 &&
+    (p?.schemaVersion === 2 || p?.schemaVersion === 3) &&
     (!p.layoutsByColumns ||
       Array.isArray(p.layoutsByColumns) ||
       typeof p.layoutsByColumns !== "object" ||
@@ -69,7 +74,7 @@ export function validate(value: unknown): Preferences {
     throw new Error("invalid_layout");
   if (
     !p ||
-    (p.schemaVersion !== 1 && p.schemaVersion !== 2) ||
+    (p.schemaVersion !== 1 && p.schemaVersion !== 2 && p.schemaVersion !== 3) ||
     !["kanban", "grid"].includes(p.selectedView) ||
     !Number.isSafeInteger(p.revision) ||
     p.revision < 0 ||
@@ -83,14 +88,41 @@ export function validate(value: unknown): Preferences {
       ([id, size]) => uuid.test(id) && sizes.includes(size),
     )
   ) {
-    if (p?.schemaVersion === 2) throw new Error("invalid_layout");
+    if (p?.schemaVersion === 2 || p?.schemaVersion === 3)
+      throw new Error("invalid_layout");
     return initial();
   }
+  if (
+    p.schemaVersion === 3 &&
+    (!Object.keys(p).every((key) =>
+      [
+        "schemaVersion",
+        "gridMode",
+        "freeLayout",
+        "layoutsByColumns",
+        "selectedView",
+        "orderedCardIds",
+        "sizeByCardId",
+        "revision",
+      ].includes(key),
+    ) ||
+      !["auto", "free"].includes(p.gridMode ?? "") ||
+      (p.freeLayout === undefined
+        ? p.gridMode === "free"
+        : !validFreeLayout(p.freeLayout, uuid)))
+  )
+    throw new Error("invalid_layout");
   return p;
 }
 export function apply(p: Preferences, op: Operation): Preferences {
   let next: Preferences;
   switch (op.type) {
+    case "setGridMode":
+    case "ensureFreeCards":
+    case "setFreeCamera":
+    case "moveFreeCard":
+    case "resizeFreeCard":
+      return applyFree(p, op);
     case "moveCard":
     case "resizeCard":
       return applyGeometry(p, op);

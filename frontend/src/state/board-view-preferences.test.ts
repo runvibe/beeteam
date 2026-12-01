@@ -28,7 +28,7 @@ it("rejects future schemas on load and mutation and preserves the stored value",
     const req = indexedDB.open("beeteam-board-layouts");
     req.onsuccess = () => resolve(req.result);
   });
-  const future = { schemaVersion: 3, future: "payload" };
+  const future = { schemaVersion: 4, future: "payload" };
   await new Promise<void>((resolve) => {
     const tx = db.transaction("layouts", "readwrite");
     tx.objectStore("layouts").put(future, ["one", a]);
@@ -44,4 +44,26 @@ it("rejects future schemas on load and mutation and preserves the stored value",
   });
   expect(read.result).toEqual(future);
   db.close();
+});
+
+it("serializes competing Free card and camera edits across board connections", async () => {
+  const one = preferenceStore(a, "race"),
+    two = preferenceStore(a, "race");
+  await one.execute({
+    type: "setGridMode",
+    mode: "free",
+    activeIds: [a, b],
+    columns: 2,
+    width: 600,
+  });
+  const camera = { x: -35, y: 55, scale: 1.5 };
+  await Promise.all([
+    one.execute({ type: "setFreeCamera", camera }),
+    two.execute({ type: "moveFreeCard", id: b, x: -75, y: 85 }),
+  ]);
+  expect(await two.execute()).toMatchObject({
+    schemaVersion: 3,
+    revision: 3,
+    freeLayout: { camera, cards: { [b]: { x: -75, y: 85 } } },
+  });
 });

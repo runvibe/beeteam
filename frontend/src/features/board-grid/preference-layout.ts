@@ -150,7 +150,7 @@ export function applyGeometry(
   if (op.columns === 1 && clamped.size) variant.clampedLargeIds = [...clamped];
   return {
     ...p,
-    schemaVersion: 2,
+    schemaVersion: p.schemaVersion === 3 ? 3 : 2,
     layoutsByColumns: {
       ...p.layoutsByColumns,
       [op.columns]: variant,

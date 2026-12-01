@@ -57,18 +57,18 @@ impl PreferenceStore for FilePreferenceStore {
                     !raw.as_ref()
                         .and_then(|v| v.get("schemaVersion"))
                         .and_then(|v| v.as_f64())
-                        .is_some_and(|version| version > 2.0),
+                        .is_some_and(|version| version > 3.0),
                     "layout_schema_unsupported"
                 );
-                let v2 = raw
+                let strict = raw
                     .as_ref()
                     .and_then(|v| v.get("schemaVersion"))
                     .and_then(|v| v.as_f64())
-                    == Some(2.0);
+                    .is_some_and(|v| v == 2.0 || v == 3.0);
                 let decoded = raw
                     .and_then(|v| serde_json::from_value::<BoardPreferences>(v).ok())
                     .filter(|p| p.valid());
-                ensure!(!v2 || decoded.is_some(), "invalid_layout");
+                ensure!(!strict || decoded.is_some(), "invalid_layout");
                 decoded
             }
             Err(e) if e.kind() == ErrorKind::NotFound => None,
@@ -163,6 +163,50 @@ mod tests {
         assert_eq!(std::fs::read(path).unwrap(), future);
     }
     #[test]
+    fn board_preferences_v3_roundtrip_and_invalid_canvas_write_protection() {
+        let root = tempfile::tempdir().unwrap();
+        let scope = "b".repeat(64);
+        let board = Uuid::now_v7();
+        let store = FilePreferenceStore::open(root.path(), &scope).unwrap();
+        let raw = serde_json::json!({
+            "schemaVersion":3,"revision":1,"selectedView":"grid","gridMode":"free",
+            "orderedCardIds":[board],"sizeByCardId":{},"layoutsByColumns":{},
+            "freeLayout":{"camera":{"x":-10.0,"y":15.0,"scale":0.00001},
+            "cards":{board.to_string():{"x":-1000000.0,"y":200.5,"w":240.0,"h":180.0,"z":7}}}
+        });
+        let p: BoardPreferences = serde_json::from_value(raw.clone()).unwrap();
+        assert!(p.valid());
+        assert!(store.access(board, Some((0, &p))).unwrap().applied);
+        assert_eq!(
+            serde_json::to_value(store.access(board, None).unwrap().value.unwrap()).unwrap(),
+            raw
+        );
+        let path = root.path().join(scope).join(format!("{board}.json"));
+        for (pointer, invalid) in [
+            (
+                "/freeLayout/camera/scale".to_owned(),
+                serde_json::json!(2.1),
+            ),
+            (
+                format!("/freeLayout/cards/{board}/x"),
+                serde_json::json!(-1000001),
+            ),
+            (
+                format!("/freeLayout/cards/{board}/h"),
+                serde_json::json!(179),
+            ),
+            ("/gridMode".to_owned(), serde_json::json!("other")),
+        ] {
+            let mut bad = raw.clone();
+            *bad.pointer_mut(&pointer).unwrap() = invalid;
+            let bytes = serde_json::to_vec(&bad).unwrap();
+            std::fs::write(&path, &bytes).unwrap();
+            assert!(store.access(board, None).is_err());
+            assert!(store.access(board, Some((1, &p))).is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        }
+    }
+    #[test]
     fn board_preferences_reopen_isolate_and_reject_stale_writers() {
         let root = tempfile::tempdir().unwrap();
         let scope = "a".repeat(64);
@@ -170,6 +214,8 @@ mod tests {
         let open = || FilePreferenceStore::open(root.path(), &scope).unwrap();
         let p = BoardPreferences {
             schema_version: 1,
+            grid_mode: None,
+            free_layout: None,
             layouts_by_columns: None,
             selected_view: BoardView::Grid,
             ordered_card_ids: vec![Uuid::now_v7()],
