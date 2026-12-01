@@ -30,6 +30,8 @@ pub struct LayoutItem {
 pub struct Variant {
     pub columns: u64,
     pub items: Vec<LayoutItem>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clamped_large_ids: Vec<Uuid>,
 }
 impl Variant {
     fn valid(&self) -> bool {
@@ -43,6 +45,8 @@ impl Variant {
                     && i.y < (1u64 << 53)
                     && (8..=64).contains(&i.h)
             })
+            && (self.clamped_large_ids.is_empty() || self.columns == 1)
+            && self.clamped_large_ids.iter().all(|id| ids.remove(id))
     }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]

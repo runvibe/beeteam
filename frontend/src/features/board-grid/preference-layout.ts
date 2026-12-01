@@ -5,6 +5,7 @@ import type { Preferences } from "./order";
 export interface Variant {
   columns: number;
   items: Layout;
+  clampedLargeIds?: string[];
 }
 export type GeometryOperation = {
   id: string;
@@ -32,6 +33,18 @@ function legacy(
   }));
 }
 
+function sourceVariant(p: Preferences, columns: number): Variant | undefined {
+  const variants = p.layoutsByColumns ?? {};
+  return (
+    variants[columns] ??
+    Object.values(variants).sort(
+      (a, b) =>
+        Math.abs(a.columns - columns) - Math.abs(b.columns - columns) ||
+        b.columns - a.columns,
+    )[0]
+  );
+}
+
 export function layoutForColumns(
   p: Preferences,
   activeIds: readonly string[],
@@ -46,14 +59,7 @@ export function layoutForColumns(
       ...activeIds,
     ]),
   ];
-  const variants = p.layoutsByColumns ?? {};
-  const source =
-    variants[columns] ??
-    Object.values(variants).sort(
-      (a, b) =>
-        Math.abs(a.columns - columns) - Math.abs(b.columns - columns) ||
-        b.columns - a.columns,
-    )[0];
+  const source = sourceVariant(p, columns);
   if (!source) return legacy(p, ids, columns);
   const known = source.items.filter((item) => active.has(item.id));
   const existing = new Set(known.map((item) => item.id));
@@ -67,7 +73,13 @@ export function layoutForColumns(
     ...known,
     ...added.map((item) => ({ ...item, y: item.y + bottom })),
   ];
-  if (source.columns !== columns) return project(items, columns);
+  if (source.columns !== columns) {
+    const clamped = new Set(source.clampedLargeIds);
+    return project(
+      items.map((item) => (clamped.has(item.id) ? { ...item, w: 2 } : item)),
+      columns,
+    );
+  }
   // Restored cards can overlap cells used while they were archived.
   const occupied = new Map<number, number>();
   const sorted = items.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -97,12 +109,28 @@ export function applyGeometry(
     p.layoutsByColumns?.[op.columns]?.items.filter(
       (item) => !active.has(item.id),
     ) ?? [];
+  const source = sourceVariant(p, op.columns);
+  const clamped = new Set(source?.clampedLargeIds);
+  if (op.columns === 1) {
+    const known = new Map(source?.items.map((item) => [item.id, item]));
+    for (const item of items) {
+      const previous = known.get(item.id);
+      if (p.sizeByCardId[item.id] === "large" && (!previous || previous.w >= 2))
+        clamped.add(item.id);
+    }
+    if (op.type === "resizeCard") clamped.delete(op.id);
+  }
+  const variant: Variant = {
+    columns: op.columns,
+    items: [...items, ...retained],
+  };
+  if (op.columns === 1 && clamped.size) variant.clampedLargeIds = [...clamped];
   return {
     ...p,
     schemaVersion: 2,
     layoutsByColumns: {
       ...p.layoutsByColumns,
-      [op.columns]: { columns: op.columns, items: [...items, ...retained] },
+      [op.columns]: variant,
     },
     revision: p.revision + 1,
   };

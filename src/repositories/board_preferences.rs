@@ -60,8 +60,16 @@ impl PreferenceStore for FilePreferenceStore {
                         .is_some_and(|version| version > 2.0),
                     "layout_schema_unsupported"
                 );
-                raw.and_then(|v| serde_json::from_value::<BoardPreferences>(v).ok())
-                    .filter(|p| p.valid())
+                let v2 = raw
+                    .as_ref()
+                    .and_then(|v| v.get("schemaVersion"))
+                    .and_then(|v| v.as_f64())
+                    == Some(2.0);
+                let decoded = raw
+                    .and_then(|v| serde_json::from_value::<BoardPreferences>(v).ok())
+                    .filter(|p| p.valid());
+                ensure!(!v2 || decoded.is_some(), "invalid_layout");
+                decoded
             }
             Err(e) if e.kind() == ErrorKind::NotFound => None,
             Err(e) => return Err(e.into()),
@@ -141,6 +149,13 @@ mod tests {
             raw
         );
         let path = root.path().join(&scope).join(format!("{board}.json"));
+        let mut invalid = raw.clone();
+        invalid["layoutsByColumns"]["2"]["items"][0]["h"] = serde_json::json!(1);
+        let bad_bytes = serde_json::to_vec_pretty(&invalid).unwrap();
+        std::fs::write(&path, &bad_bytes).unwrap();
+        assert!(open().access(board, None).is_err());
+        assert!(open().access(board, Some((0, &p))).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), bad_bytes);
         let future = br#"{"schemaVersion":300,"unknown":true}"#;
         std::fs::write(&path, future).unwrap();
         assert!(open().access(board, None).is_err());

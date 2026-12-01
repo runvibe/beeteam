@@ -64,3 +64,30 @@ it("keeps archived geometry out of compaction and widths independent", () => {
   expect(narrow.layoutsByColumns![2]).toEqual(next.layoutsByColumns![2]);
   expect(layoutForColumns(narrow, [b], 1)[0].h).toBe(24);
 });
+it("restores a migrated Large preset at wider widths until explicitly resized", () => {
+  const p = initial();
+  p.sizeByCardId[a] = "large";
+  const activeIds = [a, b];
+  const narrow = apply(p, {
+    type: "moveCard",
+    id: b,
+    x: 0,
+    y: 32,
+    columns: 1,
+    activeIds,
+  });
+  expect(
+    layoutForColumns(validate(narrow), activeIds, 2).find((i) => i.id === a),
+  ).toMatchObject({ w: 2, h: 16 });
+  const resized = apply(narrow, {
+    type: "resizeCard",
+    id: a,
+    w: 1,
+    h: 16,
+    columns: 1,
+    activeIds,
+  });
+  expect(
+    layoutForColumns(validate(resized), activeIds, 2).find((i) => i.id === a),
+  ).toMatchObject({ w: 1, h: 16 });
+});

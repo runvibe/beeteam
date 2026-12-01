@@ -28,6 +28,13 @@ export const initial = (): Preferences => ({
 });
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const sizes: Size[] = ["small", "medium", "large"];
+function validClampedIds(variant: Variant): boolean {
+  const ids = variant.clampedLargeIds;
+  if (ids === undefined) return true;
+  if (variant.columns !== 1 || !Array.isArray(ids)) return false;
+  const itemIds = new Set(variant.items.map((item) => item?.id));
+  return ids.every((id) => itemIds.delete(id));
+}
 export function validate(value: unknown): Preferences {
   const p = value as Preferences | undefined;
   if (p && p.schemaVersion > 2) throw new Error("layout_schema_unsupported");
@@ -43,6 +50,7 @@ export function validate(value: unknown): Preferences {
           Number.isSafeInteger(v.columns) &&
           v.columns > 0 &&
           Array.isArray(v.items) &&
+          validClampedIds(v) &&
           v.items.every(
             (i) =>
               i &&
@@ -74,8 +82,10 @@ export function validate(value: unknown): Preferences {
     !Object.entries(p.sizeByCardId).every(
       ([id, size]) => uuid.test(id) && sizes.includes(size),
     )
-  )
+  ) {
+    if (p?.schemaVersion === 2) throw new Error("invalid_layout");
     return initial();
+  }
   return p;
 }
 export function apply(p: Preferences, op: Operation): Preferences {
