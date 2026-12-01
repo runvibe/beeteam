@@ -34,6 +34,8 @@ Grid offers **Auto-organize** and **Free**. Auto-organize places dropped cards n
 
 In **Grid → Free**, double-click blank space or choose **Text** and click to write directly on the board. Press Enter on the Text tool to start at the viewport center. Text blocks support size, weight, alignment and color, a top drag bar and corner resizing on the 12px grid. Content saves automatically with recoverable local drafts and explicit conflict resolution. Undo/Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y) applies only to canvas text operations. **Convert to note** preserves literal text and creates a normal note in the selected column; undo is blocked if that note has changed. In the browser, one tab per local profile holds the editing lease for a board until that tab closes, protecting recoverable drafts across navigation. Other tabs remain readable. Text content and frames are shared server resources; card layouts and the camera remain local. Texts do not appear in Kanban or Auto-organize, and card filters do not hide them. HTTP and MCP expose the same versioned lifecycle under the `boards.free-text` capability. Portable exports use format 3 and continue accepting formats 1 and 2.
 
+Planned (not implemented): freehand drawing, shapes, arrows, connectors and images in Free mode. See the [drawing specification](docs/superpowers/specs/2026-12-01-free-board-drawing-design.md) and [implementation plan](docs/superpowers/plans/2026-12-01-free-board-drawing.md).
+
 Switch light or dark mode in the app sidebar, or change the palette in Settings. The new appearance spreads from the selected control across the window.
 
 Session filter controls use the same responsive sizes as the board header filters.
