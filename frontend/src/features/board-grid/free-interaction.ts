@@ -82,13 +82,28 @@ export function useFreeInteraction(
       put({ id, card: cards[id], edge });
     }
   }
-  function keyboard(event: { key: string; shiftKey: boolean }) {
+  const keyboardId = session.current ? undefined : draft?.id;
+  useLayoutEffect(() => {
+    if (!keyboardId) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") cancel();
+    }
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [keyboardId]);
+  function leaveTile(id: string | undefined) {
+    if (id && !session.current && current.current?.id === id) cancel();
+  }
+  function keyboard(
+    event: { key: string; shiftKey: boolean },
+    id: string | undefined,
+  ) {
     const d = current.current;
     if (event.key === "Escape" && (session.current || d)) {
       cancel();
       return true;
     }
-    if (!d || session.current) return false;
+    if (!d || d.id !== id || session.current) return false;
     if (event.key === "Enter" || event.key === " ") {
       commit(d);
       cancel();
@@ -195,6 +210,7 @@ export function useFreeInteraction(
     pan,
     pointer,
     keyboard,
+    leaveTile,
     begin,
     busy: () => !!(session.current || current.current),
   };

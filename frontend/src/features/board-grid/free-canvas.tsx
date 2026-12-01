@@ -152,6 +152,11 @@ export function FreeCanvas({
         ref={viewport}
         aria-label={t("boards.gridFree")}
         onBlurCapture={(e) => {
+          const tile = (e.target as HTMLElement).closest<HTMLElement>(
+            "[data-id]",
+          );
+          if (tile && !tile.contains(e.relatedTarget))
+            gesture.leaveTile(tile.dataset.id);
           if (!e.currentTarget.contains(e.relatedTarget)) setFocus("");
         }}
         onFocusCapture={(e) =>
@@ -175,12 +180,12 @@ export function FreeCanvas({
         }}
         onKeyDown={(e) => {
           if (!surfaceTarget(e.target)) return;
-          if (gesture.keyboard(e)) {
+          const id = (e.target as HTMLElement).closest<HTMLElement>("[data-id]")
+            ?.dataset.id;
+          if (gesture.keyboard(e, id)) {
             e.preventDefault();
             return;
           }
-          const id = (e.target as HTMLElement).closest<HTMLElement>("[data-id]")
-            ?.dataset.id;
           if (id && enabled && e.key === " ") {
             gesture.begin(id, e.shiftKey ? "corner" : undefined);
           } else if (e.key === "+" || e.key === "=") zoom(camera.scale * 1.25);

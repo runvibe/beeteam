@@ -1,11 +1,15 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { setLocalePreference } from "@/i18n";
 import type { BoardCard } from "@/api/notes";
 import { FreeCanvas } from "./free-canvas";
 const id = "note1";
 const card = { x: 10, y: 12, w: 300, h: 200, z: 1 };
-const layout = { cards: { [id]: card }, camera: { x: 0, y: 0, scale: 0.5 } };
+const layout = {
+  cards: { [id]: card, other: { ...card, x: 330 } },
+  camera: { x: 0, y: 0, scale: 0.5 },
+};
 const byId = new Map([
   [
     id,
@@ -15,6 +19,10 @@ const byId = new Map([
     } as BoardCard,
   ],
 ]);
+byId.set("other", {
+  kind: "note",
+  note: { id: "other", title: "Two", excerpt: "", statusId: "s" },
+} as BoardCard);
 function mount(enabled = true, complete = true) {
   setLocalePreference("en");
   const action = vi.fn();
@@ -22,7 +30,7 @@ function mount(enabled = true, complete = true) {
     <FreeCanvas
       layout={layout}
       byId={byId}
-      ids={[id]}
+      ids={[id, "other"]}
       statuses={new Map()}
       act={action}
       enabled={enabled}
@@ -107,4 +115,52 @@ it("coalesces wheel saves and flushes the final camera when switching modes", ()
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("cancels with Escape on the menu trigger after Tab without stealing focus", async () => {
+  const user = userEvent.setup(),
+    { tile, action } = mount();
+  act(() => (tile as HTMLElement).focus());
+  await user.keyboard(" [ArrowRight][Tab]");
+  const menu = screen.getByRole("button", { name: "Actions for One" });
+  expect(menu).toHaveFocus();
+  await user.keyboard("[Escape]");
+  expect(menu).toHaveFocus();
+  expect(tile).toHaveStyle({ left: "10px" });
+  await user.click(screen.getByRole("button", { name: "Zoom in" }));
+  expect(action.mock.calls.map(([op]) => op.type)).toEqual(["setFreeCamera"]);
+});
+it.each(["other", "outside"])(
+  "discards a keyboard move when focus leaves for %s",
+  async (where) => {
+    const user = userEvent.setup(),
+      { tile, action, view } = mount();
+    act(() => (tile as HTMLElement).focus());
+    await user.keyboard(" [ArrowRight]");
+    const destination =
+      where === "other"
+        ? view.container.querySelector<HTMLElement>('[data-id="other"]')!
+        : screen.getByRole("button", { name: "Zoom in" });
+    act(() => destination.focus());
+    expect(tile).toHaveStyle({ left: "10px" });
+    await user.keyboard("[Escape][Enter]");
+    expect(destination).toHaveFocus();
+    expect(
+      action.mock.calls.filter(([op]) => op.type === "moveFreeCard"),
+    ).toEqual([]);
+  },
+);
+it("preserves menu-started keyboard mode when Radix restores focus", async () => {
+  const user = userEvent.setup(),
+    { tile, action } = mount();
+  await user.click(screen.getByRole("button", { name: "Actions for One" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Move One" }));
+  expect(tile).toHaveFocus();
+  await user.keyboard("[ArrowRight][Enter]");
+  expect(action).toHaveBeenCalledExactlyOnceWith({
+    type: "moveFreeCard",
+    id,
+    x: 22,
+    y: 12,
+  });
 });
