@@ -6,7 +6,9 @@ import {
 } from "react";
 import {
   clampCamera,
-  normalizeFreeCard,
+  moveFreeCard,
+  resizeFreeCard,
+  FREE_GRID_STEP,
   type Camera,
   type FreeCard,
 } from "./free-geometry";
@@ -109,7 +111,7 @@ export function useFreeInteraction(
       cancel();
       return true;
     }
-    const step = event.shiftKey ? 48 : 12;
+    const step = FREE_GRID_STEP * (event.shiftKey ? 4 : 1);
     const dx =
       event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
     const dy =
@@ -216,13 +218,11 @@ export function useFreeInteraction(
   };
 }
 function delta(card: FreeCard, dx: number, dy: number, edge?: Edge): FreeCard {
-  return normalizeFreeCard(
-    edge
-      ? {
-          ...card,
-          w: card.w + (edge === "bottom" ? 0 : dx),
-          h: card.h + (edge === "right" ? 0 : dy),
-        }
-      : { ...card, x: card.x + dx, y: card.y + dy },
-  );
+  return edge
+    ? resizeFreeCard(
+        card,
+        card.w + (edge === "bottom" ? 0 : dx),
+        card.h + (edge === "right" ? 0 : dy),
+      )
+    : moveFreeCard(card, card.x + dx, card.y + dy);
 }

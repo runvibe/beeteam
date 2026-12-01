@@ -5,6 +5,7 @@ import { entity } from "./data";
 import {
   clampCamera,
   fitCamera,
+  freeGridBackground,
   visibleFreeIds,
   zoomAt,
   type FreeLayout,
@@ -147,6 +148,7 @@ export function FreeCanvas({
       </div>
       <div
         className="board-free-viewport"
+        style={freeGridBackground(camera)}
         data-active-count={ids.length}
         tabIndex={0}
         ref={viewport}
@@ -179,7 +181,8 @@ export function FreeCanvas({
           );
         }}
         onKeyDown={(e) => {
-          if (e.ctrlKey || e.metaKey || e.altKey || !surfaceTarget(e.target)) return;
+          if (e.ctrlKey || e.metaKey || e.altKey || !surfaceTarget(e.target))
+            return;
           const id = (e.target as HTMLElement).closest<HTMLElement>("[data-id]")
             ?.dataset.id;
           if (gesture.keyboard(e, id)) {

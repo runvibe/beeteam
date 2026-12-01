@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Snap Free canvas card moves and resizing to a visible, zoom-aware grid without moving neighboring cards or compacting empty space.
+
 - Switch between Auto-organize and a zoomable Free canvas. Each board remembers both arrangements, including overlapping cards and the camera position.
 
 - Drag Grid cards from their surface and resize their edges, with visible origin and destination feedback, automatic neighbor placement, touch and keyboard controls, and preserved layouts for each screen width.

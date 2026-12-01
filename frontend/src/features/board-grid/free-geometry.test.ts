@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { apply, initial, validate } from "./order";
-import { fitCamera, visibleFreeIds, zoomAt } from "./free-geometry";
+import {
+  fitCamera,
+  visibleFreeIds,
+  zoomAt,
+  moveFreeCard,
+  resizeFreeCard,
+  freeGridBackground,
+} from "./free-geometry";
 
 const a = "00000000-0000-4000-8000-000000000001";
 const b = "00000000-0000-4000-8000-000000000002";
@@ -12,6 +19,57 @@ const enter = {
   width: 600,
 } as const;
 describe("independent free canvas", () => {
+  it("keeps snapping inside valid bounds and anchors the guide to the camera", () => {
+    const card = { x: 11, y: 19, w: 301, h: 201, z: 1 };
+    expect(moveFreeCard(card, 1000001, -1000001)).toEqual({
+      ...card,
+      x: 999996,
+      y: -999996,
+    });
+    expect(resizeFreeCard(card, 5000, 5000)).toEqual({
+      ...card,
+      w: 2400,
+      h: 1992,
+    });
+    expect(resizeFreeCard(card, 1, 1)).toEqual({ ...card, w: 240, h: 180 });
+    expect(freeGridBackground({ x: -25, y: 13, scale: 1.5 })).toEqual({
+      backgroundSize: "18px 18px",
+      backgroundPosition: "-25px 13px",
+    });
+    expect(freeGridBackground({ x: 0, y: 0, scale: 0.25 }).backgroundSize).toBe(
+      "12px 12px",
+    );
+  });
+  it("snaps only the edited card, allowing overlap and empty space without compaction", () => {
+    const free = apply(initial(), enter);
+    const neighbor = free.freeLayout!.cards[b];
+    const moved = apply(free, { type: "moveFreeCard", id: a, x: 1001, y: -31 });
+    expect(moved.freeLayout!.cards[a]).toMatchObject({ x: 996, y: -36 });
+    expect(moved.freeLayout!.cards[b]).toEqual(neighbor);
+    const resized = apply(moved, {
+      type: "resizeFreeCard",
+      id: a,
+      w: 457,
+      h: 319,
+    });
+    expect(resized.freeLayout!.cards[a]).toMatchObject({
+      x: 996,
+      y: -36,
+      w: 456,
+      h: 324,
+    });
+    expect(resized.freeLayout!.cards[b]).toEqual(neighbor);
+    expect(resized.layoutsByColumns).toEqual(free.layoutsByColumns);
+    expect(resized.freeLayout!.camera).toEqual(free.freeLayout!.camera);
+    const overlap = apply(resized, {
+      type: "moveFreeCard",
+      id: a,
+      x: neighbor.x,
+      y: neighbor.y,
+    });
+    expect(overlap.freeLayout!.cards[b]).toEqual(neighbor);
+    expect(validate(overlap)).toEqual(overlap);
+  });
   it("migrates the complete v2 layout once and retains absent cards", () => {
     const original = {
       ...initial(),
@@ -38,7 +96,7 @@ describe("independent free canvas", () => {
     const moved = apply(free, { type: "moveFreeCard", id: a, x: -20, y: -60 });
     const camera = { x: -350, y: 100, scale: 1.5 };
     const changed = apply(moved, { type: "setFreeCamera", camera });
-    expect(changed.freeLayout?.cards[a]).toMatchObject({ x: -20, y: -60 });
+    expect(changed.freeLayout?.cards[a]).toMatchObject({ x: -24, y: -60 });
     expect(validate(changed).freeLayout?.camera).toEqual(camera);
     expect(() =>
       validate({

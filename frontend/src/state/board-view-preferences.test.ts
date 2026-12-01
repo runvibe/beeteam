@@ -104,6 +104,6 @@ it("serializes competing Free card and camera edits across board connections", a
   expect(await two.execute()).toMatchObject({
     schemaVersion: 3,
     revision: 3,
-    freeLayout: { camera, cards: { [b]: { x: -75, y: 85 } } },
+    freeLayout: { camera, cards: { [b]: { x: -72, y: 84 } } },
   });
 });

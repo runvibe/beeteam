@@ -77,15 +77,17 @@ it("leaves modified shortcuts available to the browser and handles plain camera 
     camera: { ...layout.camera, x: 48 },
   });
 });
-it("commits release coordinates in world pixels and cancels resizes", () => {
+it("snaps preview and release in world coordinates at half zoom and cancels resizes", () => {
   const { pointer, action, tile } = mount();
   pointer(tile, "pointerdown", 10, 20);
+  pointer(window, "pointermove", 40, 35);
+  expect(tile).toHaveStyle({ left: "72px", top: "48px" });
   pointer(window, "pointerup", 40, 35);
   expect(action).toHaveBeenCalledExactlyOnceWith({
     type: "moveFreeCard",
     id,
-    x: 70,
-    y: 42,
+    x: 72,
+    y: 48,
   });
   pointer(
     tile.querySelector('[data-resize-edge="corner"]')!,
@@ -111,6 +113,31 @@ it("pans a touch swipe begun on a card before hold and leaves links actionable",
   expect(action).toHaveBeenCalledExactlyOnceWith({
     type: "setFreeCamera",
     camera: { x: 30, y: 15, scale: 0.5 },
+  });
+});
+it("snaps resize preview and commit without moving another card", () => {
+  const { pointer, tile, view, action } = mount();
+  const other = view.container.querySelector('[data-id="other"]')!;
+  pointer(
+    tile.querySelector('[data-resize-edge="corner"]')!,
+    "pointerdown",
+    0,
+    0,
+  );
+  pointer(window, "pointermove", 17, 22);
+  expect(tile).toHaveStyle({ width: "336px", height: "240px" });
+  expect(other).toHaveStyle({
+    left: "330px",
+    top: "12px",
+    width: "300px",
+    height: "200px",
+  });
+  pointer(window, "pointerup", 17, 22);
+  expect(action).toHaveBeenCalledExactlyOnceWith({
+    type: "resizeFreeCard",
+    id,
+    w: 336,
+    h: 240,
   });
 });
 it("coalesces wheel saves and flushes the final camera when switching modes", () => {
@@ -174,7 +201,7 @@ it("preserves menu-started keyboard mode when Radix restores focus", async () =>
   expect(action).toHaveBeenCalledExactlyOnceWith({
     type: "moveFreeCard",
     id,
-    x: 22,
+    x: 24,
     y: 12,
   });
 });

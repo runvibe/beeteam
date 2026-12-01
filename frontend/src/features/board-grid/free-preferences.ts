@@ -4,6 +4,8 @@ import {
   clampCamera,
   defaultCamera,
   normalizeFreeCard,
+  moveFreeCard,
+  resizeFreeCard,
   type Camera,
   type FreeCard,
   type FreeLayout,
@@ -117,11 +119,10 @@ export function applyFree(p: Preferences, op: FreeOperation): Preferences {
       if (!freeLayout || !c) return p;
       const cards = { ...freeLayout.cards };
       const z = front(cards);
-      cards[op.id] = normalizeFreeCard(
+      cards[op.id] =
         op.type === "moveFreeCard"
-          ? { ...c, x: op.x, y: op.y, z }
-          : { ...c, w: op.w, h: op.h, z },
-      );
+          ? moveFreeCard({ ...c, z }, op.x, op.y)
+          : resizeFreeCard({ ...c, z }, op.w, op.h);
       freeLayout = { ...freeLayout, cards };
     }
   }

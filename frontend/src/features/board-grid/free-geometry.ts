@@ -17,6 +17,7 @@ export interface FreeLayout {
 
 export const MIN_FREE_SCALE = 0.00001;
 export const MAX_FREE_SCALE = 2;
+export const FREE_GRID_STEP = 12;
 const limit = 1_000_000;
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, Number.isFinite(v) ? v : min));
@@ -33,6 +34,35 @@ export const normalizeFreeCard = (c: FreeCard): FreeCard => ({
   h: clamp(c.h, 180, 2000),
   z: c.z,
 });
+const snap = (value: number, min: number, max: number) =>
+  clamp(
+    Math.round(value / FREE_GRID_STEP) * FREE_GRID_STEP,
+    Math.ceil(min / FREE_GRID_STEP) * FREE_GRID_STEP,
+    Math.floor(max / FREE_GRID_STEP) * FREE_GRID_STEP,
+  );
+export const moveFreeCard = (c: FreeCard, x: number, y: number): FreeCard => ({
+  ...c,
+  x: snap(x, -limit, limit),
+  y: snap(y, -limit, limit),
+});
+export const resizeFreeCard = (
+  c: FreeCard,
+  w: number,
+  h: number,
+): FreeCard => ({
+  ...c,
+  w: snap(w, 240, 2400),
+  h: snap(h, 180, 2000),
+});
+/** Coarsen only the visible guide at low zoom; placement stays on the 12px grid. */
+export function freeGridBackground(camera: Camera) {
+  let spacing = FREE_GRID_STEP * camera.scale;
+  while (spacing < 8) spacing *= 2;
+  return {
+    backgroundSize: `${spacing}px ${spacing}px`,
+    backgroundPosition: `${camera.x}px ${camera.y}px`,
+  };
+}
 const within = (n: number, min: number, max: number) =>
   Number.isFinite(n) && n >= min && n <= max;
 function exact(value: unknown, keys: string[]): boolean {
