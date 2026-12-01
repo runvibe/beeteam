@@ -104,4 +104,4 @@ A adoção deve passar pelo teste técnico abaixo. Se o componente pronto exigir
 
 O usuário arrasta um card pela área livre, redimensiona suas bordas e vê os vizinhos se acomodarem. Links e ações continuam funcionando. O resultado visual é o resultado salvo; reload, navegação e falhas recuperáveis preservam suas escolhas. Kanban e dados do domínio não mudam.
 
-Esta entrega registra o plano. Não implementa arraste pela superfície, resize nem instala React Grid Layout.
+Implementado em 2026-12-01. O adapter usa React Grid Layout 2.3.0 headless; veja [verificação da entrega](2026-12-01-grid-surface-drag-resize-verification.md) para resultados, revisões e limites da validação.
