@@ -61,3 +61,40 @@ export function offsetOperation(
     y: Math.max(0, cell.y + dy),
   };
 }
+
+/** A compatibility click can follow capture loss, cancellation or grid unmount. */
+export function guardPointerClick(pointerId: number) {
+  let latestRelease: number | undefined;
+  let expiration: number | undefined;
+  function release() {
+    window.clearTimeout(expiration);
+    window.removeEventListener("pointerdown", down, true);
+    window.removeEventListener("pointerup", up, true);
+    window.removeEventListener("pointercancel", up, true);
+    window.removeEventListener("click", click, true);
+  }
+  function down(e: PointerEvent) {
+    if (e.pointerId === pointerId) release();
+  }
+  function up(e: PointerEvent) {
+    latestRelease = e.pointerId;
+    if (e.pointerId === pointerId) {
+      window.clearTimeout(expiration);
+      expiration = window.setTimeout(release, 1000);
+    }
+  }
+  function click(e: MouseEvent) {
+    if (e.detail === 0) return;
+    // WebKit versions that emit MouseEvent clicks lack pointerId. The
+    // compatibility click follows the pointerup that triggered it.
+    const owner = "pointerId" in e ? e.pointerId : latestRelease;
+    if (owner !== pointerId) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    release();
+  }
+  window.addEventListener("pointerdown", down, true);
+  window.addEventListener("pointerup", up, true);
+  window.addEventListener("pointercancel", up, true);
+  window.addEventListener("click", click, true);
+}

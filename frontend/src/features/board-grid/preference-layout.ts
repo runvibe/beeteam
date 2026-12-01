@@ -113,13 +113,19 @@ export function applyGeometry(
 ): Preferences {
   const active = new Set(op.activeIds);
   if (!active.has(op.id)) return p;
+  const base = layoutForColumns(p, op.activeIds, op.columns);
   const items = preview(
-    layoutForColumns(p, op.activeIds, op.columns),
+    base,
     op.type === "moveCard"
       ? { ...op, type: "move" }
       : { ...op, type: "resize" },
     op.columns,
   );
+  if (op.type === "resizeCard" && !op.preset) {
+    const before = base.find((item) => item.id === op.id)!;
+    const after = items.find((item) => item.id === op.id)!;
+    if (before.w === after.w && before.h === after.h) return p;
+  }
   const retained =
     p.layoutsByColumns?.[op.columns]?.items.filter(
       (item) => !active.has(item.id),

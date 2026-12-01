@@ -4,6 +4,7 @@ import type { Operation } from "./order";
 import type { Layout, LayoutItem } from "./layout-engine";
 import { GAP, STEP } from "./layout";
 import {
+  guardPointerClick,
   offsetOperation,
   surfaceTarget,
   threshold,
@@ -248,20 +249,7 @@ export function useGesture(
         return;
       }
       active = true;
-      // Guard the compatibility click even after Escape, lost capture or unmount.
-      const release = () => {
-        window.removeEventListener("click", block, true);
-        window.removeEventListener("pointerdown", release, true);
-      };
-      const block = (ev: MouseEvent) => {
-        if (ev.detail > 0) {
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-        }
-        release();
-      };
-      window.addEventListener("click", block, true);
-      window.addEventListener("pointerdown", release, true);
+      guardPointerClick(pid);
       origin.setPointerCapture?.(pid);
       const copy = (name: string) => {
         const el = origin.cloneNode(true) as HTMLElement;

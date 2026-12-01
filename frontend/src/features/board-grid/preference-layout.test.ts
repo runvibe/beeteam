@@ -81,6 +81,7 @@ it("restores a migrated Large preset at wider widths until explicitly resized", 
   ).toMatchObject({ w: 2, h: 16 });
   const resized = apply(narrow, {
     type: "resizeCard",
+    preset: true,
     id: a,
     w: 1,
     h: 16,
@@ -117,5 +118,11 @@ it("fits the Large shortcut at the right border and remembers its intent at one 
     w: 1,
     columns: 1,
   });
-  expect(narrowLargeIds(validate(direct), 1).has(b)).toBe(false);
+  expect(direct).toBe(narrow);
+  expect(narrowLargeIds(validate(direct), 1).has(b)).toBe(true);
+  expect(
+    layoutForColumns(direct, activeIds, 3).find((c) => c.id === b),
+  ).toMatchObject({ w: 2, h: 16 });
+  const medium = apply(narrow, { ...preset, w: 1, columns: 1 });
+  expect(narrowLargeIds(validate(medium), 1).has(b)).toBe(false);
 });

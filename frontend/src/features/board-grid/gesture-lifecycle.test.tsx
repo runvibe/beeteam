@@ -53,7 +53,10 @@ function harness() {
       ),
     );
   const start = (pointerType = "mouse", button = 0, edge?: "corner") =>
-    act(() =>
+    act(() => {
+      const down = new MouseEvent("pointerdown", { bubbles: true, button });
+      Object.defineProperty(down, "pointerId", { value: 1 });
+      handle.dispatchEvent(down);
       hook.result.current.pointer(
         {
           button,
@@ -67,8 +70,8 @@ function harness() {
         } as unknown as ReactPointer<HTMLElement>,
         "a",
         edge,
-      ),
-    );
+      );
+    });
   const send = (type: string, x: number, y = 100) =>
     act(() => {
       const ev = new MouseEvent(type, {
@@ -317,3 +320,32 @@ it("removes the preview and ignores the subsequent release after navigation unmo
   expect(document.querySelector(".board-grid-preview")).toBeNull();
   expect(h.action).not.toHaveBeenCalled();
 });
+
+it.each(["Escape", "unmount"] as const)(
+  "keeps the primary compatibility click guarded across another pointer and %s",
+  (mode) => {
+    const h = harness();
+    const dispatch = (name: string, id: number, legacy = false) => {
+      const event = new MouseEvent(name, {
+        bubbles: true,
+        cancelable: true,
+        detail: 1,
+      });
+      if (!legacy) Object.defineProperty(event, "pointerId", { value: id });
+      return window.dispatchEvent(event);
+    };
+    dispatch("pointerdown", 1);
+    h.start("touch", 0, "corner");
+    dispatch("pointerdown", 2);
+    dispatch("pointerup", 2);
+    expect(dispatch("click", 2)).toBe(true);
+    if (mode === "Escape")
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    else h.end();
+    dispatch("pointerup", 1);
+    expect(dispatch("click", 1, mode === "Escape")).toBe(false);
+    expect(dispatch("click", 2)).toBe(true);
+    expect(h.action).not.toHaveBeenCalled();
+    if (mode === "Escape") h.end();
+  },
+);

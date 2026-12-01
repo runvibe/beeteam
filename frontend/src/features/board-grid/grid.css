@@ -134,6 +134,7 @@
   cursor: default;
 }
 .board-grid-tile a {
+  -webkit-touch-callout: default;
   flex-shrink: 0;
   font-weight: 650;
   line-height: 1.2;
