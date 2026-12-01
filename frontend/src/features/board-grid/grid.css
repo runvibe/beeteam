@@ -6,7 +6,7 @@
   height: calc(100dvh - 13rem);
 }
 .board-grid-panel > label,
-.board-grid-panel > div:first-child {
+.board-grid-panel > div:first-child:not(.board-grid-scroll) {
   align-self: flex-start;
   flex: 0 0 auto;
 }
@@ -28,10 +28,13 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-auto-rows: 180px;
+  grid-auto-rows: 12px;
   gap: 12px;
 }
 .board-grid-tile {
+  position: relative;
+  user-select: none;
+  -webkit-touch-callout: none;
   list-style: none;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -73,20 +76,65 @@
   width: 17px;
   height: 17px;
 }
-.board-grid-handle {
+[data-resize-edge] {
+  position: absolute;
   touch-action: none;
-  cursor: grab;
-  opacity: 0;
 }
-.board-grid-tile:hover .board-grid-handle,
-.board-grid-tile:focus-within .board-grid-handle {
-  opacity: 1;
+[data-resize-edge="right"] {
+  right: 0;
+  top: 0;
+  bottom: 12px;
+  width: 10px;
+  cursor: ew-resize;
+}
+[data-resize-edge="bottom"] {
+  left: 0;
+  right: 12px;
+  bottom: 0;
+  height: 10px;
+  cursor: ns-resize;
+}
+[data-resize-edge="corner"] {
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+}
+.board-grid-tile:is(:hover, :focus-within) [data-resize-edge="corner"]::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted-foreground);
+  border-bottom: 2px solid var(--muted-foreground);
+}
+.board-grid-tile:is(:hover, :focus-within) [data-resize-edge="right"]::after,
+.board-grid-tile:is(:hover, :focus-within) [data-resize-edge="bottom"]::after {
+  content: "";
+  position: absolute;
+  background: var(--border);
+}
+[data-resize-edge="right"]::after {
+  right: 2px;
+  top: 40%;
+  height: 20%;
+  width: 2px;
+}
+[data-resize-edge="bottom"]::after {
+  bottom: 2px;
+  left: 40%;
+  width: 20%;
+  height: 2px;
 }
 .board-grid-tools button:disabled {
   opacity: 0.25;
   cursor: default;
 }
 .board-grid-tile a {
+  flex-shrink: 0;
   font-weight: 650;
   line-height: 1.2;
   display: -webkit-box;
@@ -113,7 +161,7 @@
   white-space: pre-line;
 }
 .board-grid-tile:not([data-size="small"]) p {
-  -webkit-line-clamp: 12;
+  -webkit-line-clamp: unset;
 }
 .board-grid-menu {
   background: var(--popover);
@@ -158,8 +206,15 @@
   background: var(--muted);
 }
 @media (pointer: coarse) {
-  .board-grid-handle {
-    opacity: 1;
+  [data-resize-edge="right"] {
+    width: 16px;
+  }
+  [data-resize-edge="bottom"] {
+    height: 18px;
+  }
+  [data-resize-edge="corner"] {
+    width: 28px;
+    height: 28px;
   }
   .board-grid-tools button {
     min-width: 44px;

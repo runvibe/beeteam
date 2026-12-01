@@ -10,7 +10,7 @@ export interface LayoutItem {
 export type Layout = LayoutItem[];
 export type LayoutOperation =
   | { type: "move"; id: string; x: number; y: number }
-  | { type: "resize"; id: string; w: number; h: number };
+  | { type: "resize"; id: string; w: number; h: number; preset?: true };
 
 function integer(value: number, minimum: number, maximum: number) {
   return Number.isFinite(value)
@@ -30,7 +30,11 @@ function compact(
     const resize = active?.type === "resize" ? active : undefined;
     const move = active?.type === "move" ? active : undefined;
     const x = integer(move?.x ?? item.x, 0, count - 1);
-    const w = integer(resize?.w ?? item.w, 1, resize ? count - x : count);
+    const w = integer(
+      resize?.w ?? item.w,
+      1,
+      resize && !resize.preset ? count - x : count,
+    );
     return {
       i: item.id,
       x: Math.min(x, count - w),

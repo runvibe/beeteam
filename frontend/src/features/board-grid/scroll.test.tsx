@@ -22,7 +22,7 @@ it("restores a deep multi-column anchor when the Grid remounts from fresh query 
     .mockImplementation(function (this: HTMLElement) {
       if (!this.matches("li")) return { top: 0, bottom: 400 } as DOMRect;
       const top =
-        (parseInt(this.style.gridRow) - 1) * 192 -
+        (parseInt(this.style.gridRow) - 1) * 24 -
         (this.closest(".board-grid-scroll")?.scrollTop ?? 0);
       return { top, bottom: top + 180 } as DOMRect;
     });

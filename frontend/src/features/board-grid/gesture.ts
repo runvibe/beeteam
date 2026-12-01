@@ -1,60 +1,39 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 import type { Operation } from "./order";
-import { GAP, ROW, type Cell } from "./layout";
+import type { Layout, LayoutItem } from "./layout-engine";
+import { GAP, STEP } from "./layout";
+import {
+  offsetOperation,
+  surfaceTarget,
+  threshold,
+  type Edge,
+} from "./surface-interaction";
 
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+interface Drag {
   id: string;
-}
-export function insertion(boxes: Box[], x: number, y: number) {
-  let best = Infinity,
-    index = 0;
-  for (const [i, r] of boxes.entries()) {
-    const dx = Math.max(r.left - x, 0, x - r.left - r.width),
-      dy = Math.max(r.top - y, 0, y - r.top - r.height);
-    const distance = dx * dx + dy * dy;
-    if (distance < best) {
-      best = distance;
-      index =
-        i +
-        Number(
-          y >= r.top + r.height || (y >= r.top && x >= r.left + r.width / 2),
-        );
-    }
-  }
-  return index;
-}
-type Drag = {
-  id: string;
-  index: number;
+  dx: number;
+  dy: number;
   keyboard: boolean;
-  anchor: string | null;
-  side: "before" | "after";
-};
-function target(
-  ids: string[],
-  id: string,
-  index: number,
-  keyboard: boolean,
-): Drag {
-  const others = ids.filter((item) => item !== id);
-  return {
-    id,
-    index,
-    keyboard,
-    anchor: others[index] ?? others.at(-1) ?? null,
-    side: index === others.length ? "after" : "before",
-  };
+  edge?: Edge;
+  columns: number;
+  width: number;
+  anchor?: { id: string; x: number; y: number };
 }
-function resolvedIndex(d: Drag, ids: string[]) {
-  if (!d.anchor) return 0;
-  const i = ids.indexOf(d.anchor);
-  return i - Number(ids.indexOf(d.id) < i) + Number(d.side === "after");
+function resolve(d: Drag, cells: Layout) {
+  const cell = cells.find((c) => c.id === d.id);
+  if (!cell) return;
+  const anchor = d.anchor && cells.find((c) => c.id === d.anchor!.id);
+  if (d.anchor && !anchor) return;
+  return offsetOperation(
+    cell,
+    anchor ? anchor.x + d.anchor!.x - cell.x : d.dx,
+    anchor ? anchor.y + d.anchor!.y - cell.y : d.dy,
+    d.columns,
+    d.edge,
+  );
 }
+
 export function useGesture(
   ids: string[],
   enabled: boolean,
@@ -62,134 +41,182 @@ export function useGesture(
   scroller: RefObject<HTMLDivElement | null>,
   act: (op: Operation) => void,
   onCancel: () => void,
-  cells: Cell[],
-  columnCount: number,
+  cells: Layout,
+  columns: number,
   allowed: boolean,
 ) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const current = useRef<Drag | null>(null),
-    cleanup = useRef<() => void>(() => {});
-  const pendingDrop = useRef(false);
-  const live = useRef({
-    ids,
-    cells,
-    enabled,
-    allowed,
-    act,
-    onCancel,
-    columnCount,
-  });
-  live.current = { ids, cells, enabled, allowed, act, onCancel, columnCount };
-  const put = (d: Drag | null) => {
+    cleanup = useRef(() => {}),
+    waiting = useRef(false);
+  const live = useRef({ ids, enabled, cells, columns, allowed, act, onCancel });
+  live.current = { ids, enabled, cells, columns, allowed, act, onCancel };
+  function put(d: Drag | null) {
     current.current = d;
     setDrag(d);
-  };
-  const cancel = () => {
-    pendingDrop.current = false;
+  }
+  function cancel() {
+    waiting.current = false;
     cleanup.current();
     put(null);
-  };
-  const interrupted = () => {
+  }
+  function interrupt() {
     cancel();
     live.current.onCancel();
-  };
-  const releaseClickGuard = useRef<() => void>(() => {});
-  function guardActivatedClick() {
-    releaseClickGuard.current();
-    const release = () => {
-      window.removeEventListener("click", block, true);
-      window.removeEventListener("pointerdown", release, true);
-    };
-    const block = (event: MouseEvent) => {
-      if (event.detail > 0) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-      release();
-    };
-    window.addEventListener("click", block, true);
-    window.addEventListener("pointerdown", release, true);
-    releaseClickGuard.current = release;
+  }
+  function valid(d: Drag) {
+    return (
+      live.current.allowed &&
+      d.columns === live.current.columns &&
+      d.width === container.current?.getBoundingClientRect().width &&
+      resolve(d, live.current.cells)
+    );
   }
   function commit() {
     const d = current.current;
     if (!d) return;
-    if (
-      !live.current.allowed ||
-      !live.current.ids.includes(d.id) ||
-      (d.anchor && !live.current.ids.includes(d.anchor))
-    ) {
-      interrupted();
+    const op = valid(d);
+    if (!op) {
+      interrupt();
       return;
     }
     if (!live.current.enabled) {
-      pendingDrop.current = true;
+      waiting.current = true;
       cleanup.current();
       return;
     }
-    if (d.anchor)
-      live.current.act({
-        type: "move",
-        id: d.id,
-        anchor: d.anchor,
-        side: d.side,
-      });
+    const context = { columns: d.columns, activeIds: live.current.ids };
+    live.current.act(
+      op.type === "move"
+        ? { ...op, ...context, type: "moveCard" }
+        : { ...op, ...context, type: "resizeCard" },
+    );
     cancel();
   }
-  useEffect(
+  useLayoutEffect(() => {
+    const d = current.current;
+    if (!d) return;
+    if (!valid(d)) interrupt();
+    else if (waiting.current && enabled) commit();
+  }, [allowed, enabled, ids, cells, columns]);
+  useLayoutEffect(
     () => () => {
       cleanup.current();
-      releaseClickGuard.current();
+      current.current = null;
     },
     [],
   );
-  useEffect(() => {
-    const d = current.current;
-    if (!d) return;
-    if (
-      !allowed ||
-      !ids.includes(d.id) ||
-      (d.anchor && !ids.includes(d.anchor))
-    )
-      interrupted();
-    else if (enabled && pendingDrop.current) commit();
-  }, [ids, enabled, allowed]);
-  function keyboard(e: KeyboardEvent, id: string) {
-    const d = current.current;
-    if (!enabled && !d) return;
-    if (e.key === " ") {
-      e.preventDefault();
-      if (d) commit();
-      else {
-        put(target(ids, id, ids.indexOf(id), true));
+  useLayoutEffect(() => {
+    const grid = container.current;
+    if (!grid) return;
+    const observer = new ResizeObserver(() => {
+      const d = current.current;
+      if (d && grid.getBoundingClientRect().width !== d.width) interrupt();
+    });
+    observer.observe(grid);
+    const touchMove = (ev: TouchEvent) => {
+      if (
+        current.current &&
+        !current.current.keyboard &&
+        !waiting.current &&
+        ev.cancelable
+      )
+        ev.preventDefault();
+    };
+    grid.addEventListener("touchmove", touchMove, { passive: false });
+    return () => {
+      observer.disconnect();
+      grid.removeEventListener("touchmove", touchMove);
+    };
+  }, [container]);
+  useLayoutEffect(() => {
+    if (!drag) return;
+    const escape = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        cancel();
       }
-    } else if (d && e.key === "Escape") {
+    };
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [drag?.id]);
+  function begin(id: string, keyboard: boolean, edge?: Edge) {
+    const d = {
+      id,
+      keyboard,
+      edge,
+      dx: 0,
+      dy: 0,
+      columns,
+      width: container.current!.getBoundingClientRect().width,
+    };
+    put(d);
+    return d;
+  }
+  function shift(d: Drag, cell: LayoutItem, dx: number, dy: number) {
+    if (d.dx === dx && d.dy === dy) return;
+    const op = offsetOperation(cell, dx, dy, d.columns, d.edge);
+    const target =
+      op.type === "move" &&
+      live.current.cells.find(
+        (c) =>
+          c.id !== d.id &&
+          op.x >= c.x &&
+          op.x < c.x + c.w &&
+          op.y >= c.y &&
+          op.y < c.y + c.h,
+      );
+    put({
+      ...d,
+      dx,
+      dy,
+      anchor:
+        target && op.type === "move"
+          ? { id: target.id, x: op.x - target.x, y: op.y - target.y }
+          : undefined,
+    });
+  }
+  function keyboard(e: KeyboardEvent, id: string) {
+    if (e.target !== e.currentTarget) return;
+    const d = current.current;
+    if (!d && enabled && e.key === " ") {
+      e.preventDefault();
+      begin(id, true);
+      return;
+    }
+    if (!d?.keyboard) return;
+    if (e.key === "Escape") {
       e.preventDefault();
       cancel();
-    } else if (d && !pendingDrop.current && e.key.startsWith("Arrow")) {
-      e.preventDefault();
-      const forward = ["ArrowDown", "ArrowRight"].includes(e.key);
-      put(
-        target(
-          ids,
-          d.id,
-          Math.max(
-            0,
-            Math.min(
-              ids.length - 1,
-              resolvedIndex(d, ids) + (forward ? 1 : -1),
-            ),
-          ),
-          true,
-        ),
-      );
+      return;
     }
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      commit();
+      return;
+    }
+    if (!e.key.startsWith("Arrow") || waiting.current) return;
+    e.preventDefault();
+    const op = resolve(d, cells),
+      cell = cells.find((c) => c.id === d.id);
+    if (!op || !cell) return;
+    const dx =
+      (op.type === "move" ? op.x - cell.x : op.w - cell.w) +
+      Number(e.key === "ArrowRight") -
+      Number(e.key === "ArrowLeft");
+    const dy =
+      (op.type === "move" ? op.y - cell.y : op.h - cell.h) +
+      Number(e.key === "ArrowDown") -
+      Number(e.key === "ArrowUp");
+    shift(d, cell, dx, dy);
   }
-  function pointer(e: PointerEvent<HTMLButtonElement>, id: string) {
+  function pointer(e: PointerEvent<HTMLElement>, id: string, edge?: Edge) {
     if (
       !enabled ||
+      current.current ||
       e.button !== 0 ||
       !e.isPrimary ||
+      (!edge && !surfaceTarget(e.target)) ||
       !container.current ||
       !scroller.current
     )
@@ -197,168 +224,172 @@ export function useGesture(
     cleanup.current();
     const grid = container.current,
       panel = scroller.current,
-      handle = e.currentTarget,
+      origin = e.currentTarget.closest("li")!,
       pid = e.pointerId;
-    const startX = e.clientX,
-      startY = e.clientY,
-      origin = handle.closest("li")!,
-      rect = origin.getBoundingClientRect();
-    const surface = grid.getBoundingClientRect();
-    const stride = (surface.width + GAP) / columnCount;
-    function hitBoxes(order: string[], baseCells: Cell[]) {
-      return baseCells.flatMap((c, i) =>
-        order[i] === id
-          ? []
-          : [
-              {
-                id: order[i],
-                left: c.x * stride,
-                top: c.y * (ROW + GAP),
-                width: c.w * stride - GAP,
-                height: c.h * (ROW + GAP) - GAP,
-              },
-            ],
-      );
-    }
-    let geometryIds = ids,
-      geometryCells = cells,
-      boxes = hitBoxes(ids, cells);
-    let lastX = NaN,
-      lastY = NaN;
+    const rect = origin.getBoundingClientRect(),
+      bounds = grid.getBoundingClientRect();
+    const stride = (bounds.width + GAP) / columns,
+      startX = e.clientX,
+      startY = e.clientY;
     let x = startX,
       y = startY,
       frame = 0,
-      preview: HTMLElement | undefined,
-      ghost: HTMLElement | undefined;
-    function hit(px: number, py: number) {
-      const r = grid.getBoundingClientRect();
+      timer = 0,
+      active = false;
+    let clone: HTMLElement | undefined, ghost: HTMLElement | undefined;
+    const touch = e.pointerType === "touch";
+    function activate() {
       if (
-        r.width !== surface.width ||
-        columnCount !== live.current.columnCount
+        !live.current.enabled ||
+        !live.current.ids.includes(id) ||
+        bounds.width !== grid.getBoundingClientRect().width
       ) {
-        interrupted();
+        cancel();
+        return;
+      }
+      active = true;
+      // Guard the compatibility click even after Escape, lost capture or unmount.
+      const release = () => {
+        window.removeEventListener("click", block, true);
+        window.removeEventListener("pointerdown", release, true);
+      };
+      const block = (ev: MouseEvent) => {
+        if (ev.detail > 0) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+        }
+        release();
+      };
+      window.addEventListener("click", block, true);
+      window.addEventListener("pointerdown", release, true);
+      origin.setPointerCapture?.(pid);
+      const copy = (name: string) => {
+        const el = origin.cloneNode(true) as HTMLElement;
+        el.removeAttribute("data-id");
+        el.inert = true;
+        el.setAttribute("aria-hidden", "true");
+        el.classList.add(name);
+        Object.assign(el.style, {
+          width: rect.width + "px",
+          height: rect.height + "px",
+        });
+        return el;
+      };
+      ghost = copy("board-grid-origin");
+      const box = panel.getBoundingClientRect();
+      Object.assign(ghost.style, {
+        position: "absolute",
+        left: rect.left - box.left + panel.scrollLeft + "px",
+        top: rect.top - box.top + panel.scrollTop + "px",
+      });
+      panel.append(ghost);
+      if (!edge) {
+        clone = copy("board-grid-preview");
+        Object.assign(clone.style, {
+          position: "fixed",
+          left: rect.left + "px",
+          top: rect.top + "px",
+        });
+        document.body.append(clone);
+      }
+      begin(id, false, edge);
+      tick();
+    }
+    let lastDx = NaN,
+      lastDy = NaN;
+    function update() {
+      const d = current.current,
+        r = grid.getBoundingClientRect();
+      if (
+        !d ||
+        !live.current.allowed ||
+        r.width !== d.width ||
+        d.columns !== live.current.columns
+      ) {
+        interrupt();
         return false;
       }
-      const localX = px - r.left,
-        localY = py - r.top;
-      // A refresh can repack tiles under a stationary pointer. Keep its
-      // chosen UUID pair until the pointer or the scrolled surface moves.
-      if (localX === lastX && localY === lastY) return true;
-      lastX = localX;
-      lastY = localY;
-      if (
-        geometryIds !== live.current.ids ||
-        geometryCells !== live.current.cells
-      ) {
-        geometryIds = live.current.ids;
-        geometryCells = live.current.cells;
-        boxes = hitBoxes(geometryIds, geometryCells);
+      const dx = Math.round((x - startX + bounds.left - r.left) / stride),
+        dy = Math.round((y - startY + bounds.top - r.top) / STEP);
+      if (dx !== lastDx || dy !== lastDy) {
+        const cell = live.current.cells.find((c) => c.id === id);
+        if (!cell) {
+          interrupt();
+          return false;
+        }
+        shift(d, cell, dx, dy);
+        lastDx = dx;
+        lastDy = dy;
       }
-      const index = insertion(boxes, localX, localY);
-      const anchor = boxes[index]?.id ?? boxes.at(-1)?.id ?? null;
-      const side = index === boxes.length ? "after" : "before";
-      if (current.current?.anchor !== anchor || current.current?.side !== side)
-        put({ id, index, keyboard: false, anchor, side });
+      if (clone)
+        clone.style.transform = `translate3d(${x - startX}px,${y - startY}px,0)`;
       return true;
     }
     function tick() {
-      if (!preview) return;
-      const bounds = panel.getBoundingClientRect();
+      const b = panel.getBoundingClientRect();
       const scroll =
-        y < bounds.top + 48
-          ? -Math.ceil((bounds.top + 48 - y) / 4)
-          : y > bounds.bottom - 48
-            ? Math.ceil((y - bounds.bottom + 48) / 4)
+        y < b.top + 48
+          ? (y - b.top - 48) / 4
+          : y > b.bottom - 48
+            ? (y - b.bottom + 48) / 4
             : 0;
-      panel.scrollTop += Math.max(-24, Math.min(24, scroll));
-      if (!hit(x, y)) return;
-      preview.style.transform = `translate3d(${x - startX}px,${y - startY}px,0)`;
-      frame = requestAnimationFrame(tick);
+      panel.scrollTop += Math.max(-24, Math.min(24, Math.round(scroll)));
+      if (update()) frame = requestAnimationFrame(tick);
     }
     function move(ev: globalThis.PointerEvent) {
       if (ev.pointerId !== pid) return;
       x = ev.clientX;
       y = ev.clientY;
-      if (!preview && Math.hypot(x - startX, y - startY) >= 5) {
-        if (!live.current.enabled || !live.current.ids.includes(id)) {
-          cancel();
-          return;
-        }
-        preview = origin.cloneNode(true) as HTMLElement;
-        guardActivatedClick();
-        preview.inert = true;
-        preview.setAttribute("aria-hidden", "true");
-        preview.classList.add("board-grid-preview");
-        Object.assign(preview.style, {
-          position: "fixed",
-          left: rect.left + "px",
-          top: rect.top + "px",
-          width: rect.width + "px",
-          height: rect.height + "px",
-        });
-        ghost = origin.cloneNode(true) as HTMLElement;
-        ghost.inert = true;
-        ghost.setAttribute("aria-hidden", "true");
-        ghost.classList.add("board-grid-origin");
-        Object.assign(ghost.style, {
-          position: "absolute",
-          left:
-            rect.left -
-            panel.getBoundingClientRect().left +
-            panel.scrollLeft +
-            "px",
-          top:
-            rect.top -
-            panel.getBoundingClientRect().top +
-            panel.scrollTop +
-            "px",
-          width: rect.width + "px",
-          height: rect.height + "px",
-        });
-        panel.append(ghost);
-        document.body.append(preview);
-        put(target(ids, id, ids.indexOf(id), false));
-        tick();
+      if (!active && threshold(x - startX, y - startY)) {
+        if (touch) cancel();
+        else activate();
       }
     }
     function up(ev: globalThis.PointerEvent) {
-      if (ev.pointerId === pid) {
-        if (preview) {
-          cancelAnimationFrame(frame);
-          if (hit(ev.clientX, ev.clientY)) commit();
-        } else cancel();
-      }
+      if (ev.pointerId !== pid) return;
+      x = ev.clientX;
+      y = ev.clientY;
+      if (active) {
+        if (update()) commit();
+      } else cancel();
+    }
+    function lost(ev: globalThis.PointerEvent) {
+      if (ev.pointerId === pid) cancel();
     }
     function escape(ev: globalThis.KeyboardEvent) {
       if (ev.key === "Escape") {
         ev.preventDefault();
-        ev.stopImmediatePropagation();
         cancel();
       }
     }
-    handle.setPointerCapture(pid);
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", up);
-    handle.addEventListener("pointercancel", cancel);
-    handle.addEventListener("lostpointercapture", cancel);
+
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", lost, true);
+    origin.addEventListener("lostpointercapture", lost);
     window.addEventListener("keydown", escape, true);
+
     cleanup.current = () => {
       cleanup.current = () => {};
+      clearTimeout(timer);
       cancelAnimationFrame(frame);
-      preview?.remove();
+      clone?.remove();
       ghost?.remove();
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", up);
-      handle.removeEventListener("pointercancel", cancel);
-      handle.removeEventListener("lostpointercapture", cancel);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", lost, true);
+      origin.removeEventListener("lostpointercapture", lost);
       window.removeEventListener("keydown", escape, true);
-      if (handle.hasPointerCapture(pid)) handle.releasePointerCapture(pid);
+      if (origin.hasPointerCapture?.(pid)) origin.releasePointerCapture(pid);
     };
+    if (edge) activate();
+    else if (touch) timer = window.setTimeout(activate, 250);
   }
-  const resolved = drag ? resolvedIndex(drag, ids) : 0;
   return {
-    drag: drag && drag.index !== resolved ? { ...drag, index: resolved } : drag,
-    pointer,
+    drag,
+    operation: drag && resolve(drag, cells),
     keyboard,
+    pointer,
+    begin,
   };
 }

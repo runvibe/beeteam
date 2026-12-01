@@ -67,14 +67,16 @@ it("keeps partial cards openable and organization disabled until the failed page
   expect(await screen.findByRole("alert")).toBeVisible();
   expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
   expect(statusesChanged).toHaveBeenCalledWith([{ id: "s", name: "Backlog" }]);
-  expect(screen.getByRole("button", { name: "Move Note 0" })).toBeDisabled();
+  expect(view.container.querySelector("[data-resize-edge]")).toBeNull();
   expect(action).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Try again"));
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Move Note 1" })).toBeEnabled(),
+    expect(view.container.querySelectorAll("[data-resize-edge]")).toHaveLength(
+      6,
+    ),
   );
   expect(fetch).toHaveBeenCalledTimes(3);
   view.rerender(grid("note"));
-  expect(screen.getByRole("button", { name: "Move Note 0" })).toBeDisabled();
+  expect(view.container.querySelector("[data-resize-edge]")).toBeNull();
   expect(screen.getByText("Clear filters to organize")).toBeVisible();
 });

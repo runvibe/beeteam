@@ -370,7 +370,7 @@ function BoardScreen({ id }: { id: string }) {
       {mixed && noteArchive === "true" ? <ArchivedNotes boardId={id} />
         : mixed && !prefs.ready && !prefs.error && prefs.value.selectedView === "kanban" ? null
         : mixed && prefs.value.selectedView === "grid" ? (
-          <BoardGrid boardId={id} filters={filters} kind={kind}
+          <BoardGrid key={id} boardId={id} filters={filters} kind={kind}
             readOnly={!!entity.data?.archivedAt} value={prefs.value} act={prefs.act}
             ready={prefs.ready || prefs.error} clear={clearCardFilters} onStatusesChange={setGridStatuses} />
         ) : mixed ? <MixedBoard boardId={id} filters={filters} kind={kind} readOnly={!!entity.data?.archivedAt} /> : <QueryState query={q}>

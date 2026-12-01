@@ -13,7 +13,7 @@ export type GeometryOperation = {
   activeIds: readonly string[];
 } & (
   | { type: "moveCard"; x: number; y: number }
-  | { type: "resizeCard"; w: number; h: number }
+  | { type: "resizeCard"; w: number; h: number; preset?: true }
 );
 
 function legacy(
@@ -43,6 +43,21 @@ function sourceVariant(p: Preferences, columns: number): Variant | undefined {
         b.columns - a.columns,
     )[0]
   );
+}
+
+/** One column makes both Medium and Large physically 1x16. */
+export function narrowLargeIds(p: Preferences, columns: number): Set<string> {
+  if (columns !== 1) return new Set();
+  const source = sourceVariant(p, columns);
+  const ids = new Set(
+    Object.keys(p.sizeByCardId).filter((id) => p.sizeByCardId[id] === "large"),
+  );
+  for (const cell of source?.items ?? []) {
+    if (cell.w === 2 && cell.h === 16) ids.add(cell.id);
+    else ids.delete(cell.id);
+  }
+  for (const id of source?.clampedLargeIds ?? []) ids.add(id);
+  return ids;
 }
 
 export function layoutForColumns(
@@ -109,16 +124,13 @@ export function applyGeometry(
     p.layoutsByColumns?.[op.columns]?.items.filter(
       (item) => !active.has(item.id),
     ) ?? [];
-  const source = sourceVariant(p, op.columns);
-  const clamped = new Set(source?.clampedLargeIds);
-  if (op.columns === 1) {
-    const known = new Map(source?.items.map((item) => [item.id, item]));
-    for (const item of items) {
-      const previous = known.get(item.id);
-      if (p.sizeByCardId[item.id] === "large" && (!previous || previous.w >= 2))
-        clamped.add(item.id);
-    }
-    if (op.type === "resizeCard") clamped.delete(op.id);
+  const available = new Set([...items, ...retained].map((item) => item.id));
+  const clamped = new Set(
+    [...narrowLargeIds(p, op.columns)].filter((id) => available.has(id)),
+  );
+  if (op.columns === 1 && op.type === "resizeCard") {
+    if (op.preset && op.w === 2 && op.h === 16) clamped.add(op.id);
+    else clamped.delete(op.id);
   }
   const variant: Variant = {
     columns: op.columns,

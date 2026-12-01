@@ -1,6 +1,7 @@
 import type { Size } from "./order";
 export const GAP = 12,
-  ROW = 180;
+  ROW = 12,
+  STEP = GAP + ROW;
 export const columns = (width: number, viewport: number) =>
   viewport < 768 ? 1 : Math.max(1, Math.floor((width + GAP) / (240 + GAP)));
 export interface Cell {

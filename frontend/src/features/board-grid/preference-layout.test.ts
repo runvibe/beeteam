@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { apply, initial, validate } from "./order";
-import { layoutForColumns } from "./preference-layout";
+import { layoutForColumns, narrowLargeIds } from "./preference-layout";
 import { preview } from "./layout-engine";
 
 const [a, b, c] = [1, 2, 3].map(
@@ -90,4 +90,32 @@ it("restores a migrated Large preset at wider widths until explicitly resized", 
   expect(
     layoutForColumns(validate(resized), activeIds, 2).find((i) => i.id === a),
   ).toMatchObject({ w: 1, h: 16 });
+});
+
+it("fits the Large shortcut at the right border and remembers its intent at one column", () => {
+  const activeIds = [a, b],
+    preset = {
+      type: "resizeCard",
+      preset: true,
+      id: b,
+      w: 2,
+      h: 16,
+      activeIds,
+    } as const;
+  const wide = apply(initial(), { ...preset, columns: 2 });
+  expect(
+    layoutForColumns(wide, activeIds, 2).find((c) => c.id === b),
+  ).toMatchObject({ x: 0, w: 2, h: 16 });
+  const narrow = apply(initial(), { ...preset, columns: 1 });
+  expect(narrowLargeIds(validate(narrow), 1).has(b)).toBe(true);
+  expect(
+    layoutForColumns(narrow, activeIds, 3).find((c) => c.id === b),
+  ).toMatchObject({ w: 2, h: 16 });
+  const direct = apply(narrow, {
+    ...preset,
+    preset: undefined,
+    w: 1,
+    columns: 1,
+  });
+  expect(narrowLargeIds(validate(direct), 1).has(b)).toBe(false);
 });

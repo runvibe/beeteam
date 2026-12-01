@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DropdownMenu } from "radix-ui";
-import { Check, Ellipsis, GripVertical } from "lucide-react";
+import { Check, Ellipsis } from "lucide-react";
 import { useApi } from "@/api/context";
 import type { Filters, Status } from "@/api/types";
 import { t, useLocale } from "@/i18n";
@@ -10,7 +10,7 @@ import { destination } from "@/routing/location";
 import { openCardLink, openCardBody } from "@/routing/card-navigation";
 import { CreateMenu } from "@/components/create-menu";
 import { RecordedProgress } from "@/components/recorded-progress";
-import { columns, pack, ROW, GAP } from "./layout";
+import { columns, STEP, GAP } from "./layout";
 import { sizes, type Preferences, type Operation } from "./order";
 import {
   type Collection,
@@ -19,6 +19,9 @@ import {
   enumeration,
   matches,
 } from "./data";
+import { layoutForColumns, narrowLargeIds } from "./preference-layout";
+import { preview, project } from "./layout-engine";
+import { surfaceTarget } from "./surface-interaction";
 import { useGesture } from "./gesture";
 import "./grid.css";
 
@@ -94,19 +97,11 @@ export function BoardGrid({
     return [...known, ...added];
   }, [cards, value.orderedCardIds]);
   const complete = ready && q.isSuccess && !q.isFetching;
-  const knownIds = useMemo(
-    () => new Set(value.orderedCardIds),
-    [value.orderedCardIds],
+  const activeIds = useMemo(() => ordered.map((c) => entity(c).id), [ordered]);
+  const byId = useMemo(
+    () => new Map(ordered.map((c) => [entity(c).id, c])),
+    [ordered],
   );
-  useEffect(() => {
-    if (complete && ordered.some((c) => !knownIds.has(entity(c).id)))
-      act({ type: "reconcile", ids: ordered.map((c) => entity(c).id) });
-  }, [complete, ordered, knownIds, act]);
-  const visible = useMemo(
-    () => ordered.filter((c) => matches(c, filters, kind, status)),
-    [ordered, filters, kind, status],
-  );
-  const ids = useMemo(() => visible.map((c) => entity(c).id), [visible]);
   const filtered = !!(
     status ||
     filters.title ||
@@ -116,45 +111,56 @@ export function BoardGrid({
     kind !== "all"
   );
   const enabled = complete && !filtered;
-  const baseCells = useMemo(
+  const base = useMemo(
+    () => layoutForColumns(value, activeIds, count),
+    [value, activeIds, count],
+  );
+  const clampedLarge = useMemo(
+    () => narrowLargeIds(value, count),
+    [value, count],
+  );
+  const displayed = useMemo(
     () =>
-      pack(
-        ids.map((id) => value.sizeByCardId[id] ?? "small"),
-        count,
-      ),
-    [ids, value.sizeByCardId, count],
+      filtered
+        ? project(
+            base.filter((c) => matches(byId.get(c.id)!, filters, kind, status)),
+            count,
+          )
+        : base,
+    [base, filtered, byId, filters, kind, status, count],
   );
   const gesture = useGesture(
-    ids,
+    activeIds,
     enabled,
     list,
     panel,
     act,
     () => setNotice(t("boards.gridCancelled")),
-    baseCells,
+    base,
     count,
     !filtered && !q.isError,
   );
   const d = gesture.drag;
-  const layout = useMemo(() => {
-    const sequence = ids.filter((id) => id !== d?.id);
-    if (d) sequence.splice(d.index, 0, d.id);
-    const cells = !d
-      ? baseCells
-      : pack(
-          sequence.map((id) => value.sizeByCardId[id] ?? "small"),
-          count,
-        );
-    return new Map(sequence.map((id, i) => [id, cells[i]]));
-  }, [ids, d, count, value.sizeByCardId, baseCells]);
+  const geometry = useMemo(
+    () =>
+      gesture.operation
+        ? preview(displayed, gesture.operation, count)
+        : displayed,
+    [displayed, gesture.drag, count],
+  );
+  const layout = useMemo(
+    () => new Map(geometry.map((c) => [c.id, c])),
+    [geometry],
+  );
+  const menuFocus = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!d?.keyboard || !list.current) return;
     const tile = Array.from(list.current.children).find(
       (el) => (el as HTMLElement).dataset.id === d.id,
     );
-    tile?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    tile?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [d]);
-  const virtual = ids.length > 200;
+  const virtual = displayed.length > 200;
   const [firstRow, setFirstRow] = useState(0);
   const [panelRows, setPanelRows] = useState(8);
   const [focusId, setFocusId] = useState("");
@@ -169,8 +175,7 @@ export function BoardGrid({
   useLayoutEffect(() => {
     if (!panel.current) return;
     const el = panel.current;
-    const update = () =>
-      setPanelRows(Math.ceil(el.clientHeight / (ROW + GAP)) + 3);
+    const update = () => setPanelRows(Math.ceil(el.clientHeight / STEP) + 3);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -205,14 +210,12 @@ export function BoardGrid({
     const cell = anchor && layout.get(anchor.id);
     if (cell && anchor)
       panel.current.scrollTop =
-        cell.y * (ROW + GAP) + list.current.offsetTop - anchor.offset;
+        cell.y * STEP + list.current.offsetTop - anchor.offset;
   }, [complete, key, count]);
   function remember() {
     if (!panel.current || !list.current) return;
     if (virtual)
-      setFirstRow(
-        Math.max(0, Math.floor(panel.current.scrollTop / (ROW + GAP)) - 2),
-      );
+      setFirstRow(Math.max(0, Math.floor(panel.current.scrollTop / STEP) - 2));
     if (!complete) return;
     const top = panel.current.getBoundingClientRect().top;
     const node = Array.from(list.current.children).find(
@@ -224,7 +227,7 @@ export function BoardGrid({
         offset: node.getBoundingClientRect().top - top,
       });
   }
-  const draggedCard = visible.find((c) => entity(c).id === d?.id);
+  const draggedCard = d && byId.get(d.id);
   const dragTitle = draggedCard ? entity(draggedCard).title : "";
   const statusNames = new Map(collection?.statuses.map((s) => [s.id, s.name]));
   return (
@@ -268,13 +271,24 @@ export function BoardGrid({
           aria-label={t("boards.gridView")}
           style={{
             gridTemplateColumns: `repeat(${count},minmax(0,1fr))`,
-            height: virtual ? rows * (ROW + GAP) - GAP : undefined,
+            height: virtual ? rows * STEP - GAP : undefined,
           }}
         >
-          {visible.map((card, i) => {
+          {displayed.map((baseCell, i) => {
+            const card = byId.get(baseCell.id)!;
             const v = entity(card),
               cell = layout.get(v.id)!,
-              size = value.sizeByCardId[v.id] ?? "small";
+              size =
+                cell.w === 1 && cell.h === 8
+                  ? "small"
+                  : cell.w === 1 && cell.h === 16
+                    ? clampedLarge.has(cell.id) &&
+                      !(d?.id === cell.id && d.edge)
+                      ? "large"
+                      : "medium"
+                    : cell.w === 2 && cell.h === 16
+                      ? "large"
+                      : "custom";
             if (
               virtual &&
               v.id !== d?.id &&
@@ -296,28 +310,26 @@ export function BoardGrid({
                 key={v.id}
                 data-id={v.id}
                 aria-posinset={i + 1}
-                aria-setsize={ids.length}
+                aria-setsize={displayed.length}
+                tabIndex={0}
+                onKeyDown={(e) => gesture.keyboard(e, v.id)}
+                onPointerDown={(e) => gesture.pointer(e, v.id)}
                 data-size={size}
                 className={
                   "board-grid-tile" +
-                  (d?.id === v.id ? " board-grid-destination" : "")
+                  (d?.id === v.id && !d.edge ? " board-grid-destination" : "")
                 }
                 style={position}
               >
-                <article onClick={(e) => openCardBody(e, href)}>
+                <article
+                  onClick={(e) => {
+                    if (surfaceTarget(e.target)) openCardBody(e, href);
+                  }}
+                >
                   <div className="board-grid-tools">
                     <span>
                       {t(card.kind === "task" ? "tasks.task" : "notes.note")}
                     </span>
-                    <button
-                      className="board-grid-handle"
-                      disabled={!enabled && d?.id !== v.id}
-                      aria-label={t("boards.gridMove", { title: v.title })}
-                      onPointerDown={(e) => gesture.pointer(e, v.id)}
-                      onKeyDown={(e) => gesture.keyboard(e, v.id)}
-                    >
-                      <GripVertical />
-                    </button>
                     <DropdownMenu.Root>
                       <DropdownMenu.Trigger asChild>
                         <button
@@ -331,18 +343,36 @@ export function BoardGrid({
                       <DropdownMenu.Portal>
                         <DropdownMenu.Content
                           onClick={(e) => e.stopPropagation()}
+                          onCloseAutoFocus={(e) => {
+                            if (menuFocus.current) {
+                              e.preventDefault();
+                              menuFocus.current.focus({ preventScroll: true });
+                              menuFocus.current = null;
+                            }
+                          }}
                           className="board-grid-menu"
                           align="end"
                         >
                           <DropdownMenu.Label>
-                            {t("boards.gridSize")}
+                            {size === "custom"
+                              ? t("boards.gridCustom")
+                              : t("boards.gridSize")}
                           </DropdownMenu.Label>
                           {sizes.map((s) => (
                             <DropdownMenu.CheckboxItem
+                              disabled={!enabled}
                               checked={size === s}
                               key={s}
                               onSelect={() =>
-                                act({ type: "resize", id: v.id, size: s })
+                                act({
+                                  type: "resizeCard",
+                                  preset: true,
+                                  id: v.id,
+                                  w: s === "large" ? 2 : 1,
+                                  h: s === "small" ? 8 : 16,
+                                  columns: count,
+                                  activeIds,
+                                })
                               }
                             >
                               {t(`boards.gridSize_${s}`)}
@@ -352,25 +382,32 @@ export function BoardGrid({
                             </DropdownMenu.CheckboxItem>
                           ))}
                           <DropdownMenu.Separator />
-                          {(["before", "after"] as const).map((side) => {
-                            const anchor =
-                              ids[i + (side === "before" ? -1 : 1)];
-                            return (
-                              <DropdownMenu.Item
-                                key={side}
-                                disabled={!enabled || !anchor}
-                                onSelect={() =>
-                                  act({ type: "move", id: v.id, anchor, side })
-                                }
-                              >
-                                {t(
-                                  side === "before"
-                                    ? "boards.gridBefore"
-                                    : "boards.gridAfter",
-                                )}
-                              </DropdownMenu.Item>
-                            );
-                          })}
+                          {(["move", "resize"] as const).map((mode) => (
+                            <DropdownMenu.Item
+                              key={mode}
+                              disabled={!enabled}
+                              onSelect={() => {
+                                menuFocus.current = Array.from(
+                                  list.current!.children,
+                                ).find(
+                                  (el) =>
+                                    (el as HTMLElement).dataset.id === v.id,
+                                ) as HTMLElement;
+                                gesture.begin(
+                                  v.id,
+                                  true,
+                                  mode === "resize" ? "corner" : undefined,
+                                );
+                              }}
+                            >
+                              {t(
+                                mode === "move"
+                                  ? "boards.gridMove"
+                                  : "boards.gridResize",
+                                { title: v.title },
+                              )}
+                            </DropdownMenu.Item>
+                          ))}
                         </DropdownMenu.Content>
                       </DropdownMenu.Portal>
                     </DropdownMenu.Root>
@@ -393,6 +430,18 @@ export function BoardGrid({
                     />
                   )}
                 </article>
+                {enabled &&
+                  (["right", "bottom", "corner"] as const).map((edge) => (
+                    <span
+                      key={edge}
+                      aria-hidden="true"
+                      data-resize-edge={edge}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        gesture.pointer(e, v.id, edge);
+                      }}
+                    />
+                  ))}
               </li>
             );
           })}
@@ -400,7 +449,7 @@ export function BoardGrid({
         {!cards?.length && !complete && !q.isError && (
           <div aria-hidden className="board-grid-skeleton" />
         )}
-        {complete && !visible.length && (
+        {complete && !displayed.length && (
           <div>
             {t(filtered ? "boards.gridNoMatches" : "boardCards.empty")}{" "}
             {!filtered && !readOnly && <CreateMenu boardId={boardId} />}
@@ -409,10 +458,12 @@ export function BoardGrid({
       </div>
       <span className="sr-only" aria-live="polite">
         {d
-          ? t("boards.gridPosition", {
+          ? t(d.edge ? "boards.gridDimensions" : "boards.gridPosition", {
               title: dragTitle,
-              position: d.index + 1,
-              total: ids.length,
+              position: geometry.findIndex((c) => c.id === d.id) + 1,
+              total: displayed.length,
+              width: layout.get(d.id)?.w,
+              height: layout.get(d.id)?.h,
             })
           : notice}
       </span>

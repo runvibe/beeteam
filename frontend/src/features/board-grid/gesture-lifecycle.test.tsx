@@ -5,20 +5,19 @@ import type {
   PointerEvent as ReactPointer,
 } from "react";
 import { useGesture } from "./gesture";
-import { pack } from "./layout";
 
 function harness() {
   const grid = document.createElement("ul"),
     panel = document.createElement("div"),
     origin = document.createElement("li"),
-    handle = document.createElement("button");
+    handle = document.createElement("article");
   origin.append(handle);
   grid.append(origin);
   panel.append(grid);
   document.body.append(panel);
   let width = 744;
   grid.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width, height: 180 }) as DOMRect;
+    ({ left: 0, top: -panel.scrollTop, width, height: 180 }) as DOMRect;
   panel.getBoundingClientRect = () => ({ top: 0, bottom: 500 }) as DOMRect;
   handle.setPointerCapture = vi.fn();
   handle.hasPointerCapture = () => false;
@@ -34,10 +33,13 @@ function harness() {
         { current: panel },
         action,
         cancel,
-        pack(
-          ids.map(() => "small"),
-          3,
-        ),
+        ids.map((id, i) => ({
+          id,
+          x: i % 3,
+          y: Math.floor(i / 3) * 8,
+          w: 1,
+          h: 8,
+        })),
         3,
         true,
       ),
@@ -50,23 +52,30 @@ function harness() {
         handleId,
       ),
     );
-  const start = () =>
+  const start = (pointerType = "mouse", button = 0, edge?: "corner") =>
     act(() =>
       hook.result.current.pointer(
         {
-          button: 0,
+          button,
+          pointerType,
           isPrimary: true,
           pointerId: 1,
           clientX: 10,
           clientY: 100,
           currentTarget: handle,
-        } as ReactPointer<HTMLButtonElement>,
+          target: handle,
+        } as unknown as ReactPointer<HTMLElement>,
         "a",
+        edge,
       ),
     );
-  const send = (type: string, x: number) =>
+  const send = (type: string, x: number, y = 100) =>
     act(() => {
-      const ev = new MouseEvent(type, { clientX: x, clientY: 100 });
+      const ev = new MouseEvent(type, {
+        bubbles: true,
+        clientX: x,
+        clientY: y,
+      });
       Object.defineProperty(ev, "pointerId", { value: 1 });
       handle.dispatchEvent(ev);
     });
@@ -77,6 +86,7 @@ function harness() {
     key,
     start,
     send,
+    origin,
     resize: () => {
       width = 600;
     },
@@ -97,16 +107,18 @@ it("retains a keyboard UUID pair over an unrelated refresh and defers drop until
     expect(h.action).not.toHaveBeenCalled();
     h.hook.rerender({ ids: ["d", "a", "b", "c"], complete: true });
     expect(h.action).toHaveBeenCalledWith({
-      type: "move",
+      type: "moveCard",
       id: "a",
-      anchor: "c",
-      side: "before",
+      x: 2,
+      y: 0,
+      columns: 3,
+      activeIds: ["d", "a", "b", "c"],
     });
   } finally {
     h.end();
   }
 });
-it.each(["a", "c"])("cancels when involved UUID %s disappears", (missing) => {
+it.each(["a", "b"])("cancels when involved UUID %s disappears", (missing) => {
   const h = harness();
   try {
     h.key(" ");
@@ -129,10 +141,12 @@ it("hit tests the last pointermove when pointerup precedes the next animation fr
     h.send("pointermove", 735);
     h.send("pointerup", 735);
     expect(h.action).toHaveBeenCalledWith({
-      type: "move",
+      type: "moveCard",
       id: "a",
-      anchor: "c",
-      side: "after",
+      x: 2,
+      y: 0,
+      columns: 3,
+      activeIds: ["a", "b", "c"],
     });
   } finally {
     h.end();
@@ -159,38 +173,147 @@ it("keeps the picked card when Tab moves focus to another handle", () => {
     h.key("ArrowRight", "b");
     h.key(" ", "b");
     expect(h.action).toHaveBeenCalledWith({
-      type: "move",
+      type: "moveCard",
       id: "a",
-      anchor: "c",
-      side: "before",
+      x: 1,
+      y: 0,
+      columns: 3,
+      activeIds: ["a", "b", "c"],
     });
   } finally {
     h.end();
   }
 });
-it.each([
-  [510, "c"],
-  [520, "d"],
-] as const)(
-  "uses reconciled cells after removal and release at %i",
-  (release, anchor) => {
+it.each(["pointercancel", "lostpointercapture", "Escape"])(
+  "discards the activated preview on %s",
+  (event) => {
     const h = harness();
     try {
-      h.hook.rerender({ ids: ["a", "b", "c", "d"], complete: true });
       h.start();
-      h.send("pointermove", 510);
-      expect(h.hook.result.current.drag?.anchor).toBe("c");
-      h.hook.rerender({ ids: ["a", "c", "d"], complete: true });
-      if (release !== 510) h.send("pointermove", release);
-      h.send("pointerup", release);
-      expect(h.action).toHaveBeenCalledWith({
-        type: "move",
-        id: "a",
-        anchor,
-        side: "before",
-      });
+      h.send("pointermove", 300);
+      expect(document.querySelector(".board-grid-preview")).toBeTruthy();
+      if (event === "Escape")
+        act(() =>
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+        );
+      else h.send(event, 300);
+      h.send("pointerup", 500);
+      expect(h.action).not.toHaveBeenCalled();
+      expect(document.querySelector(".board-grid-preview")).toBeNull();
     } finally {
       h.end();
     }
   },
 );
+
+it("keeps short clicks, non-primary buttons and pre-hold touch scrolling free of layout writes", () => {
+  const h = harness();
+  try {
+    h.start();
+    h.send("pointermove", 15);
+    h.send("pointerup", 15);
+    for (const button of [1, 2]) {
+      h.start("mouse", button);
+      h.send("pointermove", 300);
+      h.send("pointerup", 300);
+    }
+    vi.useFakeTimers();
+    h.start("touch");
+    h.send("pointermove", 25);
+    act(() => vi.advanceTimersByTime(260));
+    h.send("pointerup", 300);
+    expect(h.action).not.toHaveBeenCalled();
+    expect(h.hook.result.current.drag).toBeNull();
+  } finally {
+    vi.useRealTimers();
+    h.end();
+  }
+});
+it("arms a stationary touch at 250 ms, then drops once", () => {
+  const h = harness();
+  vi.useFakeTimers();
+  try {
+    h.start("touch");
+    act(() => vi.advanceTimersByTime(249));
+    expect(h.hook.result.current.drag).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(h.hook.result.current.drag?.id).toBe("a");
+    h.send("pointerup", 300);
+    expect(h.action).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+    h.end();
+  }
+});
+it("resizes immediately from a corner and commits the release cell", () => {
+  const h = harness();
+  try {
+    h.start("touch", 0, "corner");
+    expect(h.hook.result.current.drag?.edge).toBe("corner");
+    h.send("pointermove", 260);
+    h.send("pointerup", 530);
+    expect(h.action).toHaveBeenCalledWith({
+      type: "resizeCard",
+      id: "a",
+      w: 3,
+      h: 8,
+      columns: 3,
+      activeIds: ["a", "b", "c"],
+    });
+  } finally {
+    h.end();
+  }
+});
+
+it("autoscrolls over unmounted rows with a stationary pointer", () => {
+  vi.useFakeTimers();
+  const h = harness();
+  try {
+    const ids = ["a", ...Array.from({ length: 999 }, (_, i) => String(i))];
+    h.hook.rerender({ ids, complete: true });
+    h.start();
+    h.send("pointermove", 60, 495);
+    const before = h.hook.result.current.operation;
+    act(() => vi.advanceTimersByTime(1200));
+    h.send("pointerup", 60, 495);
+    expect(h.action.mock.calls[0][0].y).toBeGreaterThan(
+      before?.type === "move" ? before.y : 0,
+    );
+    expect(h.action.mock.calls[0][0].activeIds).toHaveLength(1000);
+  } finally {
+    h.end();
+    vi.useRealTimers();
+  }
+});
+
+it("leaves the following link click usable after an activated gesture is cancelled", () => {
+  const h = harness();
+  const anchor = document.createElement("a");
+  h.origin.append(anchor);
+  try {
+    h.start();
+    h.send("pointermove", 300);
+    h.send("pointercancel", 300);
+    const click = () =>
+      new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        detail: 1,
+        ctrlKey: true,
+      });
+    expect(h.origin.dispatchEvent(click())).toBe(false);
+    anchor.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    expect(anchor.dispatchEvent(click())).toBe(true);
+  } finally {
+    h.end();
+  }
+});
+it("removes the preview and ignores the subsequent release after navigation unmounts the grid", () => {
+  const h = harness();
+  h.start();
+  h.send("pointermove", 300);
+  h.end();
+  h.send("pointerup", 500);
+  expect(document.querySelector(".board-grid-preview")).toBeNull();
+  expect(h.action).not.toHaveBeenCalled();
+});
