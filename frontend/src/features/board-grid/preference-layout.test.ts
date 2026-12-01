@@ -126,3 +126,31 @@ it("fits the Large shortcut at the right border and remembers its intent at one 
   const medium = apply(narrow, { ...preset, w: 1, columns: 1 });
   expect(narrowLargeIds(validate(medium), 1).has(b)).toBe(false);
 });
+
+it("preserves pinned gaps both during and after a stationary or clamped edge resize", () => {
+  const p = apply(initial(), {
+    type: "moveCard",
+    id: a,
+    x: 0,
+    y: 24,
+    columns: 1,
+    activeIds: [a],
+  });
+  const activeIds = [a, b],
+    base = layoutForColumns(p, activeIds, 1);
+  expect(base.map((c) => c.y)).toEqual([24, 32]);
+  for (const w of [1, 2]) {
+    const shown = preview(base, { type: "resize", id: b, w, h: 8 }, 1);
+    const committed = apply(p, {
+      type: "resizeCard",
+      id: b,
+      w,
+      h: 8,
+      columns: 1,
+      activeIds,
+    });
+    expect(shown).toEqual(base);
+    expect(layoutForColumns(committed, activeIds, 1)).toEqual(shown);
+    expect(committed).toBe(p);
+  }
+});

@@ -1,6 +1,11 @@
 [
   {
     "file": "src/features/board-grid/gesture.ts",
+    "text": "Enter",
+    "reason": "KeyboardEvent.key value for confirming a grid gesture."
+  },
+  {
+    "file": "src/features/board-grid/gesture.ts",
     "text": "Escape",
     "reason": "KeyboardEvent.key value for cancelling a grid gesture."
   },

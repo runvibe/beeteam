@@ -70,6 +70,15 @@ export function preview(
   operation: LayoutOperation,
   columns: number,
 ): Layout {
-  if (!layout.some((item) => item.id === operation.id)) return [...layout];
+  const active = layout.find((item) => item.id === operation.id);
+  if (!active) return [...layout];
+  if (
+    operation.type === "resize" &&
+    !operation.preset &&
+    integer(operation.w, 1, Math.max(1, columns - active.x)) === active.w &&
+    integer(operation.h, 8, 64) === active.h
+  )
+    return [...layout];
+
   return compact(layout, columns, operation);
 }
