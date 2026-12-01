@@ -18,17 +18,17 @@
 - No source file >1000lines. Keep DTO/service/repository layering. No product database resets, process restart or push. Preserve untracked docs/plans/bee-team-desktop.md.
 
 ## Task 1: Independent persistence and geometry
-- [ ] Add failing tests for v2→v3 migration, mode independence, one-time Free initialization, negative coords/zoom validation, archived retention and camera/card concurrent intent replay.
-- [ ] Implement free geometry/preferences module and operations in board-grid; extend order.ts and native DTO/repository validation, keep existing use-preferences queue.
-- [ ] Pure helpers for initialization, free operation application, fit/cursor zoom and viewport culling; export explicit UI contracts.
-- [ ] Focused frontend/native preference tests and typecheck; commit and report.
+- [x] Add failing tests for v2→v3 migration, mode independence, one-time Free initialization, negative coords/zoom validation, archived retention and camera/card concurrent intent replay.
+- [x] Implement free geometry/preferences module and operations in board-grid; extend order.ts and native DTO/repository validation, keep existing use-preferences queue.
+- [x] Pure helpers for initialization, free operation application, fit/cursor zoom and viewport culling; export explicit UI contracts.
+- [x] Focused frontend/native preference tests and typecheck; commit and report.
 
 ## Task 2: Modes, canvas and animated automatic placement
-- [ ] Share card markup/menus, collection and toolbar; separate Free canvas, pointer/camera hooks, and Auto placement/animation. Wire persisted mode and guarded first initialization only with full collection/measured width.
-- [ ] Implement exact interactions and scale-correct pointer/resize/keyboard/cancel/filtered behavior; nearest-neighbor auto drop and reduced-motion animation.
-- [ ] Test links, navigation, cancelled gesture/mode switch, same-frame release, zero domain writes, zoom anchor, no cross-mode mutation, viewport culling and reload.
-- [ ] PT/EN translations, README/CHANGELOG; focused tests/typecheck/i18n; commit/report.
+- [x] Share card markup/menus, collection and toolbar; separate Free canvas, pointer/camera hooks, and Auto placement/animation. Wire persisted mode and guarded first initialization only with full collection/measured width.
+- [x] Implement exact interactions and scale-correct pointer/resize/keyboard/cancel/filtered behavior; nearest-neighbor auto drop and reduced-motion animation.
+- [x] Test links, navigation, cancelled gesture/mode switch, same-frame release, zero domain writes, zoom anchor, no cross-mode mutation, viewport culling and reload.
+- [x] PT/EN translations, README/CHANGELOG; focused tests/typecheck/i18n; commit/report.
 
 ## Task 3: Integrated verification
-- [ ] Independent task and final review, real browser/native persistence tests with isolated data,1000-card bounded DOM, both mode round trips.
-- [ ] Stable full frontend suite, embedded build, cargo build/test on isolated databases and desktop tests. Monitor disk; no simultaneous source edits during full suite. Commit evidence.
+- [x] Independent task and final review, real browser/native persistence tests with isolated data,1000-card bounded DOM, both mode round trips.
+- [x] Stable full frontend suite, embedded build, cargo build/library tests and desktop tests; full PostgreSQL integration blocked by WSL startup failure (see evidence). Monitor disk; no simultaneous source edits during full suite. Commit evidence.
