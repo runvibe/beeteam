@@ -28,7 +28,33 @@ export function insertion(boxes: Box[], x: number, y: number) {
   }
   return index;
 }
-type Drag = { id: string; index: number; keyboard: boolean };
+type Drag = {
+  id: string;
+  index: number;
+  keyboard: boolean;
+  anchor: string | null;
+  side: "before" | "after";
+};
+function target(
+  ids: string[],
+  id: string,
+  index: number,
+  keyboard: boolean,
+): Drag {
+  const others = ids.filter((item) => item !== id);
+  return {
+    id,
+    index,
+    keyboard,
+    anchor: others[index] ?? others.at(-1) ?? null,
+    side: index === others.length ? "after" : "before",
+  };
+}
+function resolvedIndex(d: Drag, ids: string[]) {
+  if (!d.anchor) return 0;
+  const i = ids.indexOf(d.anchor);
+  return i - Number(ids.indexOf(d.id) < i) + Number(d.side === "after");
+}
 export function useGesture(
   ids: string[],
   enabled: boolean,
@@ -38,21 +64,27 @@ export function useGesture(
   onCancel: () => void,
   cells: Cell[],
   columnCount: number,
+  allowed: boolean,
 ) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const current = useRef<Drag | null>(null),
     cleanup = useRef<() => void>(() => {});
-  const live = useRef({ ids, enabled, act, onCancel });
-  live.current = { ids, enabled, act, onCancel };
+  const pendingDrop = useRef(false);
+  const live = useRef({ ids, enabled, allowed, act, onCancel, columnCount });
+  live.current = { ids, enabled, allowed, act, onCancel, columnCount };
   const put = (d: Drag | null) => {
     current.current = d;
     setDrag(d);
   };
   const cancel = () => {
+    pendingDrop.current = false;
     cleanup.current();
     put(null);
   };
-  const baseline = useRef<string[]>([]);
+  const interrupted = () => {
+    cancel();
+    live.current.onCancel();
+  };
   const releaseClickGuard = useRef<() => void>(() => {});
   function guardActivatedClick() {
     releaseClickGuard.current();
@@ -72,21 +104,27 @@ export function useGesture(
     releaseClickGuard.current = release;
   }
   function commit() {
-    const d = current.current,
-      others = baseline.current.filter((id) => id !== d?.id);
-    const anchor = d && (others[d.index] ?? others.at(-1));
+    const d = current.current;
+    if (!d) return;
     if (
-      d &&
-      anchor &&
-      live.current.enabled &&
-      live.current.ids.includes(d.id) &&
-      live.current.ids.includes(anchor)
-    )
+      !live.current.allowed ||
+      !live.current.ids.includes(d.id) ||
+      (d.anchor && !live.current.ids.includes(d.anchor))
+    ) {
+      interrupted();
+      return;
+    }
+    if (!live.current.enabled) {
+      pendingDrop.current = true;
+      cleanup.current();
+      return;
+    }
+    if (d.anchor)
       live.current.act({
         type: "move",
         id: d.id,
-        anchor,
-        side: d.index === others.length ? "after" : "before",
+        anchor: d.anchor,
+        side: d.side,
       });
     cancel();
   }
@@ -98,37 +136,45 @@ export function useGesture(
     [],
   );
   useEffect(() => {
-    if (
-      current.current &&
-      (!enabled || ids.join() !== baseline.current.join())
-    ) {
-      cancel();
-      live.current.onCancel();
-    }
-  }, [ids, enabled]);
-  function keyboard(e: KeyboardEvent, id: string) {
-    if (!enabled) return;
     const d = current.current;
+    if (!d) return;
+    if (
+      !allowed ||
+      !ids.includes(d.id) ||
+      (d.anchor && !ids.includes(d.anchor))
+    )
+      interrupted();
+    else if (enabled && pendingDrop.current) commit();
+  }, [ids, enabled, allowed]);
+  function keyboard(e: KeyboardEvent, id: string) {
+    const d = current.current;
+    if (!enabled && !d) return;
     if (e.key === " ") {
       e.preventDefault();
       if (d) commit();
       else {
-        baseline.current = ids;
-        put({ id, index: ids.indexOf(id), keyboard: true });
+        put(target(ids, id, ids.indexOf(id), true));
       }
     } else if (d && e.key === "Escape") {
       e.preventDefault();
       cancel();
-    } else if (d && e.key.startsWith("Arrow")) {
+    } else if (d && !pendingDrop.current && e.key.startsWith("Arrow")) {
       e.preventDefault();
       const forward = ["ArrowDown", "ArrowRight"].includes(e.key);
-      put({
-        ...d,
-        index: Math.max(
-          0,
-          Math.min(ids.length - 1, d.index + (forward ? 1 : -1)),
+      put(
+        target(
+          ids,
+          id,
+          Math.max(
+            0,
+            Math.min(
+              ids.length - 1,
+              resolvedIndex(d, ids) + (forward ? 1 : -1),
+            ),
+          ),
+          true,
         ),
-      });
+      );
     }
   }
   function pointer(e: PointerEvent<HTMLButtonElement>, id: string) {
@@ -141,7 +187,6 @@ export function useGesture(
     )
       return;
     cleanup.current();
-    baseline.current = ids;
     const grid = container.current,
       panel = scroller.current,
       handle = e.currentTarget,
@@ -170,6 +215,20 @@ export function useGesture(
       frame = 0,
       preview: HTMLElement | undefined,
       ghost: HTMLElement | undefined;
+    function hit(px: number, py: number) {
+      const r = grid.getBoundingClientRect();
+      if (
+        r.width !== surface.width ||
+        columnCount !== live.current.columnCount
+      ) {
+        interrupted();
+        return false;
+      }
+      const index = insertion(boxes, px - r.left, py - r.top);
+      if (current.current?.index !== index || !current.current)
+        put(target(ids, id, index, false));
+      return true;
+    }
     function tick() {
       if (!preview) return;
       const bounds = panel.getBoundingClientRect();
@@ -180,9 +239,7 @@ export function useGesture(
             ? Math.ceil((y - bounds.bottom + 48) / 4)
             : 0;
       panel.scrollTop += Math.max(-24, Math.min(24, scroll));
-      const r = grid.getBoundingClientRect(),
-        index = insertion(boxes, x - r.left, y - r.top);
-      if (current.current?.index !== index) put({ id, index, keyboard: false });
+      if (!hit(x, y)) return;
       preview.style.transform = `translate3d(${x - startX}px,${y - startY}px,0)`;
       frame = requestAnimationFrame(tick);
     }
@@ -191,10 +248,7 @@ export function useGesture(
       x = ev.clientX;
       y = ev.clientY;
       if (!preview && Math.hypot(x - startX, y - startY) >= 5) {
-        if (
-          !live.current.enabled ||
-          baseline.current.join() !== live.current.ids.join()
-        ) {
+        if (!live.current.enabled || !live.current.ids.includes(id)) {
           cancel();
           return;
         }
@@ -231,7 +285,7 @@ export function useGesture(
         });
         panel.append(ghost);
         document.body.append(preview);
-        put({ id, index: ids.indexOf(id), keyboard: false });
+        put(target(ids, id, ids.indexOf(id), false));
         tick();
       }
     }
@@ -239,15 +293,7 @@ export function useGesture(
       if (ev.pointerId === pid) {
         if (preview) {
           cancelAnimationFrame(frame);
-          if (ev.clientX !== x || ev.clientY !== y) {
-            const r = grid.getBoundingClientRect();
-            put({
-              id,
-              index: insertion(boxes, ev.clientX - r.left, ev.clientY - r.top),
-              keyboard: false,
-            });
-          }
-          commit();
+          if (hit(ev.clientX, ev.clientY)) commit();
         } else cancel();
       }
     }
@@ -277,5 +323,10 @@ export function useGesture(
       if (handle.hasPointerCapture(pid)) handle.releasePointerCapture(pid);
     };
   }
-  return { drag, pointer, keyboard };
+  const resolved = drag ? resolvedIndex(drag, ids) : 0;
+  return {
+    drag: drag && drag.index !== resolved ? { ...drag, index: resolved } : drag,
+    pointer,
+    keyboard,
+  };
 }

@@ -129,6 +129,7 @@ export function BoardGrid({
     () => setNotice(t("boards.gridCancelled")),
     baseCells,
     count,
+    !filtered && !q.isError,
   );
   const d = gesture.drag;
   const layout = useMemo(() => {
@@ -191,6 +192,7 @@ export function BoardGrid({
       !complete ||
       !panel.current ||
       !list.current ||
+      count !== columns(list.current.clientWidth, window.innerWidth) ||
       restored.current === key
     )
       return;
@@ -315,7 +317,7 @@ export function BoardGrid({
                     </span>
                     <button
                       className="board-grid-handle"
-                      disabled={!enabled}
+                      disabled={!enabled && d?.id !== v.id}
                       aria-label={t("boards.gridMove", { title: v.title })}
                       onPointerDown={(e) => gesture.pointer(e, v.id)}
                       onKeyDown={(e) => gesture.keyboard(e, v.id)}
