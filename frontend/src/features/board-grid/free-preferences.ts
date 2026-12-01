@@ -14,6 +14,7 @@ import type { Preferences } from "./order";
 
 type Seed = { activeIds: readonly string[]; columns: number; width: number };
 export type FreeOperation =
+  | {type:"placeConvertedNote";id:string;frame:FreeCard}
   | { type: "setGridMode"; mode: "auto" }
   | ({ type: "setGridMode"; mode: "free" } & Seed)
   | ({ type: "ensureFreeCards" } & Seed)
@@ -93,6 +94,10 @@ export function applyFree(p: Preferences, op: FreeOperation): Preferences {
   let freeLayout = p.freeLayout,
     gridMode = p.gridMode ?? "auto";
   switch (op.type) {
+    case "placeConvertedNote":
+      if (!freeLayout || freeLayout.cards[op.id]) return p;
+      freeLayout={...freeLayout,cards:{...freeLayout.cards,[op.id]:normalizeFreeCard(op.frame)}};
+      break;
     case "setGridMode":
       gridMode = op.mode;
       if (op.mode === "free") freeLayout = seed(p, op);

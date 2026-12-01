@@ -3501,6 +3501,36 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    TextActor:
+      type: object
+      additionalProperties: false
+      properties:
+        actorKind:
+          type: string
+          enum:
+            - human
+            - agent
+        actorId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      required:
+        - actorKind
+        - actorId
+      if:
+        properties:
+          actorKind:
+            const: human
+      then:
+        properties:
+          actorId:
+            type: "null"
+      else:
+        properties:
+          actorId:
+            type: string
     TextStyle:
       type: object
       additionalProperties: false
@@ -3633,36 +3663,36 @@ components:
           type: string
           format: date-time
         archivedAt:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: date-time
         deletedAt:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: date-time
         createdBy:
-          $ref: "#/components/schemas/DeclaredActor"
+          $ref: "#/components/schemas/TextActor"
         updatedBy:
-          $ref: "#/components/schemas/DeclaredActor"
+          $ref: "#/components/schemas/TextActor"
         convertedAt:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: date-time
         convertedNoteId:
-          anyOf:
-            - type: string
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         conversionId:
-          anyOf:
-            - type: string
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
       required:
         - id
         - boardId
@@ -3705,36 +3735,36 @@ components:
           type: string
           format: date-time
         archivedAt:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: date-time
         deletedAt:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: date-time
         createdBy:
-          $ref: "#/components/schemas/DeclaredActor"
+          $ref: "#/components/schemas/TextActor"
         updatedBy:
-          $ref: "#/components/schemas/DeclaredActor"
+          $ref: "#/components/schemas/TextActor"
         convertedAt:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: date-time
         convertedNoteId:
-          anyOf:
-            - type: string
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         conversionId:
-          anyOf:
-            - type: string
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
-            - type: "null"
+          type:
+            - string
+            - "null"
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         preview:
           type: string
         previewTruncated:
@@ -3773,9 +3803,9 @@ components:
         hasMore:
           type: boolean
         nextOffset:
-          anyOf:
-            - type: integer
-            - type: "null"
+          type:
+            - integer
+            - "null"
       required:
         - items
         - total

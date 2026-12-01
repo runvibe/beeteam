@@ -76,6 +76,7 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
             Uuid::now_v7(),
             json!({"boardId":board,"statusId":status,"position":"00000000000000000000","title":"Notes","contentFormat":"markdown","content":"# Olá\r\n\r\n<script>x</script>","excerpt":"Olá","createdBy":{"actorKind":"human","actorId":null}}),
         ),
+        ("board_texts",Uuid::now_v7(),json!({"boardId":board,"content":"literal <script> **text**","style":{"fontSize":20,"fontWeight":400,"align":"left","color":"default"},"frame":{"x":-24,"y":36,"w":336,"h":144,"z":3},"convertedAt":null,"convertedNoteId":null,"conversionId":null})),
         // Child intentionally precedes parent in JSONL; restore must topologically order it.
         (
             "tasks",

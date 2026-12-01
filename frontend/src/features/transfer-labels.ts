@@ -34,6 +34,7 @@ const stages: Record<string, string> = {
   boards: "transfer.stage.boards",
   tasks: "transfer.stage.tasks",
   notes: "transfer.stage.notes",
+  board_texts: "transfer.stage.board_texts",
   statuses: "transfer.stage.statuses",
   comments: "transfer.stage.comments",
   plans: "transfer.stage.plans",

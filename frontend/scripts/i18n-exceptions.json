@@ -423,5 +423,25 @@
     "file": "src/features/notes/source-adapter.ts",
     "text": "Tab",
     "reason": "CodeMirror keyboard binding token, not displayed copy."
+  },
+  {
+    "file": "src/features/board-text/free-board.tsx",
+    "text": "Escape",
+    "reason": "DOM KeyboardEvent key identifier, not a user-facing label."
+  },
+  {
+    "file": "src/features/board-text/free-board.tsx",
+    "text": "Enter",
+    "reason": "DOM KeyboardEvent key identifier, not a user-facing label."
+  },
+  {
+    "file": "src/features/board-text/text-item.tsx",
+    "text": "Escape",
+    "reason": "DOM KeyboardEvent key identifier, not a user-facing label."
+  },
+  {
+    "file": "src/features/board-text/text-item.tsx",
+    "text": "Enter",
+    "reason": "DOM KeyboardEvent key identifier, not a user-facing label."
   }
 ]

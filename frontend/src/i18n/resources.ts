@@ -1,3 +1,5 @@
+import boardTextEn from "./catalogs/board-text.en.json";
+import boardTextPt from "./catalogs/board-text.pt.json";
 import draftsEn from "./catalogs/drafts.en.json";
 import draftsPt from "./catalogs/drafts.pt.json";
 import boardCardsEn from "./catalogs/board-cards.en.json";
@@ -44,6 +46,7 @@ export const resources = {
       agents: agentsEn,
       creation: creationEn,
       notes: notesEn,
+      boardText: boardTextEn,
       chat: chatEn,
       managed: managedEn,
       boards: boardsEn,
@@ -68,6 +71,7 @@ export const resources = {
       agents: agentsPt,
       creation: creationPt,
       notes: notesPt,
+      boardText: boardTextPt,
       chat: chatPt,
       managed: managedPt,
       boards: boardsPt,

@@ -1,10 +1,10 @@
 import { t } from "@/i18n";
 import { runtimeConfig } from "../runtime";
 
-export type DraftKind = "agent" | "team" | "board" | "task" | "note";
+export type DraftKind = "agent" | "team" | "board" | "task" | "note" | "board-text";
 export type DraftSummary = {
   id: string;
-  workflow: "manual-creation" | "note" | "task-move" | "unknown";
+  workflow: "manual-creation" | "note" | "task-move" | "board-text" | "unknown";
   title: string;
   boardId?: string;
   noteId?: string;
@@ -28,7 +28,7 @@ declare global {
     __BEE_LOCAL_DRAFT_SCOPE__?: string;
   }
 }
-const kinds = new Set(["agent", "team", "board", "task", "note"]);
+const kinds = new Set(["agent", "team", "board", "task", "note", "board-text"]);
 const maxBytes = 8 * 1024 * 1024;
 const listPageSize = 100;
 
@@ -55,7 +55,7 @@ function readSummary(value: unknown): DraftSummary {
   if (!row || typeof row.id !== "string")
     throw new Error(t("errors.theApiReturnedAnInvalidResponse"));
   const workflow =
-    row.workflow === "manual-creation" || row.workflow === "note" || row.workflow === "task-move"
+    row.workflow === "manual-creation" || row.workflow === "note" || row.workflow === "task-move" || row.workflow === "board-text"
       ? row.workflow
       : "unknown";
   const boardId = preview(row.boardId);
@@ -117,6 +117,7 @@ export function summarizeDraft(id: string, value: unknown): DraftSummary {
   const buffer = object(record?.buffer);
   const boardId = preview(record?.boardId);
   if (!record || !buffer || boardId === undefined) return base;
+  if (record.format === "board-text") return {...base, workflow:"board-text", boardId, title:preview(buffer.content) ?? "", dirty:record.dirty === true, pending:!!object(record.pending), corrupt:false};
   const noteId = preview(record.noteId);
   const operationOnly = record.operationOnly === true;
   return {

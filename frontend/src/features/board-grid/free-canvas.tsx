@@ -1,3 +1,4 @@
+import type {ReactNode, KeyboardEvent} from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { BoardCard } from "@/api/notes";
 import { locale, t } from "@/i18n";
@@ -28,7 +29,9 @@ export function FreeCanvas({
   complete,
   enabled,
   act,
+  texts,
 }: {
+  texts?: {complete:boolean;frames:import("./free-geometry").FreeCard[];placing:boolean;create:(x:number,y:number)=>void;controls:(center:()=>void)=>ReactNode;render:(camera:Camera)=>ReactNode;key:(e:KeyboardEvent)=>void};
   layout: FreeLayout;
   ids: string[];
   byId: Map<string, BoardCard>;
@@ -83,6 +86,7 @@ export function FreeCanvas({
     const observer = new ResizeObserver(update);
     observer.observe(el);
     function wheel(e: WheelEvent) {
+      if ((e.target as HTMLElement).closest("textarea,[data-text-toolbar]")) return;
       e.preventDefault();
       const c = latest.current,
         r = el.getBoundingClientRect();
@@ -111,10 +115,10 @@ export function FreeCanvas({
     save(zoomAt(camera, scale, size.w / 2, size.h / 2));
   }
   function fit() {
-    if (!complete || !size.w || !size.h) return;
+    if (!complete || (texts && !texts.complete) || !size.w || !size.h) return;
     save(
       fitCamera(
-        ids.flatMap((id) => (layout.cards[id] ? [layout.cards[id]] : [])),
+        [...ids.flatMap((id) => (layout.cards[id] ? [layout.cards[id]] : [])),...(texts?.frames??[])],
         size.w,
         size.h,
       ),
@@ -127,6 +131,7 @@ export function FreeCanvas({
   return (
     <>
       <div className="board-free-controls">
+        {texts?.controls(()=>texts.create((size.w/2-camera.x)/camera.scale,(size.h/2-camera.y)/camera.scale))}
         <button
           aria-label={t("boards.gridZoomOut")}
           onClick={() => zoom(camera.scale / 1.25)}
@@ -146,7 +151,7 @@ export function FreeCanvas({
           +
         </button>
         <button onClick={() => zoom(1)}>100%</button>
-        <button disabled={!complete || !size.w || !size.h} onClick={fit}>
+        <button disabled={!complete || (texts && !texts.complete) || !size.w || !size.h} onClick={fit}>
           {t("boards.gridFit")}
         </button>
       </div>
@@ -171,7 +176,10 @@ export function FreeCanvas({
               .id ?? "",
           )
         }
+        onDoubleClick={(e)=>{if(texts&&(e.target===e.currentTarget||(e.target as HTMLElement).classList.contains("board-free-world"))){const r=e.currentTarget.getBoundingClientRect();texts.create((e.clientX-r.left-camera.x)/camera.scale,(e.clientY-r.top-camera.y)/camera.scale);}}}
         onPointerDown={(e) => {
+          if((e.target as HTMLElement).closest("[data-board-text]")) return;
+          if(texts?.placing&&(e.target===e.currentTarget||(e.target as HTMLElement).classList.contains("board-free-world"))){const r=e.currentTarget.getBoundingClientRect();texts.create((e.clientX-r.left-camera.x)/camera.scale,(e.clientY-r.top-camera.y)/camera.scale);e.preventDefault();return;}
           if (!surfaceTarget(e.target) && !dragHandleTarget(e.target)) return;
           const el = e.target as HTMLElement,
             id = el.closest<HTMLElement>("[data-id]")?.dataset.id;
@@ -191,6 +199,7 @@ export function FreeCanvas({
           );
         }}
         onKeyDown={(e) => {
+          texts?.key(e);if(e.defaultPrevented||(e.target as HTMLElement).closest("[data-board-text]"))return;
           if (e.ctrlKey || e.metaKey || e.altKey || !surfaceTarget(e.target))
             return;
           const id = (e.target as HTMLElement).closest<HTMLElement>("[data-id]")
@@ -227,6 +236,7 @@ export function FreeCanvas({
             transform: `translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`,
           }}
         >
+          {texts?.render(camera)}
           {mounted.map((id) => {
             const active = gesture.draft?.id === id;
             const c = active ? gesture.draft!.card : layout.cards[id],

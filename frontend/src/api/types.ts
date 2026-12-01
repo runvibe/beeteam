@@ -109,6 +109,7 @@ export interface BeeApi {
   leaderChat?: import("./leader-chat").LeaderChatApi;
   manualCreation?: import("./manual-creation").ManualCreationApi;
   moveTaskManually?: (taskId: string, input: ManualTaskMove, version: number, key: string) => Promise<Task>;
+  boardTexts?: import("./board-texts").BoardTextsApi;
   notes?: import("./notes").NotesApi;
   createComment(taskId:string,input:{body:string;mentionedAgentIds?:string[]},version:number,idempotencyKey:string):Promise<Resources["comments"]>;
   sessionDeliveries(taskId:string,commentId?:string,signal?:AbortSignal):Promise<Page<import("./generated/kanban/SessionDelivery").SessionDelivery>>;

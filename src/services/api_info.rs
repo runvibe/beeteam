@@ -12,6 +12,7 @@ impl ApiInfoService {
             "roles.worker",
             "boards.notes",
             "boards.mixed-order",
+            "boards.free-text",
             "creation.direct-human",
             "conversations.archive",
             "teams.role-icons",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Write and style text directly on the Free board, with recoverable autosave, text-only undo/redo, grid-aligned movement and resizing, and atomic conversion into a note. Texts are available through HTTP/MCP and included in portable exports.
+
 - Move Grid cards using a dedicated top drag bar in both Auto-organize and Free modes; card bodies remain available for text selection and normal interaction.
 
 - Snap Free canvas card moves and resizing to a visible, zoom-aware grid without moving neighboring cards or compacting empty space.

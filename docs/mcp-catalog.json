@@ -278,14 +278,10 @@
             "additionalProperties": false,
             "properties": {
               "archivedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "boardId": {
@@ -299,38 +295,26 @@
                 "x-maxBytes": 65536
               },
               "conversionId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedNoteId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "createdAt": {
@@ -338,53 +322,56 @@
                 "type": "string"
               },
               "createdBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "deletedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "frame": {
@@ -488,43 +475,50 @@
                 "type": "string"
               },
               "updatedBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "version": {
                 "minimum": 1,
@@ -773,14 +767,10 @@
             "additionalProperties": false,
             "properties": {
               "archivedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "boardId": {
@@ -794,38 +784,26 @@
                 "x-maxBytes": 65536
               },
               "conversionId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedNoteId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "createdAt": {
@@ -833,53 +811,56 @@
                 "type": "string"
               },
               "createdBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "deletedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "frame": {
@@ -983,43 +964,50 @@
                 "type": "string"
               },
               "updatedBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "version": {
                 "minimum": 1,
@@ -1363,14 +1351,10 @@
                 "additionalProperties": false,
                 "properties": {
                   "archivedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "boardId": {
@@ -1384,38 +1368,26 @@
                     "x-maxBytes": 65536
                   },
                   "conversionId": {
-                    "anyOf": [
-                      {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "convertedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "convertedNoteId": {
-                    "anyOf": [
-                      {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "createdAt": {
@@ -1423,53 +1395,56 @@
                     "type": "string"
                   },
                   "createdBy": {
-                    "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                    "oneOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "type": "null"
-                          },
-                          "actorKind": {
-                            "const": "human"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "format": "uuid",
-                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                            "type": "string"
-                          },
-                          "actorKind": {
-                            "const": "agent"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
+                    "additionalProperties": false,
+                    "else": {
+                      "properties": {
+                        "actorId": {
+                          "type": "string"
+                        }
                       }
-                    ]
+                    },
+                    "if": {
+                      "properties": {
+                        "actorKind": {
+                          "const": "human"
+                        }
+                      }
+                    },
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "actorKind": {
+                        "enum": [
+                          "human",
+                          "agent"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "then": {
+                      "properties": {
+                        "actorId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "type": "object"
                   },
                   "deletedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "frame": {
@@ -1573,43 +1548,50 @@
                     "type": "string"
                   },
                   "updatedBy": {
-                    "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                    "oneOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "type": "null"
-                          },
-                          "actorKind": {
-                            "const": "human"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "format": "uuid",
-                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                            "type": "string"
-                          },
-                          "actorKind": {
-                            "const": "agent"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
+                    "additionalProperties": false,
+                    "else": {
+                      "properties": {
+                        "actorId": {
+                          "type": "string"
+                        }
                       }
-                    ]
+                    },
+                    "if": {
+                      "properties": {
+                        "actorKind": {
+                          "const": "human"
+                        }
+                      }
+                    },
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "actorKind": {
+                        "enum": [
+                          "human",
+                          "agent"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "then": {
+                      "properties": {
+                        "actorId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "type": "object"
                   },
                   "version": {
                     "minimum": 1,
@@ -1962,14 +1944,10 @@
                 "additionalProperties": false,
                 "properties": {
                   "archivedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "boardId": {
@@ -1983,38 +1961,26 @@
                     "x-maxBytes": 65536
                   },
                   "conversionId": {
-                    "anyOf": [
-                      {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "convertedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "convertedNoteId": {
-                    "anyOf": [
-                      {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "createdAt": {
@@ -2022,53 +1988,56 @@
                     "type": "string"
                   },
                   "createdBy": {
-                    "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                    "oneOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "type": "null"
-                          },
-                          "actorKind": {
-                            "const": "human"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "format": "uuid",
-                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                            "type": "string"
-                          },
-                          "actorKind": {
-                            "const": "agent"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
+                    "additionalProperties": false,
+                    "else": {
+                      "properties": {
+                        "actorId": {
+                          "type": "string"
+                        }
                       }
-                    ]
+                    },
+                    "if": {
+                      "properties": {
+                        "actorKind": {
+                          "const": "human"
+                        }
+                      }
+                    },
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "actorKind": {
+                        "enum": [
+                          "human",
+                          "agent"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "then": {
+                      "properties": {
+                        "actorId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "type": "object"
                   },
                   "deletedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "frame": {
@@ -2172,43 +2141,50 @@
                     "type": "string"
                   },
                   "updatedBy": {
-                    "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                    "oneOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "type": "null"
-                          },
-                          "actorKind": {
-                            "const": "human"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "format": "uuid",
-                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                            "type": "string"
-                          },
-                          "actorKind": {
-                            "const": "agent"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
+                    "additionalProperties": false,
+                    "else": {
+                      "properties": {
+                        "actorId": {
+                          "type": "string"
+                        }
                       }
-                    ]
+                    },
+                    "if": {
+                      "properties": {
+                        "actorKind": {
+                          "const": "human"
+                        }
+                      }
+                    },
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "actorKind": {
+                        "enum": [
+                          "human",
+                          "agent"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "then": {
+                      "properties": {
+                        "actorId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "type": "object"
                   },
                   "version": {
                     "minimum": 1,
@@ -2562,14 +2538,10 @@
                 "additionalProperties": false,
                 "properties": {
                   "archivedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "boardId": {
@@ -2583,38 +2555,26 @@
                     "x-maxBytes": 65536
                   },
                   "conversionId": {
-                    "anyOf": [
-                      {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "convertedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "convertedNoteId": {
-                    "anyOf": [
-                      {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "createdAt": {
@@ -2622,53 +2582,56 @@
                     "type": "string"
                   },
                   "createdBy": {
-                    "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                    "oneOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "type": "null"
-                          },
-                          "actorKind": {
-                            "const": "human"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "format": "uuid",
-                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                            "type": "string"
-                          },
-                          "actorKind": {
-                            "const": "agent"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
+                    "additionalProperties": false,
+                    "else": {
+                      "properties": {
+                        "actorId": {
+                          "type": "string"
+                        }
                       }
-                    ]
+                    },
+                    "if": {
+                      "properties": {
+                        "actorKind": {
+                          "const": "human"
+                        }
+                      }
+                    },
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "actorKind": {
+                        "enum": [
+                          "human",
+                          "agent"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "then": {
+                      "properties": {
+                        "actorId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "type": "object"
                   },
                   "deletedAt": {
-                    "anyOf": [
-                      {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "frame": {
@@ -2772,43 +2735,50 @@
                     "type": "string"
                   },
                   "updatedBy": {
-                    "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                    "oneOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "type": "null"
-                          },
-                          "actorKind": {
-                            "const": "human"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "actorId": {
-                            "format": "uuid",
-                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                            "type": "string"
-                          },
-                          "actorKind": {
-                            "const": "agent"
-                          }
-                        },
-                        "required": [
-                          "actorKind",
-                          "actorId"
-                        ],
-                        "type": "object"
+                    "additionalProperties": false,
+                    "else": {
+                      "properties": {
+                        "actorId": {
+                          "type": "string"
+                        }
                       }
-                    ]
+                    },
+                    "if": {
+                      "properties": {
+                        "actorKind": {
+                          "const": "human"
+                        }
+                      }
+                    },
+                    "properties": {
+                      "actorId": {
+                        "format": "uuid",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "actorKind": {
+                        "enum": [
+                          "human",
+                          "agent"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "actorKind",
+                      "actorId"
+                    ],
+                    "then": {
+                      "properties": {
+                        "actorId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "type": "object"
                   },
                   "version": {
                     "minimum": 1,
@@ -2970,14 +2940,10 @@
             "additionalProperties": false,
             "properties": {
               "archivedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "boardId": {
@@ -2991,38 +2957,26 @@
                 "x-maxBytes": 65536
               },
               "conversionId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedNoteId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "createdAt": {
@@ -3030,53 +2984,56 @@
                 "type": "string"
               },
               "createdBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "deletedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "frame": {
@@ -3180,43 +3137,50 @@
                 "type": "string"
               },
               "updatedBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "version": {
                 "minimum": 1,
@@ -3369,14 +3333,10 @@
             "additionalProperties": false,
             "properties": {
               "archivedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "boardId": {
@@ -3390,38 +3350,26 @@
                 "x-maxBytes": 65536
               },
               "conversionId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedNoteId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "createdAt": {
@@ -3429,53 +3377,56 @@
                 "type": "string"
               },
               "createdBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "deletedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "frame": {
@@ -3579,43 +3530,50 @@
                 "type": "string"
               },
               "updatedBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "version": {
                 "minimum": 1,
@@ -9411,14 +9369,10 @@
                   "additionalProperties": false,
                   "properties": {
                     "archivedAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "boardId": {
@@ -9427,38 +9381,26 @@
                       "type": "string"
                     },
                     "conversionId": {
-                      "anyOf": [
-                        {
-                          "format": "uuid",
-                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "convertedAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "convertedNoteId": {
-                      "anyOf": [
-                        {
-                          "format": "uuid",
-                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "createdAt": {
@@ -9466,53 +9408,56 @@
                       "type": "string"
                     },
                     "createdBy": {
-                      "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                      "oneOf": [
-                        {
-                          "additionalProperties": false,
-                          "properties": {
-                            "actorId": {
-                              "type": "null"
-                            },
-                            "actorKind": {
-                              "const": "human"
-                            }
-                          },
-                          "required": [
-                            "actorKind",
-                            "actorId"
-                          ],
-                          "type": "object"
-                        },
-                        {
-                          "additionalProperties": false,
-                          "properties": {
-                            "actorId": {
-                              "format": "uuid",
-                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                              "type": "string"
-                            },
-                            "actorKind": {
-                              "const": "agent"
-                            }
-                          },
-                          "required": [
-                            "actorKind",
-                            "actorId"
-                          ],
-                          "type": "object"
+                      "additionalProperties": false,
+                      "else": {
+                        "properties": {
+                          "actorId": {
+                            "type": "string"
+                          }
                         }
-                      ]
+                      },
+                      "if": {
+                        "properties": {
+                          "actorKind": {
+                            "const": "human"
+                          }
+                        }
+                      },
+                      "properties": {
+                        "actorId": {
+                          "format": "uuid",
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "actorKind": {
+                          "enum": [
+                            "human",
+                            "agent"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "actorKind",
+                        "actorId"
+                      ],
+                      "then": {
+                        "properties": {
+                          "actorId": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      "type": "object"
                     },
                     "deletedAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "frame": {
@@ -9622,43 +9567,50 @@
                       "type": "string"
                     },
                     "updatedBy": {
-                      "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                      "oneOf": [
-                        {
-                          "additionalProperties": false,
-                          "properties": {
-                            "actorId": {
-                              "type": "null"
-                            },
-                            "actorKind": {
-                              "const": "human"
-                            }
-                          },
-                          "required": [
-                            "actorKind",
-                            "actorId"
-                          ],
-                          "type": "object"
-                        },
-                        {
-                          "additionalProperties": false,
-                          "properties": {
-                            "actorId": {
-                              "format": "uuid",
-                              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                              "type": "string"
-                            },
-                            "actorKind": {
-                              "const": "agent"
-                            }
-                          },
-                          "required": [
-                            "actorKind",
-                            "actorId"
-                          ],
-                          "type": "object"
+                      "additionalProperties": false,
+                      "else": {
+                        "properties": {
+                          "actorId": {
+                            "type": "string"
+                          }
                         }
-                      ]
+                      },
+                      "if": {
+                        "properties": {
+                          "actorKind": {
+                            "const": "human"
+                          }
+                        }
+                      },
+                      "properties": {
+                        "actorId": {
+                          "format": "uuid",
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "actorKind": {
+                          "enum": [
+                            "human",
+                            "agent"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "actorKind",
+                        "actorId"
+                      ],
+                      "then": {
+                        "properties": {
+                          "actorId": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      "type": "object"
                     },
                     "version": {
                       "minimum": 1,
@@ -9691,13 +9643,9 @@
                 "type": "integer"
               },
               "nextOffset": {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "integer",
+                  "null"
                 ]
               },
               "offset": {
@@ -9943,14 +9891,10 @@
             "additionalProperties": false,
             "properties": {
               "archivedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "boardId": {
@@ -9964,38 +9908,26 @@
                 "x-maxBytes": 65536
               },
               "conversionId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "convertedNoteId": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "createdAt": {
@@ -10003,53 +9935,56 @@
                 "type": "string"
               },
               "createdBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "deletedAt": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "frame": {
@@ -10153,43 +10088,50 @@
                 "type": "string"
               },
               "updatedBy": {
-                "description": "Creator declared in the request. human identifies the local user; agent uses a persisted ID. Identity is not verified.",
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "type": "null"
-                      },
-                      "actorKind": {
-                        "const": "human"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "actorId": {
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                        "type": "string"
-                      },
-                      "actorKind": {
-                        "const": "agent"
-                      }
-                    },
-                    "required": [
-                      "actorKind",
-                      "actorId"
-                    ],
-                    "type": "object"
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actorId": {
+                      "type": "string"
+                    }
                   }
-                ]
+                },
+                "if": {
+                  "properties": {
+                    "actorKind": {
+                      "const": "human"
+                    }
+                  }
+                },
+                "properties": {
+                  "actorId": {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actorKind": {
+                    "enum": [
+                      "human",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actorKind",
+                  "actorId"
+                ],
+                "then": {
+                  "properties": {
+                    "actorId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "type": "object"
               },
               "version": {
                 "minimum": 1,
@@ -50491,14 +50433,10 @@
               "additionalProperties": false,
               "properties": {
                 "archivedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "boardId": {
@@ -50512,38 +50450,26 @@
                   "x-maxBytes": 65536
                 },
                 "conversionId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedNoteId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "createdAt": {
@@ -50551,17 +50477,13 @@
                   "type": "string"
                 },
                 "createdBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "deletedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "frame": {
@@ -50580,7 +50502,7 @@
                   "type": "string"
                 },
                 "updatedBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "version": {
                   "minimum": 1,
@@ -50648,13 +50570,9 @@
                   "type": "integer"
                 },
                 "nextOffset": {
-                  "anyOf": [
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "integer",
+                    "null"
                   ]
                 },
                 "offset": {
@@ -50678,14 +50596,10 @@
               "additionalProperties": false,
               "properties": {
                 "archivedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "boardId": {
@@ -50694,38 +50608,26 @@
                   "type": "string"
                 },
                 "conversionId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedNoteId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "createdAt": {
@@ -50733,17 +50635,13 @@
                   "type": "string"
                 },
                 "createdBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "deletedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "frame": {
@@ -50768,7 +50666,7 @@
                   "type": "string"
                 },
                 "updatedBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "version": {
                   "minimum": 1,
@@ -55554,6 +55452,52 @@
               "required": [
                 "projects"
               ],
+              "type": "object"
+            },
+            "TextActor": {
+              "additionalProperties": false,
+              "else": {
+                "properties": {
+                  "actorId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "if": {
+                "properties": {
+                  "actorKind": {
+                    "const": "human"
+                  }
+                }
+              },
+              "properties": {
+                "actorId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "actorKind": {
+                  "enum": [
+                    "human",
+                    "agent"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actorKind",
+                "actorId"
+              ],
+              "then": {
+                "properties": {
+                  "actorId": {
+                    "type": "null"
+                  }
+                }
+              },
               "type": "object"
             },
             "TextFrame": {
@@ -59945,14 +59889,10 @@
               "additionalProperties": false,
               "properties": {
                 "archivedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "boardId": {
@@ -59966,38 +59906,26 @@
                   "x-maxBytes": 65536
                 },
                 "conversionId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedNoteId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "createdAt": {
@@ -60005,17 +59933,13 @@
                   "type": "string"
                 },
                 "createdBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "deletedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "frame": {
@@ -60034,7 +59958,7 @@
                   "type": "string"
                 },
                 "updatedBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "version": {
                   "minimum": 1,
@@ -60102,13 +60026,9 @@
                   "type": "integer"
                 },
                 "nextOffset": {
-                  "anyOf": [
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "integer",
+                    "null"
                   ]
                 },
                 "offset": {
@@ -60132,14 +60052,10 @@
               "additionalProperties": false,
               "properties": {
                 "archivedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "boardId": {
@@ -60148,38 +60064,26 @@
                   "type": "string"
                 },
                 "conversionId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedNoteId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "createdAt": {
@@ -60187,17 +60091,13 @@
                   "type": "string"
                 },
                 "createdBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "deletedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "frame": {
@@ -60222,7 +60122,7 @@
                   "type": "string"
                 },
                 "updatedBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "version": {
                   "minimum": 1,
@@ -65008,6 +64908,52 @@
               "required": [
                 "projects"
               ],
+              "type": "object"
+            },
+            "TextActor": {
+              "additionalProperties": false,
+              "else": {
+                "properties": {
+                  "actorId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "if": {
+                "properties": {
+                  "actorKind": {
+                    "const": "human"
+                  }
+                }
+              },
+              "properties": {
+                "actorId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "actorKind": {
+                  "enum": [
+                    "human",
+                    "agent"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actorKind",
+                "actorId"
+              ],
+              "then": {
+                "properties": {
+                  "actorId": {
+                    "type": "null"
+                  }
+                }
+              },
               "type": "object"
             },
             "TextFrame": {
@@ -69176,14 +69122,10 @@
               "additionalProperties": false,
               "properties": {
                 "archivedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "boardId": {
@@ -69197,38 +69139,26 @@
                   "x-maxBytes": 65536
                 },
                 "conversionId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedNoteId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "createdAt": {
@@ -69236,17 +69166,13 @@
                   "type": "string"
                 },
                 "createdBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "deletedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "frame": {
@@ -69265,7 +69191,7 @@
                   "type": "string"
                 },
                 "updatedBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "version": {
                   "minimum": 1,
@@ -69333,13 +69259,9 @@
                   "type": "integer"
                 },
                 "nextOffset": {
-                  "anyOf": [
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "integer",
+                    "null"
                   ]
                 },
                 "offset": {
@@ -69363,14 +69285,10 @@
               "additionalProperties": false,
               "properties": {
                 "archivedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "boardId": {
@@ -69379,38 +69297,26 @@
                   "type": "string"
                 },
                 "conversionId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "convertedNoteId": {
-                  "anyOf": [
-                    {
-                      "format": "uuid",
-                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "createdAt": {
@@ -69418,17 +69324,13 @@
                   "type": "string"
                 },
                 "createdBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "deletedAt": {
-                  "anyOf": [
-                    {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "frame": {
@@ -69453,7 +69355,7 @@
                   "type": "string"
                 },
                 "updatedBy": {
-                  "$ref": "#/components/schemas/DeclaredActor"
+                  "$ref": "#/components/schemas/TextActor"
                 },
                 "version": {
                   "minimum": 1,
@@ -74239,6 +74141,52 @@
               "required": [
                 "projects"
               ],
+              "type": "object"
+            },
+            "TextActor": {
+              "additionalProperties": false,
+              "else": {
+                "properties": {
+                  "actorId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "if": {
+                "properties": {
+                  "actorKind": {
+                    "const": "human"
+                  }
+                }
+              },
+              "properties": {
+                "actorId": {
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "actorKind": {
+                  "enum": [
+                    "human",
+                    "agent"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actorKind",
+                "actorId"
+              ],
+              "then": {
+                "properties": {
+                  "actorId": {
+                    "type": "null"
+                  }
+                }
+              },
               "type": "object"
             },
             "TextFrame": {

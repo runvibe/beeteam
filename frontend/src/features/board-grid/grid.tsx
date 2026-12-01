@@ -1,6 +1,6 @@
 import { useAutoAnimation } from "./auto-animation";
 import { GridCard } from "./grid-card";
-import { FreeCanvas } from "./free-canvas";
+import { FreeBoard } from "../board-text/free-board";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/api/context";
@@ -280,7 +280,9 @@ export function BoardGrid({
         </button>
       </div>
       {free && value.freeLayout && (
-        <FreeCanvas
+        <FreeBoard
+          boardId={boardId}
+          readOnly={readOnly}
           layout={value.freeLayout}
           ids={displayed.map((c) => c.id)}
           byId={byId}

@@ -10,6 +10,8 @@ pub enum DraftKind {
     Board,
     Task,
     Note,
+    #[serde(rename = "board-text")]
+    BoardText,
 }
 impl DraftKind {
     pub fn as_str(self) -> &'static str {
@@ -19,6 +21,7 @@ impl DraftKind {
             Self::Board => "board",
             Self::Task => "task",
             Self::Note => "note",
+            Self::BoardText => "board-text",
         }
     }
 }

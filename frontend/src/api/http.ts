@@ -7,6 +7,7 @@ import { ApiError } from "./types";
 import type { HttpOptions } from "./http-transport";
 import { createWorkerTransport } from "./worker-transport";
 import { createManualCreationApi } from "./manual-creation";
+import { createBoardTextsApi } from "./board-texts";
 import { createNotesApi } from "./notes";
 const segment = encodeURIComponent;
 function query(
@@ -47,6 +48,7 @@ export function createHttpApi(options: HttpOptions = {}): BeeApi {
     managedAgents: createManagedAgentApi(options),
     manualCreation: createManualCreationApi(request),
     notes: createNotesApi(options),
+    boardTexts: createBoardTextsApi(options),
     moveTaskManually: (taskId, input, version, key) => request(`/tasks/${segment(taskId)}/position`, { method: "PUT", body: JSON.stringify({ ...input, manual: true }), headers: { "If-Match": `"${version}"`, "Idempotency-Key": key } }),
     createComment: (taskId,input,version,key)=>request(`/tasks/${segment(taskId)}/comments`,{method:"POST",body:JSON.stringify(input),headers:{"If-Match":`"${version}"`,"Idempotency-Key":key}}),
     sessionDeliveries: (taskId,commentId,signal)=>request(`/tasks/${segment(taskId)}/session-deliveries`+query({limit:100,...(commentId?{commentId}:{})}),{signal}),

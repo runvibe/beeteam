@@ -85,7 +85,8 @@
     "managed_messages": "Mensagens dos agentes",
     "managed_approvals": "Aprovações dos agentes",
     "managed_events": "Eventos dos agentes",
-    "notes": "Notas"
+    "notes": "Notas",
+    "board_texts": "Textos do board"
   },
   "error": {
     "disabled": "Transferência desativada.",

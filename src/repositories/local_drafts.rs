@@ -166,7 +166,10 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
         && value["taskId"].as_str() == Some(id.to_string().as_str())
         && value["boardId"].is_string()
         && value["pending"].is_object();
-    let note = value["buffer"].is_object() && value["boardId"].is_string();
+    let board_text = value["format"] == "board-text"
+        && value["buffer"].is_object()
+        && value["boardId"].is_string();
+    let note = !board_text && value["buffer"].is_object() && value["boardId"].is_string();
     let data = if manual { &value["value"] } else { value };
     let short = |value: &Value| {
         value
@@ -175,6 +178,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
     };
     let title = if manual {
         short(&data["fields"]["title"]).or_else(|| short(&data["fields"]["name"]))
+    } else if board_text {
+        short(&data["buffer"]["content"])
     } else if task_move {
         short(&data["title"])
     } else {
@@ -186,6 +191,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
             "manual-creation"
         } else if task_move {
             "task-move"
+        } else if board_text {
+            "board-text"
         } else if note {
             "note"
         } else {
@@ -202,10 +209,12 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
         origin: data["origin"]
             .as_str()
             .map(|s| s.chars().take(4096).collect()),
-        dirty: if manual {
+        dirty: if board_text {
+            data["dirty"] == true
+        } else if manual {
             data["dirty"] == true && data["closed"] != true
         } else {
-            note && data["operationOnly"] != true
+            (note || board_text) && data["operationOnly"] != true
         },
         pending: if manual {
             data["envelope"].is_object() && data["phase"] != "completed" && data["closed"] != true
@@ -215,7 +224,7 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
         completed: (data["receipt"].is_object() || data["phase"] == "completed")
             && data["closed"] != true,
         operation_only: task_move || data["operationOnly"] == true,
-        corrupt: corrupt || !(manual || note || task_move),
+        corrupt: corrupt || !(manual || note || task_move || board_text),
     }
 }
 
@@ -391,5 +400,19 @@ mod tests {
                 value: Value::String("x".repeat(8 * 1024 * 1024))
             })
             .is_err());
+    }
+}
+#[cfg(test)]
+mod board_text_tests {
+    use super::*;
+    #[test]
+    fn board_text_drafts_are_distinct_and_report_actual_dirty_state() {
+        let id = Uuid::now_v7();
+        let value = serde_json::json!({"format":"board-text","boardId":Uuid::now_v7(),"buffer":{"content":"A canvas text"},"dirty":false});
+        let row = summary(id, &value, false);
+        assert_eq!(row.workflow, "board-text");
+        assert_eq!(row.title, "A canvas text");
+        assert!(!row.dirty);
+        assert!(!row.corrupt);
     }
 }

@@ -125,6 +125,7 @@ export function validate(value: unknown): Preferences {
 export function apply(p: Preferences, op: Operation): Preferences {
   let next: Preferences;
   switch (op.type) {
+    case "placeConvertedNote":
     case "setGridMode":
     case "ensureFreeCards":
     case "setFreeCamera":
