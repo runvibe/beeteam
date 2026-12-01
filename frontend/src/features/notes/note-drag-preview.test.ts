@@ -1,0 +1,21 @@
+import { expect, it, vi } from "vitest";
+import { noteDragPreview } from "./note-drag-preview";
+it("captures the complete solid card with the grabbed offset and cleans up the snapshot", () => {
+  const card = document.createElement("article");
+  card.className = "note-card";
+  card.style.backgroundColor = "rgb(32, 33, 34)";
+  card.innerHTML = "<h3>Note title</h3><p>Preview text</p><footer>Updated today</footer>";
+  document.body.append(card);
+  vi.spyOn(card, "getBoundingClientRect").mockReturnValue({ left: 100, top: 200, width: 240, height: 220 } as DOMRect);
+  const setDragImage = vi.fn();
+  const cleanup = noteDragPreview(card, { setDragImage } as unknown as DataTransfer, 125, 230);
+  const snapshot = setDragImage.mock.calls[0][0] as HTMLElement;
+  expect(setDragImage).toHaveBeenCalledWith(snapshot, 25, 30);
+  expect(snapshot.innerHTML).toBe(card.innerHTML);
+  expect(snapshot.style.backgroundColor).toBe("rgb(32, 33, 34)");
+  expect(snapshot).toHaveAttribute("aria-hidden", "true");
+  cleanup();
+  expect(snapshot.isConnected).toBe(false);
+  expect(card.isConnected).toBe(true);
+  card.remove();
+});

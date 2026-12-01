@@ -56,3 +56,6 @@
 .note-card[aria-busy="true"] { opacity: .65; }
 
 .note-card-origin > :not(.note-origin-label) { opacity: .35; }
+
+/* Transient native drag snapshot, above board content and never interactive. */
+.note-card-drag-preview { z-index: 2; box-shadow: var(--shadow-md); outline: 1px solid var(--border); }

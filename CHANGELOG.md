@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Carry a full note-card preview under the pointer during dragging, including the background and content.
+
 - Avoid flashing empty-column messages while dragging notes and refreshing board data.
 
 - Give note cards the same solid surface, border, spacing and footer styling as task cards.

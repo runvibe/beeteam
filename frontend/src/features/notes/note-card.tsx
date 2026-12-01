@@ -14,6 +14,7 @@ import { invalidateNoteLists } from "./note-queries";
 import { noteDraftStore } from "./note-draft-store";
 import type { NoteDraftStore } from "./note-save-controller";
 import { loadCardMove, persistCardMove, type CardMove } from "./note-card-move";
+import { noteDragPreview } from "./note-drag-preview";
 import { useNoteDrag } from "./note-board-drag";
 import "./note-card.css";
 
@@ -38,6 +39,8 @@ export function NoteCard({
   draftStore?: NoteDraftStore;
 }) {
   const drag = useNoteDrag();
+  const clearPreview = useRef<(() => void) | null>(null);
+  useEffect(() => () => clearPreview.current?.(), []);
   const language = useLocale();
   const api = useApi().notes;
   const client = useQueryClient();
@@ -137,9 +140,11 @@ export function NoteCard({
         if (!drag || !movable || checking || busy || pending || (event.target as Element).closest("button, select")) { event.preventDefault(); return; }
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", note.id);
+        clearPreview.current?.();
+        clearPreview.current = noteDragPreview(event.currentTarget, event.dataTransfer, event.clientX, event.clientY);
         drag.setDragged({ id: note.id, boardId: note.boardId, move });
       }}
-      onDragEnd={() => drag?.setDragged(null)}
+      onDragEnd={() => { clearPreview.current?.(); drag?.setDragged(null); }}
       onClick={(event) => openCardBody(event, href)}
     >
       {drag?.dragged?.id === note.id && <span className="note-origin-label">{tr("notes.dragOrigin")}</span>}

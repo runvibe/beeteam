@@ -88,7 +88,7 @@ it("moves a dragged note through a durable request and ignores read-only destina
   expect(screen.getByText("Next destination").parentElement?.tagName).toBe("SECTION");
   const card = screen.getByRole("article");
   await waitFor(() => expect(card).toHaveAttribute("draggable", "true"));
-  const dataTransfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+  const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
   const title = screen.getByRole("link", { name: /Example/ });
   expect(title).toHaveAttribute("draggable", "true");
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();

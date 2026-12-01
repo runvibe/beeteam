@@ -276,3 +276,5 @@ During note dragging, the original card stays visible as a faded placeholder, th
 Note cards share the task Card components and theme surfaces, with a note title, text preview, update date and note actions in place of task progress and assignment.
 
 Empty-column messages wait until dragging, movement and the resulting refresh finish, avoiding transient empty states while a note is changing columns.
+
+Dragging a note carries a snapshot of the whole card, including its solid surface, excerpt and footer, anchored at the point where the pointer picked it up.
