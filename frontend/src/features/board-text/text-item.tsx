@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -20,7 +21,7 @@ const colors: Record<string, string> = {
   green: "#47966c",
   blue: "#588fc9",
 };
-export function TextItem({
+function TextItemView({
   text,
   session,
   selected,
@@ -39,13 +40,16 @@ export function TextItem({
   readOnly: boolean;
   statuses: Map<string, string>;
   refresh: () => void;
-  onFrame?: (id:string, frame:TextFrame|undefined)=>void;
+  onFrame?: (id: string, frame: TextFrame | undefined) => void;
 }) {
   const controller = session.find(text.id);
   const [loaded, setLoaded] = useState<TextController | undefined>(controller);
   const [error, setError] = useState(false);
   const [draft, putDraft] = useState<TextFrame>();
-  function setDraft(frame:TextFrame|undefined){putDraft(frame);onFrame?.(text.id,frame);}
+  function setDraft(frame: TextFrame | undefined) {
+    putDraft(frame);
+    onFrame?.(text.id, frame);
+  }
   const [editing, setEditing] = useState(
     selected && !controller?.snapshot().base,
   );
@@ -247,7 +251,9 @@ export function TextItem({
           value={buffer!.content}
           aria-label={t("boardText.content")}
           spellCheck
-          readOnly={c.locked() || (session.history.busy || session.history.blocked)}
+          readOnly={
+            c.locked() || session.history.busy || session.history.blocked
+          }
           onCompositionStart={() => {
             session.history.close();
             c.composition(true);
@@ -343,3 +349,14 @@ export function TextItem({
     </li>
   );
 }
+
+export const TextItem = memo(
+  TextItemView,
+  (a, b) =>
+    a.text === b.text &&
+    a.session === b.session &&
+    a.selected === b.selected &&
+    a.camera.scale === b.camera.scale &&
+    a.readOnly === b.readOnly &&
+    (a.statuses === b.statuses || (!a.selected && !b.selected)),
+);

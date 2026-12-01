@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import type { BoardObjectsApi } from "@/api/board-objects";
 import { ImageItem } from "./image-item";
 import { strokePath } from "./stroke-geometry";
@@ -21,7 +21,7 @@ export function objectBounds(b: ObjectBuffer, registry: TargetRegistry) {
         registry,
       ).frame;
 }
-export function ObjectVisual({
+function ObjectVisualView({
   buffer: b,
   registry,
   api,
@@ -134,3 +134,13 @@ export function ObjectVisual({
     </svg>
   );
 }
+
+export const ObjectVisual = memo(
+  ObjectVisualView,
+  (a, b) =>
+    a.buffer === b.buffer &&
+    a.api === b.api &&
+    a.id === b.id &&
+    ((a.buffer.kind !== "arrow" && a.buffer.kind !== "connector") ||
+      (a.registry === b.registry && a.scale === b.scale)),
+);

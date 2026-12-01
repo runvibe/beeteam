@@ -2,19 +2,7 @@ import { useEffect, useState } from "react";
 import type { BoardObjectsApi } from "@/api/board-objects";
 import { binaryDraftStore } from "./binary-draft-store";
 import { t } from "@/i18n";
-let active = 0;
-const waiting: (() => void)[] = [];
-async function slot<T>(run: () => Promise<T>) {
-  if (active >= 8) await new Promise<void>((r) => waiting.push(r));
-  else active++;
-  try {
-    return await run();
-  } finally {
-    const next = waiting.shift();
-    if (next) next();
-    else active--;
-  }
-}
+import { acquireThumbnail } from "./image-loader";
 export function ImageItem({
   assetId,
   draftId,
@@ -33,10 +21,11 @@ export function ImageItem({
     let local = "";
     setUrl("");
     setFailed(false);
-    void slot(async () => {
+    const request = assetId ? acquireThumbnail(api, assetId) : null;
+    void (async () => {
       if (abort.signal.aborted) return;
       const blob = assetId
-        ? await api.thumbnail(assetId, abort.signal)
+        ? await request!.promise
         : draftId
           ? await binaryDraftStore.get(draftId)
           : null;
@@ -44,11 +33,12 @@ export function ImageItem({
         local = URL.createObjectURL(blob);
         setUrl(local);
       }
-    }).catch(() => {
+    })().catch(() => {
       if (!abort.signal.aborted) setFailed(true);
     });
     return () => {
       abort.abort();
+      request?.release();
       if (local) URL.revokeObjectURL(local);
     };
   }, [assetId, draftId, api]);

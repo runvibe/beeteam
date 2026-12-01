@@ -1,5 +1,76 @@
 import { it, expect, vi } from "vitest";
 import { ObjectController } from "./object-controller";
+import {
+  defaultObjectStyle,
+  type ObjectBuffer,
+  type ObjectDraft,
+} from "./types";
+it("hydrates the immutable image asset before sending edits queued during a lost upload response", async () => {
+  const image: ObjectBuffer = {
+    kind: "image",
+    geometry: {
+      frame: { x: 0, y: 0, w: 120, h: 120, z: 0 },
+      assetId: "",
+      alt: "old",
+      lockAspect: true,
+    },
+    style: defaultObjectStyle,
+  };
+  let lost = true;
+  const writes: any[] = [];
+  const api = {
+    get: vi.fn(),
+    write: async (p: any) => {
+      writes.push(structuredClone(p));
+      if (lost) {
+        lost = false;
+        throw Error("lost");
+      }
+      if (p.operation === "update")
+        expect(p.body.geometry.assetId).toBe("asset");
+      return {
+        ...image,
+        ...(p.operation === "update" ? p.body : {}),
+        geometry:
+          p.operation === "update"
+            ? p.body.geometry
+            : { ...image.geometry, assetId: "asset" },
+        id: "object",
+        boardId: "board",
+        version: p.version ? 2 : 1,
+        deletedAt: null,
+      };
+    },
+  };
+  const draft: ObjectDraft = {
+    format: "board-object",
+    boardId: "board",
+    buffer: image,
+    revision: 0,
+    dirty: true,
+    blobRef: {
+      id: "draft",
+      hash: "a".repeat(64),
+      size: 1,
+      name: "a.png",
+      type: "image/png",
+    },
+  };
+  const c = new ObjectController(
+    "board",
+    "draft",
+    api,
+    { save: async () => {}, remove: async () => {} },
+    image,
+    draft,
+  );
+  await c.flush();
+  c.edit({ ...image, geometry: { ...image.geometry, alt: "new" } });
+  await c.flush();
+  expect(writes[1]).toEqual(writes[0]);
+  expect(c.snapshot().phase).toBe("saved");
+  expect((c.snapshot().buffer.geometry as any).alt).toBe("new");
+});
 const buffer = {
   kind: "shape",
   geometry: { frame: { x: 0, y: 0, w: 120, h: 120, z: 0 }, shape: "rectangle" },

@@ -25,3 +25,11 @@ Owned isolated fixture: 1,000 cards (500 tasks / 500 notes), 1,000 text blocks a
 The first full Rust test link exhausted the disk. Removed only regenerable `target/debug/deps/*.pdb` files within this checkout (about 77 GB), preserved executables, source, databases and user files, then retried with one build job.
 
 Physical stylus pressure, real-device touch hardware and user acceptance remain separate from synthesized/browser tests. No push or release publication is part of this task.
+
+## Additional verified results
+
+Production bundle, Ryzen 9 7900 / Windows / Chrome, 1600×1000: all 3,000 objects mounted after Fit, sustained pan p95 **18.8 ms**, **0 long tasks**, no full object reads, maximum one thumbnail request because the fixture shares one image asset. The bounded-loader unit test separately exercised 30 distinct assets and enforced eight concurrent downloads. Card summary pages were captured from the real isolated API and replayed for repeatable browser timing; initial backend pagination is excluded from these gesture numbers. Development React instrumentation exceeded the long-task threshold; production is the distribution measured here.
+
+Browser recovery: reloaded during an unfinished pen stroke; no object was published until Save segment. Dropped the response after the server committed an image, edited its description, reloaded and observed replay with the exact same idempotency key followed by the newer description. Native desktop tests: 4/4 passed (command compilation and origin/profile infrastructure).
+
+Full backend regression initially reported 406 passes and 35 failures: 32 require unavailable PostgreSQL/Docker, and 3 exposed outdated test expectations (tool count and manufactured legacy archive inventories). Those expectations are updated and rerun separately; no archive validation was relaxed. Root library tests: 102/102 passed.

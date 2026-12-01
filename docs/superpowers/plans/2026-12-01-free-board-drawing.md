@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-01-free-board-drawing-design.md`.
 
-Status: plano proposto; não executado. Sequência sugerida: nativa, uma tarefa por vez, porque ferramentas, histórico e recuperação compartilham interfaces sensíveis. Aceitação do plano não implica push, publicação ou restart.
+Status: implementado; validação final e revisão em andamento. Resultados executados e limitações estão em `docs/evidence/2026-12-01-free-board-drawing.md`; os cenários PostgreSQL dependem de ambiente isolado disponível. Sequência sugerida: nativa, uma tarefa por vez, porque ferramentas, histórico e recuperação compartilham interfaces sensíveis. Aceitação do plano não implica push, publicação ou restart.
 
 ## Global Constraints
 

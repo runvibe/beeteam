@@ -212,6 +212,8 @@ export class ObjectController {
         const result = await this.api.write(pending);
         this.completed = { key: pending.key, result };
         this.draft.base = result;
+        if (result.kind === "image" && this.draft.buffer.kind === "image")
+          this.draft.buffer.geometry.assetId = result.geometry.assetId;
         this.draft.pending = undefined;
         this.draft.dirty = this.draft.revision !== pending.revision;
         if (!this.draft.dirty) this.draft.buffer = bufferOf(result);

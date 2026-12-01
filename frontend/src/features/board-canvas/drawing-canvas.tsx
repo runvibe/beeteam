@@ -1,4 +1,5 @@
 import {
+  startTransition,
   useEffect,
   useRef,
   useState,
@@ -14,7 +15,7 @@ import {
   type CanvasBridge,
   type CanvasContext,
 } from "../board-grid/free-canvas";
-import { clampCamera } from "../board-grid/free-geometry";
+import { clampCamera, freeGridBackground } from "../board-grid/free-geometry";
 import type { TextSession } from "../board-text/use-board-texts";
 import type { TextSummary } from "../board-text/types";
 import { useCanvasSession } from "./session";
@@ -54,6 +55,7 @@ type Gesture = {
   checkpoint?: ObjectController;
   checkpointAt: number;
   checkpointOriginal?: ObjectBuffer;
+  panCamera?: CanvasContext["camera"];
   startBinding?: Endpoint | null;
   target: HTMLElement;
 };
@@ -133,6 +135,17 @@ export function DrawingCanvas({
   function cancel() {
     const g = gesture.current;
     gesture.current = null;
+    if (g?.panCamera) {
+      const world =
+        g.context.viewport?.querySelector<HTMLElement>(".board-free-world");
+      if (world)
+        world.style.transform = `translate(${g.context.camera.x}px,${g.context.camera.y}px) scale(${g.context.camera.scale})`;
+      if (g.context.viewport)
+        Object.assign(
+          g.context.viewport.style,
+          freeGridBackground(g.context.camera),
+        );
+    }
     tools.current.cancel();
     put(null);
     if (g?.checkpoint) {
@@ -378,14 +391,20 @@ export function DrawingCanvas({
     e.stopPropagation();
     if (phase === "move") {
       if (g.mode === "pan") {
-        props.act({
-          type: "setFreeCamera",
-          camera: clampCamera({
-            ...g.context.camera,
-            x: g.context.camera.x + e.clientX - g.screen.x,
-            y: g.context.camera.y + e.clientY - g.screen.y,
-          }),
+        g.panCamera = clampCamera({
+          ...g.context.camera,
+          x: g.context.camera.x + e.clientX - g.screen.x,
+          y: g.context.camera.y + e.clientY - g.screen.y,
         });
+        const world =
+          context.viewport?.querySelector<HTMLElement>(".board-free-world");
+        if (world)
+          world.style.transform = `translate(${g.panCamera.x}px,${g.panCamera.y}px) scale(${g.panCamera.scale})`;
+        if (context.viewport)
+          Object.assign(
+            context.viewport.style,
+            freeGridBackground(g.panCamera),
+          );
         return;
       }
       if (
@@ -471,6 +490,10 @@ export function DrawingCanvas({
   }
   function finish(g: Gesture) {
     const b = previewRef.current;
+    if (g.panCamera)
+      startTransition(() =>
+        props.act({ type: "setFreeCamera", camera: g.panCamera! }),
+      );
     gesture.current = null;
     put(null);
     if (g.mode === "create") {

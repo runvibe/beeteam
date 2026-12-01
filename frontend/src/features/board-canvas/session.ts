@@ -161,8 +161,8 @@ export class CanvasSession {
       dirty: true,
       blobRef,
     };
-    await store.save(blobRef.id, draft);
     const c = this.add(blobRef.id, buffer, draft);
+    c.edit(buffer);
     this.text.history.close();
     this.history.record(objectCommand(c, null, bufferOf(buffer)));
     await c.flush();

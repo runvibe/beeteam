@@ -191,7 +191,7 @@ fn legacy_archives_omit_all_interval_groups_but_partial_sets_fail() {
         let mut archive = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
         let mut entries = Vec::new();
         let omit = |name: &str| {
-            name == "records/notes.jsonl"
+            matches!(name, "records/notes.jsonl" | "records/board_texts.jsonl" | "records/board_objects.jsonl" | "records/board_assets.jsonl")
                 || (name.starts_with("records/task_execution")
                     && (!partial || name != "records/task_executions.jsonl"))
         };
@@ -251,7 +251,7 @@ fn legacy_archive_without_session_ledger_keeps_original_manifest_and_payloads() 
         let name = file.name().to_owned();
         if matches!(
             name.as_str(),
-            "records/agent_session_bindings.jsonl" | "records/notes.jsonl"
+            "records/agent_session_bindings.jsonl" | "records/notes.jsonl" | "records/board_texts.jsonl" | "records/board_objects.jsonl" | "records/board_assets.jsonl"
         ) {
             continue;
         }
@@ -260,6 +260,7 @@ fn legacy_archive_without_session_ledger_keeps_original_manifest_and_payloads() 
         if name == "manifest.json" {
             let mut manifest: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
             manifest["formatVersion"] = json!(1);
+            for group in ["board_texts","board_objects","board_assets"] { manifest["entries"].as_object_mut().unwrap().remove(&format!("records/{group}.jsonl")); }
             manifest["entries"]
                 .as_object_mut()
                 .unwrap()
