@@ -1,0 +1,71 @@
+import { fastVerticalCompactor } from "react-grid-layout/extras";
+
+export interface LayoutItem {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export type Layout = LayoutItem[];
+export type LayoutOperation =
+  | { type: "move"; id: string; x: number; y: number }
+  | { type: "resize"; id: string; w: number; h: number };
+
+function integer(value: number, minimum: number, maximum: number) {
+  return Number.isFinite(value)
+    ? Math.max(minimum, Math.min(maximum, Math.round(value)))
+    : minimum;
+}
+
+function compact(
+  layout: readonly LayoutItem[],
+  columns: number,
+  operation?: LayoutOperation,
+): Layout {
+  const count = Math.max(1, Math.floor(columns) || 1);
+  const prior = new Map(layout.map((item, index) => [item.id, index]));
+  const items = layout.map((item) => {
+    const active = operation?.id === item.id ? operation : undefined;
+    const resize = active?.type === "resize" ? active : undefined;
+    const move = active?.type === "move" ? active : undefined;
+    const x = integer(move?.x ?? item.x, 0, count - 1);
+    const w = integer(resize?.w ?? item.w, 1, resize ? count - x : count);
+    return {
+      i: item.id,
+      x: Math.min(x, count - w),
+      y: integer(move?.y ?? item.y, 0, Number.MAX_SAFE_INTEGER - 64),
+      w,
+      h: integer(resize?.h ?? item.h, 8, 64),
+      static: Boolean(active),
+    };
+  });
+  return fastVerticalCompactor
+    .compact(items, count)
+    .map(({ i: id, x, y, w, h }) => ({ id, x, y, w, h }))
+    .sort(
+      (a, b) =>
+        a.y - b.y ||
+        a.x - b.x ||
+        prior.get(a.id)! - prior.get(b.id)! ||
+        a.id.localeCompare(b.id),
+    );
+}
+
+/** Compact a display projection without changing the canonical model. */
+export function project(
+  layout: readonly LayoutItem[],
+  columns: number,
+): Layout {
+  return compact(layout, columns);
+}
+
+/** Preview and commit use the same full-model calculation, independent of mounted cards. */
+export function preview(
+  layout: readonly LayoutItem[],
+  operation: LayoutOperation,
+  columns: number,
+): Layout {
+  if (!layout.some((item) => item.id === operation.id)) return [...layout];
+  return compact(layout, columns, operation);
+}
