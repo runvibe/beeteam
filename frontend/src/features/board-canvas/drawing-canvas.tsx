@@ -509,7 +509,6 @@ export function DrawingCanvas({
         if (c) session.complete(c, b);
         else session.create(b);
         setSelected(c?.draftId ?? [...session.controllers.keys()].at(-1) ?? "");
-        setTool(b.kind === "stroke" ? "pen" : "select");
       } else if (g.checkpoint) void session.discard(g.checkpoint).catch(fail);
     } else if (
       b &&

@@ -219,6 +219,22 @@ it("keeps pen active after a completed stroke and implements O, R and L shortcut
     "true",
   );
 });
+it.each(["Shape", "Arrow", "Connector"])(
+  "keeps %s active for consecutive drawings until Escape",
+  async (name) => {
+    const { viewport, api } = setup();
+    fireEvent.click(screen.getByRole("button", { name }));
+    for (const x of [20, 200]) {
+      fireEvent.pointerDown(viewport, { pointerId: 1, button: 0, clientX: x, clientY: 20 });
+      fireEvent.pointerMove(viewport, { pointerId: 1, clientX: x + 60, clientY: 80 });
+      fireEvent.pointerUp(viewport, { pointerId: 1, clientX: x + 60, clientY: 80 });
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+    }
+    await waitFor(() => expect(api.write).toHaveBeenCalledTimes(2));
+    fireEvent.keyDown(viewport, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
+  },
+);
 it("two fingers cancel the active pen before pointercancel without publishing a partial stroke", async () => {
   const { viewport, api } = setup();
   fireEvent.click(screen.getByRole("button", { name: "Pen" }));

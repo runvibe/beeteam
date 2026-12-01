@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep shape, arrow and connector tools active after drawing so users can create consecutive objects; Escape returns to selection.
+
 - Draw freehand strokes, shapes, arrows and live connectors alongside cards and texts in Free boards; add images by picker, drop or paste, with shared undo/redo and recoverable local drafts.
 - Expose versioned drawing and image operations over HTTP/MCP and include drawing assets in portable format 4 backups while retaining older import formats.
 
