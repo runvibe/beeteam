@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 fn input<T: DeserializeOwned>(c: &Command) -> Result<T> {
     serde_json::from_value(c.body.clone()).map_err(|e| Failure::invalid(e.to_string()))
 }
-fn destination(records: &Records, board: Uuid, status: Uuid) -> Result<()> {
+pub(super) fn destination(records: &Records, board: Uuid, status: Uuid) -> Result<()> {
     if active(records, "statuses", status)?.reference("boardId") != Some(board) {
         return Err(Failure::missing());
     }
@@ -13,7 +13,7 @@ fn destination(records: &Records, board: Uuid, status: Uuid) -> Result<()> {
 }
 
 /// The serialized UnitOfWork orders only active notes in the destination column.
-fn position(
+pub(super) fn position(
     records: &mut Records,
     status: Uuid,
     moving: Option<Uuid>,
@@ -81,16 +81,7 @@ pub(super) fn mutate(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
     if c.operation == "createNote" {
         let note: CreateNote = input(c)?;
         let board = c.id("boardId")?;
-        active(records, "boards", board)?;
-        destination(records, board, note.status_id)?;
-        notes::validate_note_fields(&note.title, &note.content)?;
-        let rank = position(records, note.status_id, None, None)?;
-        let id = records.insert(Record::new("notes",json!({
-            "boardId":board,"statusId":note.status_id,"title":note.title.trim(),
-            "content":note.content,"contentFormat":"markdown","excerpt":notes::excerpt(&note.content),
-            "createdBy":c.actor()?.value(),"position":rank
-        })));
-        card_order::place(records, "notes", id, board, note.status_id, None)?;
+        let id = note_creation::create_in(records, c, board, note)?;
         return outcome(records, "notes", id, true);
     }
     let id = c.id("noteId")?;

@@ -6,6 +6,8 @@ pub mod hierarchy;
 mod kanban;
 mod notes;
 mod board_texts;
+mod board_text_conversion;
+mod note_creation;
 pub mod onboarding;
 mod overview;
 mod project_discovery;

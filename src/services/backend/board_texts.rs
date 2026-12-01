@@ -10,6 +10,7 @@ pub(super) fn record(records:&Records,id:Uuid)->Result<&Record>{
     records.rows.get(&("board_texts",id)).ok_or_else(Failure::missing)
 }
 pub(super) fn mutate(unit:&mut UnitOfWork,c:&Command)->Result<Outcome>{
+    if matches!(c.operation.as_str(), "convertBoardTextToNote" | "undoBoardTextConversion" | "redoBoardTextConversion") {return board_text_conversion::mutate(unit,c);}
     let records=&mut unit.records;
     if c.operation=="createBoardText" {
         let input:CreateBoardText=serde_json::from_value(c.body.clone()).map_err(|e|Failure::invalid(e.to_string()))?;
