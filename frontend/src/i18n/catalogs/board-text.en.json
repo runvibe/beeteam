@@ -43,5 +43,8 @@
   "server": "Server version",
   "useServer": "Use server version",
   "useLocal": "Save my version",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "otherTab": "Another tab in this profile is editing board texts. Close that tab to edit here.",
+  "ownershipUnavailable": "Text editing requires access to this profile’s draft lock.",
+  "ownershipChecking": "Preparing text drafts…"
 }

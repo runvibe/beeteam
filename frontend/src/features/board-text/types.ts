@@ -36,6 +36,7 @@ export type Conversion = {
   suggestedFrame: TextFrame;
 };
 export type TextWrite = {
+  history?: true;
   key: string;
   revision: number;
   boardId: string;

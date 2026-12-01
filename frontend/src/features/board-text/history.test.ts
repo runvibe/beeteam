@@ -68,3 +68,52 @@ it("undoing creation deletes and redo restores the same server identity", async 
   expect(c.snapshot().base?.id).toBe("same-id");
   expect(c.snapshot().base?.deletedAt).toBeNull();
 });
+it("does not discard a newly attempted command during a slow undo", async () => {
+  let release!: (v: unknown) => void;
+  const api = { write: vi.fn(() => new Promise((r) => (release = r))) };
+  const base = {
+    id: "text",
+    version: 1,
+    ...buffer,
+    content: "two",
+    deletedAt: null,
+  };
+  const c = new TextController(
+    "board",
+    "draft",
+    api as never,
+    { save: async () => {}, remove: async () => {} },
+    base,
+    {
+      format: "board-text",
+      boardId: "board",
+      base: base as never,
+      buffer: base,
+      revision: 0,
+      dirty: false,
+    },
+  );
+  const h = new TextHistory();
+  h.record({
+    controller: c,
+    before: buffer,
+    after: base,
+    time: 0,
+    kind: "change",
+  });
+  const run = h.travel();
+  await vi.waitFor(() => expect(api.write).toHaveBeenCalled());
+  expect(
+    h.record({
+      controller: c,
+      before: base,
+      after: { ...buffer, content: "three" },
+      time: 1,
+      kind: "typing",
+    }),
+  ).toBe(false);
+  release({ ...base, version: 2, ...buffer });
+  await run;
+  expect(h.undoStack).toHaveLength(0);
+  expect(h.redoStack).toHaveLength(1);
+});

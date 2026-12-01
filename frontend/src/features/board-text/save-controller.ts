@@ -15,6 +15,8 @@ type Store = {
 };
 export type SaveState = {
   selectionEpoch?: number;
+  baseEpoch?: number;
+  discarded?: boolean;
   buffer: TextBuffer;
   base?: BoardText;
   phase: "saved" | "saving" | "offline" | "error" | "conflict";
@@ -26,6 +28,22 @@ export class TextController {
   private state: SaveState;
   private draft: TextDraft;
   private listeners = new Set<() => void>();
+  private commits = new Set<
+    (write: TextWrite, result: BoardText | Conversion) => void
+  >();
+  onCommit(fn: (write: TextWrite, result: BoardText | Conversion) => void) {
+    this.commits.add(fn);
+    return () => this.commits.delete(fn);
+  }
+  isDirty() {
+    return this.draft.dirty;
+  }
+  pendingWrite() {
+    return this.draft.pending;
+  }
+  resultFor(key: string) {
+    return this.completed?.key === key ? this.completed.result : undefined;
+  }
   private chain: Promise<unknown> = Promise.resolve();
   private running?: Promise<void>;
   private timer?: ReturnType<typeof setTimeout>;
@@ -110,7 +128,7 @@ export class TextController {
     );
   }
   edit(buffer: TextBuffer) {
-    if (this.locked()) return;
+    if (this.locked() || this.state.discarded) return;
     this.draft.buffer = structuredClone(buffer);
     this.draft.revision++;
     this.draft.dirty = true;
@@ -118,6 +136,9 @@ export class TextController {
     void this.persist().catch(() => {});
     clearTimeout(this.timer);
     if (!this.composing) this.timer = setTimeout(() => void this.flush(), 600);
+  }
+  isComposing() {
+    return this.composing;
   }
   composition(value: boolean) {
     this.composing = value;
@@ -145,9 +166,9 @@ export class TextController {
   private async send() {
     try {
       while (this.draft.pending || this.draft.dirty) {
+        if (this.composing) return;
         if (!this.draft.pending) {
           if (!this.draft.base && !this.draft.buffer.content.trim()) {
-            await this.persist();
             return;
           }
           this.draft.pending = {
@@ -171,6 +192,7 @@ export class TextController {
         this.draft.pending = undefined;
         this.draft.dirty = this.draft.revision !== pending.revision;
         if (!this.draft.dirty) this.draft.buffer = bufferOf(base);
+        this.commits.forEach((fn) => fn(pending, result));
         await this.persist();
         this.emit({
           phase: this.draft.dirty ? "saving" : "saved",
@@ -205,6 +227,7 @@ export class TextController {
   async operation(
     operation: TextWrite["operation"],
     body: object = {},
+    history = false,
   ): Promise<Conversion | BoardText | undefined> {
     await this.flush();
     if (
@@ -222,6 +245,7 @@ export class TextController {
       version: this.draft.base.version,
       operation,
       body,
+      ...(history ? { history: true as const } : {}),
     };
     const key = this.draft.pending.key;
     await this.flush();
@@ -242,7 +266,10 @@ export class TextController {
     this.comparison = undefined;
     if (!useLocal) this.draft.buffer = bufferOf(remote);
     this.draft.dirty = useLocal;
-    this.emit({ phase: useLocal ? "offline" : "saved" });
+    this.emit({
+      phase: useLocal ? "offline" : "saved",
+      baseEpoch: (this.state.baseEpoch ?? 0) + 1,
+    });
     await this.persist();
     if (useLocal) await this.flush();
   }
@@ -250,6 +277,34 @@ export class TextController {
     if (!this.draft.base) return;
     this.comparison = await this.api.get(this.draft.base.id);
     return this.comparison;
+  }
+  async acceptRemote(remote: BoardText, persist = true) {
+    if (
+      this.draft.dirty ||
+      this.draft.pending ||
+      !this.draft.base ||
+      remote.version <= this.draft.base.version
+    )
+      return;
+    this.draft.base = remote;
+    this.draft.buffer = bufferOf(remote);
+    this.emit({ phase: "saved", baseEpoch: (this.state.baseEpoch ?? 0) + 1 });
+    if (persist) await this.persist();
+  }
+  async finish() {
+    clearTimeout(this.timer);
+    if (
+      !this.draft.base &&
+      !this.draft.pending &&
+      !this.draft.buffer.content.trim()
+    ) {
+      await this.chain.catch(() => {});
+      await this.store.remove(this.draftId);
+      this.draft.dirty = false;
+      this.emit({ discarded: true, durable: true, phase: "saved" });
+      return;
+    }
+    await this.flush();
   }
   async acknowledgePlacement() {
     delete this.draft.receipt;

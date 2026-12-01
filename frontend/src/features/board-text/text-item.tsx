@@ -82,7 +82,7 @@ export function TextItem({
   useEffect(() => {
     if (!selected) {
       setEditing(false);
-      void c?.flush();
+      void c?.finish();
     }
   }, [selected, c]);
   useEffect(() => {
@@ -182,11 +182,15 @@ export function TextItem({
         }
       }}
       onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing || c?.isComposing()) {
+          e.stopPropagation();
+          return;
+        }
         if (e.key === "Escape") {
           if (dragging.current) finish(true);
           else {
             setEditing(false);
-            void c?.flush();
+            void c?.finish();
           }
           session.history.close();
           e.stopPropagation();
@@ -240,7 +244,7 @@ export function TextItem({
           value={buffer!.content}
           aria-label={t("boardText.content")}
           spellCheck
-          readOnly={c.locked()}
+          readOnly={c.locked() || session.history.busy}
           onCompositionStart={() => {
             session.history.close();
             c.composition(true);
@@ -259,6 +263,18 @@ export function TextItem({
           }}
           onPaste={() => session.history.close()}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || c?.isComposing()) {
+              e.stopPropagation();
+              return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+              e.preventDefault();
+              e.stopPropagation();
+              setEditing(false);
+              session.history.close();
+              void c.finish();
+              return;
+            }
             if (e.key === "Enter") session.history.close();
           }}
           onChange={(e) => {
@@ -277,9 +293,15 @@ export function TextItem({
               e.target.selectionEnd,
             ]);
           }}
-          onBlur={() => {
+          onBlur={(e) => {
             session.history.close();
-            void c.flush();
+            if (
+              e.currentTarget
+                .closest("[data-board-text]")
+                ?.contains(e.relatedTarget)
+            )
+              void c.flush();
+            else void c.finish();
           }}
         />
       ) : (

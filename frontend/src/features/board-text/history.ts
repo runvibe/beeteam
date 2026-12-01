@@ -1,5 +1,6 @@
-import type { TextBuffer, Conversion } from "./types";
+import type { TextBuffer, Conversion, TextWrite } from "./types";
 import type { TextController } from "./save-controller";
+type Step = { operation: TextWrite["operation"]; body: object };
 export type TextCommand = {
   controller: TextController;
   before: TextBuffer | null;
@@ -9,6 +10,7 @@ export type TextCommand = {
   conversion?: Conversion;
   selectionBefore?: [number, number];
   selectionAfter?: [number, number];
+  travel?: { redo: boolean; steps: Step[]; index: number; pendingKey?: string };
 };
 export class TextHistory {
   undoStack: TextCommand[] = [];
@@ -19,7 +21,13 @@ export class TextHistory {
   close() {
     this.boundary = true;
   }
-  record(command: TextCommand) {
+  invalidate(c: TextController) {
+    this.undoStack = this.undoStack.filter((cmd) => cmd.controller !== c);
+    this.redoStack = this.redoStack.filter((cmd) => cmd.controller !== c);
+    this.close();
+  }
+  record(command: TextCommand, confirmed = false) {
+    if (this.busy && !confirmed) return false;
     const previous = this.undoStack.at(-1);
     if (
       !this.boundary &&
@@ -36,63 +44,84 @@ export class TextHistory {
     this.redoStack = [];
     while (this.undoStack.length > 100 || this.bytes() > 8 * 1024 * 1024)
       this.undoStack.shift();
+    return true;
   }
   private bytes() {
     return new TextEncoder().encode(
       JSON.stringify(
         [...this.undoStack, ...this.redoStack].map(
-          ({ before, after, conversion }) => ({
-            conversion,
-            before,
-            after,
-          }),
+          ({ controller: _, ...data }) => data,
         ),
       ),
     ).length;
   }
+  private steps(cmd: TextCommand, redo: boolean): Step[] {
+    if (cmd.kind === "conversion")
+      return [
+        {
+          operation: redo ? "conversion/redo" : "conversion/undo",
+          body: {
+            conversionId: cmd.conversion!.conversionId,
+            expectedNoteVersion: cmd.conversion!.note.version,
+          },
+        },
+      ];
+    const value = redo ? cmd.after : cmd.before;
+    if (value === null) return [{ operation: "delete", body: {} }];
+    return [
+      ...(cmd.controller.snapshot().base?.deletedAt
+        ? [{ operation: "restore" as const, body: {} }]
+        : []),
+      { operation: "update", body: value },
+    ];
+  }
   async travel(redo = false) {
     if (this.busy) return;
     this.close();
-    const from = redo ? this.redoStack : this.undoStack,
-      to = redo ? this.undoStack : this.redoStack;
-    const cmd = from.at(-1);
+    let cmd = (redo ? this.redoStack : this.undoStack).at(-1);
     if (!cmd) return;
     this.busy = true;
     this.error = undefined;
     try {
-      const c = cmd.controller;
+      let c = cmd.controller;
       await c.flush();
+      const latest = (redo ? this.redoStack : this.undoStack).at(-1);
+      if (!latest) return;
+      if (latest !== cmd) {
+        cmd = latest;
+        c = cmd.controller;
+        await c.flush();
+      }
       if (c.hasPending() || c.snapshot().phase === "conflict")
         throw Error("history_conflict");
-      if (cmd.kind === "conversion") {
-        const conversion = cmd.conversion!;
-        const result = await c.operation(
-          redo ? "conversion/redo" : "conversion/undo",
-          {
-            conversionId: conversion.conversionId,
-            expectedNoteVersion: conversion.note.version,
-          },
-        );
-        if (!result || !("text" in result)) throw Error("history_conflict");
-        cmd.conversion = result;
-      } else {
-        const value = redo ? cmd.after : cmd.before;
-        if (value === null) {
-          if (c.snapshot().base) {
-            if (!(await c.operation("delete"))) throw Error("history_conflict");
-          } else c.edit({ ...c.snapshot().buffer, content: "" });
-        } else {
-          if (c.snapshot().base?.deletedAt && !(await c.operation("restore")))
-            throw Error("history_conflict");
-          c.edit(value);
-          await c.flush();
-          if (c.hasPending() || c.snapshot().phase !== "saved")
-            throw Error("history_conflict");
+      const run = (cmd.travel ??= {
+        redo,
+        steps: this.steps(cmd, redo),
+        index: 0,
+      });
+      if (run.redo !== redo) throw Error("history_conflict");
+      while (run.index < run.steps.length) {
+        const step = run.steps[run.index];
+        let result = run.pendingKey
+          ? c.resultFor(run.pendingKey)
+          : await c.operation(step.operation, step.body, true);
+        if (!result) {
+          run.pendingKey = c.pendingWrite()?.key ?? run.pendingKey;
+          throw Error("history_conflict");
         }
+        if ("text" in result) cmd.conversion = result;
+        run.pendingKey = undefined;
+        run.index++;
       }
       c.restoreSelection(redo ? cmd.selectionAfter : cmd.selectionBefore);
-      from.pop();
-      to.push(cmd);
+      const from = redo ? this.redoStack : this.undoStack,
+        to = redo ? this.undoStack : this.redoStack,
+        index = from.indexOf(cmd);
+      if (index >= 0) {
+        from.splice(index, 1);
+        delete cmd.travel;
+        to.push(cmd);
+      }
     } catch (error) {
       this.error = error;
     } finally {

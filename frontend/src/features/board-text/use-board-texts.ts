@@ -1,3 +1,5 @@
+import { BoardTextLease } from "./ownership";
+import { runtimeConfig } from "@/runtime";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { v7 } from "uuid";
@@ -21,11 +23,19 @@ export class TextSession {
   listeners = new Set<() => void>();
   recovered = false;
   error?: unknown;
+  readonly lease: BoardTextLease;
   readonly board: string;
   readonly api: BoardTextsApi;
   constructor(board: string, api: BoardTextsApi) {
     this.board = board;
     this.api = api;
+    const scope =
+      window.__BEE_LOCAL_DRAFT_SCOPE__ ??
+      new URL(runtimeConfig.apiBaseUrl, location.origin).href;
+    this.lease = new BoardTextLease(
+      JSON.stringify(["beeteam-board-text", scope, board]),
+    );
+    this.lease.subscribe(this.emit);
   }
   emit = () => {
     this.version++;
@@ -43,12 +53,57 @@ export class TextSession {
       this.board,
       id,
       this.api,
-      store,
+      {
+        save: (id, draft) => {
+          if (this.lease.status !== "owner")
+            return Promise.reject(Error("draft_owned_elsewhere"));
+          return store.save(id, draft);
+        },
+        remove: (id) => {
+          if (this.lease.status !== "owner")
+            return Promise.reject(Error("draft_owned_elsewhere"));
+          return store.remove(id);
+        },
+      },
       buffer,
       draft,
     );
     this.controllers.set(id, c);
-    c.subscribe(this.emit);
+    let baseEpoch = c.snapshot().baseEpoch;
+    c.subscribe(() => {
+      if (c.snapshot().baseEpoch !== baseEpoch) {
+        baseEpoch = c.snapshot().baseEpoch;
+        this.history.invalidate(c);
+      }
+      this.emit();
+    });
+    c.onCommit((write, result) => {
+      if (write.history) return;
+      if (write.operation === "convert-to-note" && "text" in result)
+        this.history.record(
+          {
+            controller: c,
+            before: bufferOf(result.text),
+            after: null,
+            kind: "conversion",
+            conversion: result,
+            time: Date.now(),
+          },
+          true,
+        );
+      if (write.operation === "delete" && !("text" in result))
+        this.history.record(
+          {
+            controller: c,
+            before: bufferOf(result),
+            after: null,
+            kind: "change",
+            time: Date.now(),
+          },
+          true,
+        );
+      this.emit();
+    });
     this.emit();
     return c;
   }
@@ -61,6 +116,10 @@ export class TextSession {
           continue;
         const d = await store.load(row.id);
         if (d) {
+          if (!d.base && !d.pending && !d.buffer.content.trim()) {
+            await store.remove(row.id);
+            continue;
+          }
           const c = this.add(row.id, d.buffer, d);
           if (d.pending || d.dirty) void c.flush();
         }
@@ -108,25 +167,56 @@ export class TextSession {
     typing = false,
     selection?: [number, number],
   ) {
+    if (this.history.busy || c.locked()) return;
     const old = c.snapshot();
     const before =
-      !old.base && !old.buffer.content ? null : structuredClone(old.buffer);
-    this.history.record({
-      controller: c,
-      selectionBefore: [...c.selection],
-      selectionAfter: selection ?? [...c.selection],
-      before,
-      after: structuredClone(buffer),
-      kind: typing ? "typing" : "change",
-      time: Date.now(),
-    });
+      !old.base && !old.buffer.content.trim()
+        ? null
+        : structuredClone(old.buffer);
+    if (before !== null || buffer.content.trim())
+      this.history.record({
+        controller: c,
+        selectionBefore: [...c.selection],
+        selectionAfter: selection ?? [...c.selection],
+        before,
+        after: structuredClone(buffer),
+        kind: typing ? "typing" : "change",
+        time: Date.now(),
+      });
     if (selection) c.selection = selection;
     c.edit(buffer);
+  }
+  private refreshing = new Set<string>();
+  async reconcile(server: TextSummary[]) {
+    await Promise.all(
+      server.map(async (summary) => {
+        const c = this.find(summary.id);
+        if (
+          !c ||
+          c.isDirty() ||
+          c.hasPending() ||
+          !c.snapshot().base ||
+          summary.version <= c.snapshot().base!.version ||
+          this.refreshing.has(summary.id)
+        )
+          return;
+        this.refreshing.add(summary.id);
+        try {
+          await c.acceptRemote(
+            await this.api.get(summary.id),
+            this.lease.status === "owner",
+          );
+        } finally {
+          this.refreshing.delete(summary.id);
+        }
+      }),
+    );
   }
   summaries(server: TextSummary[]) {
     const map = new Map(server.map((t) => [t.id, t]));
     for (const c of this.controllers.values()) {
       const s = c.snapshot();
+      if (s.discarded) continue;
       const id = s.base?.id ?? c.draftId;
       if (s.base?.deletedAt || s.base?.convertedAt) {
         map.delete(id);
@@ -153,14 +243,15 @@ export class TextSession {
   }
   flush() {
     this.history.close();
-    for (const c of this.controllers.values()) void c.flush();
+    return Promise.all([...this.controllers.values()].map((c) => c.finish()));
   }
 }
 const tracked = new Set<TextSession>();
 let guardInstalled = false;
 function protectDrafts(e: BeforeUnloadEvent) {
   for (const session of tracked) {
-    session.flush();
+    if (session.lease.status !== "owner") continue;
+    void session.flush();
     if (
       [...session.controllers.values()].some(
         (c) =>
@@ -174,20 +265,28 @@ function protectDrafts(e: BeforeUnloadEvent) {
   }
 }
 const sessions = new WeakMap<BoardTextsApi, Map<string, TextSession>>();
-export function useBoardTexts(api: BoardTextsApi, board: string) {
+export function useBoardTexts(
+  api: BoardTextsApi,
+  board: string,
+  readOnly = false,
+) {
+  const profile =
+    window.__BEE_LOCAL_DRAFT_SCOPE__ ??
+    new URL(runtimeConfig.apiBaseUrl, location.origin).href;
+  const sessionKey = JSON.stringify([profile, board]);
   const session = useMemo(() => {
     let byBoard = sessions.get(api);
     if (!byBoard) {
       byBoard = new Map();
       sessions.set(api, byBoard);
     }
-    let s = byBoard.get(board);
+    let s = byBoard.get(sessionKey);
     if (!s) {
       s = new TextSession(board, api);
-      byBoard.set(board, s);
+      byBoard.set(sessionKey, s);
     }
     return s;
-  }, [api, board]);
+  }, [api, board, sessionKey]);
   useSyncExternalStore(session.subscribe, session.snapshot);
   const query = useQuery({
     queryKey: ["board-texts", board],
@@ -204,14 +303,25 @@ export function useBoardTexts(api: BoardTextsApi, board: string) {
     },
   });
   useEffect(() => {
+    if (!readOnly) session.lease.acquire();
+    if (session.lease.status !== "owner") return;
     void session.recover();
     tracked.add(session);
     if (!guardInstalled) {
       window.addEventListener("beforeunload", protectDrafts);
       guardInstalled = true;
     }
-    return () => session.flush();
-  }, [session]);
+    return () => {
+      void session.flush();
+    };
+  }, [session, readOnly, session.lease.status]);
+  useEffect(() => {
+    if (query.data)
+      void session.reconcile(query.data).catch((e) => {
+        session.error = e;
+        session.emit();
+      });
+  }, [query.data, session, session.controllers.size]);
   return {
     converted: (query.data ?? []).filter((t) => t.convertedAt && !t.deletedAt),
     session,

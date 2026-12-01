@@ -43,5 +43,8 @@
   "server": "Versão do servidor",
   "useServer": "Usar versão do servidor",
   "useLocal": "Salvar minha versão",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "otherTab": "Outra aba deste perfil está editando os textos do board. Feche essa aba para editar aqui.",
+  "ownershipUnavailable": "A edição de textos precisa acessar a proteção dos rascunhos deste perfil.",
+  "ownershipChecking": "Preparando os rascunhos de texto…"
 }

@@ -97,6 +97,8 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
     let mut tasks = BTreeMap::new();
     let mut status_boards = BTreeMap::new();
     let mut note_columns = Vec::new();
+    let mut note_boards = BTreeMap::new();
+    let mut text_note_links = Vec::new();
     let mut slugs = BTreeSet::new();
     let mut blobs = BTreeSet::new();
     let mut leaders = BTreeMap::new();
@@ -142,7 +144,14 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
                 let frame=serde_json::from_value(data["frame"].clone())?;
                 crate::dto::board_texts::validate_text(data["content"].as_str().context("invalid_text")?,&style,&frame,false).map_err(|_|anyhow::anyhow!("invalid_board_text"))?;
                 if !data["_conversion"].is_null() {
-                    links.push(("notes".to_owned(),uuid(&data["_conversion"]["noteId"])?));
+                    let board = uuid(&data["boardId"])?;
+                    let note = uuid(&data["_conversion"]["noteId"])?;
+                    ensure!(data["_conversion"]["noteData"]["boardId"] == data["boardId"], "conversion_board_mismatch");
+                    links.push(("notes".to_owned(), note));
+                    text_note_links.push((board, note));
+                }
+                if !data["convertedNoteId"].is_null() {
+                    text_note_links.push((uuid(&data["boardId"])?, uuid(&data["convertedNoteId"])?));
                 }
             }
             let rid = uuid(&row["id"])?;
@@ -197,6 +206,7 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
                     );
                 }
                 if table == "notes" {
+                    note_boards.insert(rid, uuid(&data["boardId"])?);
                     let title = data["title"].as_str().context("invalid_note_title")?;
                     let content = data["content"].as_str().context("invalid_note_content")?;
                     crate::dto::notes::validate_note_fields(title, content)?;
@@ -301,6 +311,9 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
             status_boards.get(&status) == Some(&board),
             "status_board_mismatch"
         );
+    }
+    for (board, note) in text_note_links {
+        ensure!(note_boards.get(&note) == Some(&board), "conversion_board_mismatch");
     }
     for (team, agent) in memberships {
         ensure!(leaders.get(&team) != Some(&agent), "role_conflict");

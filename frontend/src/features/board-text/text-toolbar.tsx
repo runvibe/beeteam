@@ -33,14 +33,6 @@ export function TextToolbar({
         statusId: status,
       });
       if (result && "text" in result) {
-        session.history.record({
-          controller: c,
-          before: s.buffer,
-          after: null,
-          kind: "conversion",
-          time: Date.now(),
-          conversion: result,
-        });
         setConverting(false);
         session.emit();
         refresh();
@@ -54,16 +46,8 @@ export function TextToolbar({
   async function remove() {
     setBusy(true);
     try {
-      const before = s.buffer;
       const result = await c.operation("delete");
       if (result) {
-        session.history.record({
-          controller: c,
-          before,
-          after: null,
-          kind: "change",
-          time: Date.now(),
-        });
         session.emit();
         refresh();
       }
@@ -79,7 +63,7 @@ export function TextToolbar({
       onClick={(e) => e.stopPropagation()}
     >
       <fieldset
-        disabled={busy || c.locked()}
+        disabled={busy || c.locked() || session.history.busy}
         role="toolbar"
         aria-label={t("boardText.format")}
       >

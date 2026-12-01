@@ -188,3 +188,41 @@ it("resolves using the version actually compared, not an unseen newer remote ver
   await c.resolve(true);
   expect(api.write.mock.calls.at(-1)?.[0].version).toBe(2);
 });
+it("does not send IME candidates that start during an earlier in-flight save", async () => {
+  let complete!: (v: unknown) => void;
+  const api = {
+    write: vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((r) => (complete = r)))
+      .mockImplementation(async (p) => ({ id: "text", version: 2, ...p.body })),
+  };
+  const c = new TextController(
+    "board",
+    "draft",
+    api as never,
+    { save: async () => {}, remove: async () => {} },
+    buffer,
+  );
+  const flight = c.flush();
+  await vi.waitFor(() => expect(api.write).toHaveBeenCalledTimes(1));
+  c.composition(true);
+  c.edit({ ...buffer, content: "candidate" });
+  complete({ id: "text", version: 1, ...buffer });
+  await flight;
+  expect(api.write).toHaveBeenCalledTimes(1);
+  c.composition(false);
+  await c.flush();
+  expect(api.write).toHaveBeenCalledTimes(2);
+});
+it("discards an empty unsent draft on finish", async () => {
+  const store = { save: vi.fn(async () => {}), remove: vi.fn(async () => {}) };
+  const api = { write: vi.fn() };
+  const c = new TextController("board", "draft", api as never, store, {
+    ...buffer,
+    content: "",
+  });
+  await c.finish();
+  expect(store.remove).toHaveBeenCalledWith("draft");
+  expect(api.write).not.toHaveBeenCalled();
+  expect(c.snapshot().discarded).toBe(true);
+});

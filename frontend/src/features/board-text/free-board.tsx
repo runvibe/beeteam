@@ -29,13 +29,15 @@ export function FreeBoard(props: Props) {
 function TextFreeBoard({
   api,
   boardId,
-  readOnly,
+  readOnly: boardReadOnly,
   ...props
 }: Props & { api: BoardTextsApi }) {
   const { converted, session, texts, complete, error, reload } = useBoardTexts(
     api,
     boardId,
+    boardReadOnly,
   );
+  const readOnly = boardReadOnly || session.lease.status !== "owner";
   const [selected, setSelected] = useState("");
   const [placing, setPlacing] = useState(false);
   const client = useQueryClient();
@@ -73,7 +75,9 @@ function TextFreeBoard({
     const command = (
       redo ? session.history.redoStack : session.history.undoStack
     ).at(-1);
-    await session.history.travel(redo);
+    const pending = session.history.travel(redo);
+    session.emit();
+    await pending;
     if (!session.history.error && command)
       setSelected(command.controller.draftId);
     session.emit();
@@ -200,6 +204,17 @@ function TextFreeBoard({
               )),
         }}
       />
+      {!boardReadOnly && session.lease.status !== "owner" && (
+        <p role="status">
+          {t(
+            session.lease.status === "other"
+              ? "boardText.otherTab"
+              : session.lease.status === "checking"
+                ? "boardText.ownershipChecking"
+                : "boardText.ownershipUnavailable",
+          )}
+        </p>
+      )}
       {!props.enabled && !readOnly && (
         <p className="small-note">{t("boardText.filters")}</p>
       )}

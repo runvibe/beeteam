@@ -69,3 +69,10 @@ fn rejects_task_cycles_before_restore() {
     ])
     .contains("parent_cycle"));
 }
+#[test]
+fn rejects_conversion_receipt_pointing_to_a_note_in_another_board(){
+ let a=Uuid::now_v7();let t=Uuid::now_v7();let b=Uuid::now_v7();let other=Uuid::now_v7();let status=Uuid::now_v7();let note=Uuid::now_v7();let conversion=Uuid::now_v7();
+ let n=json!({"boardId":other,"statusId":status,"title":"Other note","content":"Keep","contentFormat":"markdown","excerpt":"Keep","position":"00000000000000000000","createdBy":{"actorKind":"human","actorId":null}});
+ let text=json!({"boardId":b,"content":"Original","style":{"fontSize":20,"fontWeight":400,"align":"left","color":"default"},"frame":{"x":0,"y":0,"w":336,"h":144,"z":0},"convertedAt":"2026-12-01T00:00:00Z","convertedNoteId":note,"conversionId":conversion,"_conversion":{"conversionId":conversion,"noteId":note,"state":"applied","textVersion":1,"noteVersion":1,"noteData":n}});
+ assert!(validate(vec![("agents",row(a,json!({"slug":"agent"}))),("teams",row(t,json!({"slug":"team","leaderId":a}))),("boards",row(b,json!({"teamId":t}))),("boards",row(other,json!({"teamId":t}))),("statuses",row(status,json!({"boardId":other}))),("notes",row(note,n)),("board_texts",row(Uuid::now_v7(),text))]).contains("conversion_board_mismatch"));
+}

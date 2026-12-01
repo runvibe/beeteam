@@ -13,7 +13,10 @@ fn markdown(content: &str) -> String {
             '\r' => out.push_str("&#13;"),
             '\t' => out.push_str("&#9;"),
             ' ' => out.push_str("&#32;"),
-            c if c.is_ascii_punctuation() => out.push_str(&format!("&#{};", c as u32)),
+            c if c.is_ascii_punctuation() => {
+                out.push('\\');
+                out.push(c);
+            }
             c => out.push(c),
         }
     }
@@ -70,7 +73,9 @@ pub(super) fn mutate(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
         }
         let note_id = value_id(&receipt["noteId"])?;
         let note = records.rows.get(&("notes", note_id)).ok_or_else(conflict)?;
-        if note.version != input.expected_note_version
+        if note.reference("boardId") != Some(board)
+            || (undo && old.data["convertedNoteId"] != json!(note_id))
+            || note.version != input.expected_note_version
             || receipt["noteVersion"] != note.version
             || receipt["noteData"] != note.data
             || note.archived_at.is_some()
@@ -107,4 +112,14 @@ pub(super) fn mutate(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
     Ok(Outcome::data(
         json!({"text":value,"note":records.rows.get(&("notes",note_id)).unwrap().value(),"conversionId":conversion_id,"suggestedFrame":frame}),
     ))
+}
+#[cfg(test)]
+mod conversion_backend_regressions {
+ use super::*;
+ #[test]
+ fn maximum_punctuation_text_converts_without_expansion_failure(){
+  let input=".".repeat(65536);let output=markdown(&input);
+  crate::dto::notes::validate_note_fields("Text",&output).unwrap();
+  let text:String=pulldown_cmark::Parser::new(&output).filter_map(|e|if let pulldown_cmark::Event::Text(s)=e{Some(s.into_string())}else{None}).collect();assert_eq!(text,input);
+ }
 }
