@@ -5,6 +5,7 @@ import type { NoteSummary } from "@/api/notes";
 import { ApiError, type BeeApi } from "@/api/types";
 import { setLocalePreference } from "@/i18n";
 import { summarizeDraft } from "@/state/local-drafts";
+import { NoteDragProvider, NoteDropColumn } from "./note-board-drag";
 import { NoteCard } from "./note-card";
 import type { NoteDraft } from "./note-save-controller";
 
@@ -66,4 +67,33 @@ it("replays the same persisted move after a remount and clears it after the ackn
   await waitFor(() => expect(move).toHaveBeenCalledTimes(2));
   expect(move.mock.calls[0]).toEqual(move.mock.calls[1]);
   await waitFor(() => expect(drafts.has(note.id)).toBe(false));
+});
+
+it("moves a dragged note through a durable request and ignores read-only destinations", async () => {
+  const rows = new Map<string, NoteDraft>();
+  const store = { load: async (id: string) => rows.get(id) ?? null,
+    save: async (id: string, value: NoteDraft) => { rows.set(id, value); },
+    remove: async (id: string) => { rows.delete(id); } };
+  const move = vi.fn(async () => {
+    expect(rows.get(note.id)?.pending?.operation).toBe("move");
+    return { ...note, statusId: "next", version: 6 };
+  });
+  render(<ApiProvider api={{ notes: { move } } as unknown as BeeApi}><NoteDragProvider>
+    <NoteCard note={note} draftStore={store} />
+    <NoteDropColumn boardId="board" statusId="locked" disabled><span>Locked destination</span></NoteDropColumn>
+    <NoteDropColumn boardId="other-board" statusId="other" disabled={false}><span>Foreign destination</span></NoteDropColumn>
+    <NoteDropColumn boardId="board" statusId="next" disabled={false}><span data-note-id="target-note">Next destination</span></NoteDropColumn>
+  </NoteDragProvider></ApiProvider>);
+  expect(screen.getByText("Next destination").parentElement).toHaveClass("kanban-column");
+  expect(screen.getByText("Next destination").parentElement?.tagName).toBe("SECTION");
+  const card = screen.getByRole("article");
+  await waitFor(() => expect(card).toHaveAttribute("draggable", "true"));
+  const dataTransfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+  fireEvent.dragStart(card, { dataTransfer });
+  fireEvent.drop(screen.getByText("Locked destination"), { dataTransfer });
+  fireEvent.drop(screen.getByText("Foreign destination"), { dataTransfer });
+  expect(move).not.toHaveBeenCalled();
+  fireEvent.dragOver(screen.getByText("Next destination"), { dataTransfer });
+  fireEvent.drop(screen.getByText("Next destination"), { dataTransfer });
+  await waitFor(() => expect(move).toHaveBeenCalledWith(note.id, { statusId: "next", beforeNoteId: "target-note" }, note.version, expect.any(String)));
 });

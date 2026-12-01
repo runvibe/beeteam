@@ -10,6 +10,7 @@ import { QueryState, NoData } from "@/components/shared";
 import { CreateMenu } from "@/components/create-menu";
 import { formatNumber, t, useLocale } from "@/i18n";
 import { NoteCard } from "./notes/note-card";
+import { NoteDragProvider, NoteDropColumn } from "./notes/note-board-drag";
 import { TaskCard } from "./boards";
 
 const cardId = (card: BoardCard) => card.kind === "note" ? card.note.id : card.task.id;
@@ -24,13 +25,13 @@ export function MixedBoard({ boardId, filters, kind, readOnly = false }: { board
     const query = cardFilters(filters, kind, status.id);
     return { queryKey: ["board-cards-first", boardId, query], queryFn: ({ signal }: { signal: AbortSignal }) => api.notes!.listBoardCards(boardId, query, signal) };
   }) });
-  return <QueryState query={statuses}>
+  return <NoteDragProvider><QueryState query={statuses}>
     <KanbanCarousel columns={columns.map((s, i) => ({ id: s.id, name: s.name, total: queries[i]?.data?.total ?? 0 }))}>
       {columns.map((status, i) => <QueryState key={status.id} query={queries[i]}>
         {queries[i].data && <MixedColumn boardId={boardId} status={status} columns={columns} filters={cardFilters(filters, kind, status.id)} first={queries[i].data!} readOnly={readOnly} />}
       </QueryState>)}
     </KanbanCarousel>
-  </QueryState>;
+  </QueryState></NoteDragProvider>;
 }
 function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { boardId: string; status: Status; columns: Status[]; filters: BoardCardFilters; first: BoardCardsPage; readOnly: boolean }) {
   useLocale();
@@ -48,16 +49,16 @@ function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { b
   const state = { items: cards.map(card => ({ id: cardId(card) })), hasMore: query.hasNextPage, fetching: query.isFetching, error: query.error,
     loadMore: () => { if (query.hasNextPage && !query.isFetching && !query.error) void query.fetchNextPage({ cancelRefetch: false }); },
     retry: () => query.isFetchNextPageError ? query.fetchNextPage({ cancelRefetch: false }) : query.refetch() };
-  return <section className="kanban-column" aria-label={status.name}>
+  return <NoteDropColumn boardId={boardId} statusId={status.id} disabled={readOnly || !!status.archivedAt} label={status.name}>
     <div className="column-heading"><span className={status.isDone ? "status-dot done" : "status-dot"} /><h2>{status.name}</h2><span>{formatNumber(page.total)}</span>{!readOnly && <CreateMenu boardId={boardId} statusId={status.id} />}</div>
     <p className="small-note mixed-column-counts">{t("boardCards.counts", { tasks: page.taskTotal, notes: page.noteTotal })}</p>
     <KanbanColumnViewport storageKey={JSON.stringify(["mixed", boardId, filters])} label={status.name} state={state}>
       {cards.map(card => {
         if (card.kind === "task") return <TaskCard key={card.task.id} task={card.task} />;
         const index = noteIds.indexOf(card.note.id);
-        return <NoteCard key={card.note.id} note={card.note} readOnly={readOnly} canAppend={noteIds.length >= page.noteTotal} columns={readOnly ? [] : columns} previousNoteId={noteIds[index - 1]} nextNoteId={noteIds[index + 1]} afterNextNoteId={noteIds[index + 2]} />;
+        return <NoteCard key={card.note.id} note={card.note} readOnly={readOnly || !!status.archivedAt} canAppend={noteIds.length >= page.noteTotal} columns={readOnly ? [] : columns} previousNoteId={noteIds[index - 1]} nextNoteId={noteIds[index + 1]} afterNextNoteId={noteIds[index + 2]} />;
       })}
       {!cards.length && <NoData title={t("boardCards.empty")} description={t("boardCards.emptyDescription")} />}
     </KanbanColumnViewport>
-  </section>;
+  </NoteDropColumn>;
 }

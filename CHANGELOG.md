@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Drag note cards between board columns or before another note; change Status directly in the note editor with pending text saved first.
+
 - Create agents, teams, boards and tasks manually from dedicated pages, with explicit human choices, recoverable drafts and safe retries. Creation does not start execution or send messages.
 - Add board note cards with visual Markdown editing, source mode, recoverable autosave, inline conflict resolution, archive and restore. Browse notes and tasks together with server-side pagination and separate counts.
 - Preserve local drafts across desktop restarts and changing loopback ports. Portable transfer format 2 includes notes and continues to accept format 1 archives.

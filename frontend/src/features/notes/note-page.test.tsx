@@ -268,3 +268,17 @@ describe("note page", () => {
     );
   });
 });
+
+it("saves edited text before changing status inside the note editor", async () => {
+  setLocalePreference("en");
+  const f = fixture(note);
+  const next = { ...column, id: "01940000-0000-7000-8000-000000000014", name: "Next" };
+  vi.mocked(f.api.list).mockResolvedValue({ items: [column, next] } as never);
+  f.notes.move = vi.fn(async (_id, input) => ({ ...note, title: "Edited before move", statusId: input.statusId, version: 3 }));
+  render(<ApiProvider api={f.api}><NotePage noteId={note.id} draftId={draftId} draftStore={f.draftStore} /></ApiProvider>);
+  const status = await screen.findByRole("combobox", { name: "Status" });
+  fireEvent.change(screen.getByRole("textbox", { name: "Note title" }), { target: { value: "Edited before move" } });
+  fireEvent.change(status, { target: { value: next.id } });
+  await waitFor(() => expect(f.notes.move).toHaveBeenCalledWith(note.id, { statusId: next.id }, 2, expect.any(String)));
+  await waitFor(() => expect(status).toHaveValue(next.id));
+});

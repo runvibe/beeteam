@@ -379,12 +379,12 @@ function NoteDocument({
             saved.pending?.operation === "create" ? (
               currentColumn && (
                 <span className="note-label">
-                  {tr("notes.column")} · {currentColumn.name}
+                  {tr("notes.status")} · {currentColumn.name}
                 </span>
               )
             ) : (
               <label className="note-label">
-                {tr("notes.column")}
+                {tr("notes.status")}
                 <select
                   value={buffer.statusId}
                   disabled={
@@ -404,7 +404,7 @@ function NoteDocument({
                 >
                   {!currentColumn && (
                     <option disabled value={buffer.statusId}>
-                      {tr("notes.column")}
+                      {tr("notes.status")}
                     </option>
                   )}
                   {columns.map((column) => (
@@ -423,7 +423,7 @@ function NoteDocument({
                   onChange={(event) => setTargetColumn(event.target.value)}
                 >
                   <option value="" disabled>
-                    {tr("notes.column")}
+                    {tr("notes.status")}
                   </option>
                   {columns.map((column) => (
                     <option key={column.id} value={column.id}>

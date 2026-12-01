@@ -12,6 +12,7 @@ import { invalidateNoteLists } from "./note-queries";
 import { noteDraftStore } from "./note-draft-store";
 import type { NoteDraftStore } from "./note-save-controller";
 import { loadCardMove, persistCardMove, type CardMove } from "./note-card-move";
+import { useNoteDrag } from "./note-board-drag";
 import "./note-card.css";
 
 type Column = { id: string; name: string; archivedAt?: string | null };
@@ -35,6 +36,7 @@ export function NoteCard({
   readOnly?: boolean;
   draftStore?: NoteDraftStore;
 }) {
+  const drag = useNoteDrag();
   const language = useLocale();
   const api = useApi().notes;
   const client = useQueryClient();
@@ -130,11 +132,21 @@ export function NoteCard({
     <article
       className="task-card note-card"
       data-task-id={note.id}
+      data-note-id={note.id}
+      draggable={!!drag && !!movable && !checking && !busy && !pending}
+      onDragStart={event => {
+        if (!drag || !movable || checking || busy || pending || (event.target as Element).closest("button, select")) { event.preventDefault(); return; }
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", note.id);
+        drag.setDragged({ id: note.id, boardId: note.boardId, move });
+      }}
+      onDragEnd={() => drag?.setDragged(null)}
       onClick={(event) => openCardBody(event, href)}
     >
       <a
         className="task-card-main note-card-main"
         href={href}
+        draggable={false}
         onClick={openCardLink}
       >
         <FileText

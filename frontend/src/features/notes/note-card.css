@@ -55,3 +55,7 @@
 .note-card-error {
   color: var(--destructive);
 }
+
+.kanban-column.note-drop-column-over { outline: 2px solid var(--ring); outline-offset: -2px; background: var(--accent); }
+.note-card[draggable="true"] { cursor: grab; }
+.note-card[draggable="true"]:active { cursor: grabbing; }

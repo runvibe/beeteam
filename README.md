@@ -266,3 +266,5 @@ Portable transfer format 2 includes notes; the importer accepts legacy format 1 
 The default HTTP JSON body cap is 2 MiB to allow escaped note text at its 262144-byte UTF-8 domain limit; `APP_BODY_LIMIT_BYTES` remains an explicit override. Notes reject the null character (U+0000) consistently on both database drivers and retain the local draft for correction.
 
 Browser draft editing uses Web Locks in a secure context (including localhost) to keep one editing owner per draft. Reopened unsent note drafts require an explicit Save; a failed local removal never reports a successful discard. See the [implementation and validation report](docs/reports/2026-11-30-note-cards-and-manual-creation.md).
+
+Move note cards by dragging them to a board column or onto another note to insert before it. The Status selector inside the note editor saves pending text before moving. Column selection and reorder buttons remain available for keyboard and touch users; archived boards and notes stay read-only.
