@@ -27,7 +27,7 @@ During delegated work, workers record questions in Bee Team and notify the leade
 
 ## How it works
 
-Boards offer **Kanban** and **Grid** views. Grid shows tasks and notes together across statuses. Open a card menu to choose Small, Medium or Large, or move a card using its handle. With the handle focused, press Space, use the arrow keys to choose a position, and press Space again to place it. Escape cancels. Clear filters to reorder. The selected view, card sizes and order are saved for that board in the local browser or desktop profile. Kanban positions and task status are independent of the Grid arrangement.
+Boards offer **Kanban** and **Grid** views. Grid shows tasks and notes together across statuses. Drag any noninteractive part of a card to move it; links and controls keep their normal actions. Resize from the right edge, bottom edge or lower-right corner, and neighboring cards adjust automatically. Small, Medium and Large remain shortcuts in the card menu. With a card focused, press Space to move it with the arrow keys, then Enter or Space to place it. The menu also offers keyboard resizing. Escape cancels the entire preview. On touch screens, scroll normally or hold a card briefly to drag it. Clear filters before moving or resizing. Positions and dimensions are saved independently for each grid column count in the local browser or desktop profile; existing layouts are migrated when you first change their geometry. Kanban positions and task status are independent of the Grid arrangement.
 
 Switch light or dark mode in the app sidebar, or change the palette in Settings. The new appearance spreads from the selected control across the window.
 

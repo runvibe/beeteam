@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Drag Grid cards from their surface and resize their edges, with visible origin and destination feedback, automatic neighbor placement, touch and keyboard controls, and preserved layouts for each screen width.
+
 - Place the Grid status selector alongside the other compact board filters.
 
 - Remove the automatic analytics consent prompt from the app; optional analytics remain controlled through Settings.
