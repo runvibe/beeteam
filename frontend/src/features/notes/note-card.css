@@ -59,3 +59,8 @@
 
 /* Transient native drag snapshot, above board content and never interactive. */
 .note-card-drag-preview { z-index: 2; box-shadow: var(--shadow-md); outline: 1px solid var(--border); }
+
+.movable-task-card { position: relative; }
+.movable-task-card[draggable="true"] { cursor: grab; user-select: none; }
+.movable-task-card[draggable="true"]:active { cursor: grabbing; }
+.movable-task-card[aria-busy="true"] { opacity: .65; }

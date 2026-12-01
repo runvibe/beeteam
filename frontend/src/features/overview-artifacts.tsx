@@ -223,7 +223,7 @@ export function OverviewActivity({
         <ol className="overview-feed">
           {data.recentEvents.items.slice(0, 5).map((event) => (
             <li key={event.id}>
-              <span>{eventNames[event.type] || event.type}</span>
+              <span>{event.type === "position.changed" && event.data.manual === true ? tr("common.taskMovedManually") : eventNames[event.type] || event.type}</span>
               <OverviewAttribution actor={event} date={event.occurredAt} />
             </li>
           ))}

@@ -16,6 +16,12 @@ impl Operation {
     pub fn needs_replay(&self) -> bool {
         self.method == "POST" || matches!(self.name.as_str(), "updateNote" | "deleteNote")
     }
+    pub fn manual_task_move(&self, body: &Value) -> bool {
+        self.name == "moveTask" && body["manual"] == true
+    }
+    pub fn replays_command(&self, body: &Value) -> bool {
+        self.needs_replay() || self.manual_task_move(body)
+    }
     pub fn direct_human_creation(&self, body: &Value) -> bool {
         matches!(self.name.as_str(), "createTeam" | "createTask")
             && body["coordinationContext"]["source"] == "direct-human"
@@ -272,16 +278,18 @@ pub fn validate_envelope(command: &Command) -> Result<()> {
     if op.method != "GET" {
         command.actor()?.validate()?;
     }
-    if (op.note_mutation() || op.direct_human_creation(&command.body))
+    if (op.note_mutation()
+        || op.direct_human_creation(&command.body)
+        || op.manual_task_move(&command.body))
         && command
             .idempotency_key
             .is_some_and(|key| super::backend::parse_id(&key.to_string()).is_err())
     {
         return Err(Failure::invalid(
-            "Idempotency key must be UUIDv7 for notes and direct human creation",
+            "Idempotency key must be UUIDv7 for notes, direct human creation and manual task moves",
         ));
     }
-    if op.needs_replay() && command.idempotency_key.is_none() {
+    if op.replays_command(&command.body) && command.idempotency_key.is_none() {
         return Err(Failure::invalid("Idempotency-Key required"));
     }
     Ok(())

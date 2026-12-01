@@ -15,6 +15,7 @@ impl ApiInfoService {
             "conversations.archive",
             "teams.role-icons",
             "tasks.execution-intervals",
+            "tasks.manual-move",
             "tasks.timeline-points",
             "tasks.participants",
             "tasks.work-scope",

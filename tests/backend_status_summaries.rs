@@ -278,3 +278,326 @@ async fn tool(app: &Router, name: &str, args: Value) -> Value {
         ["result"]
         .clone()
 }
+
+#[tokio::test]
+async fn manual_moves_preserve_work_and_authorship_with_cross_transport_replay() {
+    let (app, _, board, task) = setup().await;
+    let path = format!("/api/v2/tasks/{}", id(&task));
+    let mut body = execution(&task, &board);
+    body["progress"] = json!({"percent":35,"note":"Recorded work"});
+    let recorded = ok(
+        &app,
+        "POST",
+        &format!("{path}/execution-summaries"),
+        body,
+        ver(&task),
+    )
+    .await;
+    let task = &recorded["task"];
+    let overview = get(&app, &format!("{path}/overview")).await;
+    let summaries = get(&app, &format!("{path}/execution-summaries")).await;
+    let done = board["statuses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["isDone"] == true)
+        .unwrap();
+    let key = uuid::Uuid::now_v7();
+    let body = json!({"statusId":done["id"],"beforeTaskId":null,"manual":true});
+    let (status, moved) = request_key(
+        &app,
+        "PUT",
+        &format!("{path}/position"),
+        body.clone(),
+        ver(task),
+        key,
+    )
+    .await;
+    assert_eq!(status, 200, "{moved}");
+    assert_eq!(moved["statusId"], done["id"]);
+    for field in [
+        "currentSummary",
+        "progress",
+        "latestExecutionSummaryId",
+        "executionContext",
+        "workScope",
+        "block",
+    ] {
+        assert_eq!(moved[field], task[field], "Manual movement changed {field}");
+    }
+    let after = get(&app, &format!("{path}/overview")).await;
+    assert_eq!(after["currentSummaryMeta"], overview["currentSummaryMeta"]);
+    assert_eq!(after["progressHistory"], overview["progressHistory"]);
+    assert_eq!(
+        get(&app, &format!("{path}/execution-summaries")).await,
+        summaries
+    );
+    let history = get(&app, &format!("{path}/timeline")).await;
+    let event = history["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["data"]["manual"] == true)
+        .unwrap();
+    assert_eq!(event["type"], "position.changed");
+    assert_eq!(event["actorKind"], "human");
+    assert_eq!(event["data"]["previousStatusId"], task["statusId"]);
+    assert!(event["data"].get("currentSummary").is_none());
+    assert!(event["data"].get("previousCurrentSummary").is_none());
+    let mut arguments = args(task, body.clone());
+    arguments["idempotencyKey"] = json!(key);
+    let replay = tool(&app, "moveTask", arguments.clone()).await;
+    assert_eq!(replay["isError"], false, "{replay}");
+    assert_eq!(replay["structuredContent"]["data"], moved);
+    assert_eq!(get(&app, &format!("{path}/timeline")).await, history);
+    arguments["expectedVersion"] = moved["version"].clone();
+    let conflict = tool(&app, "moveTask", arguments).await;
+    assert_eq!(conflict["isError"], true, "{conflict}");
+    assert!(conflict.to_string().contains("idempotency"), "{conflict}");
+    let back = json!({"statusId":task["statusId"],"beforeTaskId":null,"manual":true});
+    let back_key = uuid::Uuid::now_v7();
+    let mut arguments = args(&moved, back.clone());
+    arguments["idempotencyKey"] = json!(back_key);
+    let reopened = tool(&app, "moveTask", arguments).await;
+    assert_eq!(reopened["isError"], false, "{reopened}");
+    assert_eq!(
+        reopened["structuredContent"]["data"]["statusId"],
+        task["statusId"]
+    );
+    let (status, same) = request_key(
+        &app,
+        "PUT",
+        &format!("{path}/position"),
+        back,
+        ver(&moved),
+        back_key,
+    )
+    .await;
+    assert_eq!(status, 200, "{same}");
+    assert_eq!(same, reopened["structuredContent"]["data"]);
+    let (status, old_replay) = request_key(
+        &app,
+        "PUT",
+        &format!("{path}/position"),
+        body,
+        ver(task),
+        key,
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(old_replay, moved);
+    let after = get(&app, &format!("{path}/overview")).await;
+    assert_eq!(after["currentSummaryMeta"], overview["currentSummaryMeta"]);
+    assert_eq!(after["progressHistory"], overview["progressHistory"]);
+    assert_eq!(
+        get(&app, &format!("{path}/execution-summaries")).await,
+        summaries
+    );
+}
+
+#[tokio::test]
+async fn manual_moves_validate_actor_envelope_and_preserve_empty_work_state() {
+    let (app, agent, board, task) = setup().await;
+    let path = format!("/api/v2/tasks/{}", id(&task));
+    let route = format!("{path}/position");
+    let body = json!({"statusId":board["statuses"][1]["id"],"beforeTaskId":null,"manual":true});
+    let history = get(&app, &format!("{path}/timeline")).await;
+    for variant in [
+        "agent",
+        "summary",
+        "missing-key",
+        "v4-key",
+        "missing-version",
+        "stale-version",
+    ] {
+        let mut arguments = args(&task, body.clone());
+        arguments["idempotencyKey"] = json!(uuid::Uuid::now_v7());
+        match variant {
+            "agent" => arguments["actor"] = json!({"kind":"agent","id":id(&agent)}),
+            "summary" => arguments["body"]["currentSummary"] = json!("Not a work update"),
+            "missing-key" => {
+                arguments.as_object_mut().unwrap().remove("idempotencyKey");
+            }
+            "v4-key" => arguments["idempotencyKey"] = json!(uuid::Uuid::new_v4()),
+            "missing-version" => {
+                arguments.as_object_mut().unwrap().remove("expectedVersion");
+            }
+            "stale-version" => {
+                arguments["expectedVersion"] = json!(task["version"].as_i64().unwrap() + 1)
+            }
+            _ => unreachable!(),
+        }
+        let result = tool(&app, "moveTask", arguments).await;
+        assert_eq!(result["isError"], true, "{variant}: {result}");
+    }
+    assert_eq!(get(&app, &path).await, task);
+    assert_eq!(get(&app, &format!("{path}/timeline")).await, history);
+    let mut invalid = body.clone();
+    invalid["currentSummary"] = json!("Not a work update");
+    assert_eq!(
+        request(&app, "PUT", &route, invalid, ver(&task)).await.0,
+        400
+    );
+    assert_eq!(
+        request_key(
+            &app,
+            "PUT",
+            &route,
+            body.clone(),
+            ver(&task),
+            uuid::Uuid::new_v4()
+        )
+        .await
+        .0,
+        400
+    );
+    let moved = ok(&app, "PUT", &route, body, ver(&task)).await;
+    assert_eq!(moved["currentSummary"], "");
+    assert_eq!(moved["progress"], task["progress"]);
+    assert!(moved["latestExecutionSummaryId"].is_null());
+    let overview = get(&app, &format!("{path}/overview")).await;
+    assert!(overview["currentSummaryMeta"].is_null());
+    assert_eq!(
+        get(&app, &format!("{path}/execution-summaries")).await["total"],
+        0
+    );
+}
+
+#[tokio::test]
+async fn manual_moves_keep_sibling_anchors_and_archive_guards() {
+    let (app, agent, board, first) = setup().await;
+    let task_body = json!({"title":"Sibling","workScope":test_project_scope(),"authorAgentId":id(&agent),"executorAgentId":id(&agent),"coordinationContext":manual()});
+    let create_path = format!("/api/v2/boards/{}/tasks", id(&board));
+    let sibling = ok(&app, "POST", &create_path, task_body.clone(), None).await;
+    let mut child_body = task_body;
+    child_body["parentId"] = first["id"].clone();
+    let child = ok(&app, "POST", &create_path, child_body, ver(&first)).await;
+    let first = get(&app, &format!("/api/v2/tasks/{}", id(&first))).await;
+    let route = format!("/api/v2/tasks/{}/position", id(&first));
+    for anchor in [&first, &child] {
+        let body = json!({"statusId":first["statusId"],"beforeTaskId":anchor["id"],"manual":true});
+        assert_eq!(request(&app, "PUT", &route, body, ver(&first)).await.0, 400);
+    }
+    let moved = ok(
+        &app,
+        "PUT",
+        &route,
+        json!({"statusId":first["statusId"],"beforeTaskId":sibling["id"],"manual":true}),
+        ver(&first),
+    )
+    .await;
+    let list = get(
+        &app,
+        &format!(
+            "{create_path}?rootOnly=true&statusId={}&sortBy=position&sortOrder=asc",
+            first["statusId"].as_str().unwrap()
+        ),
+    )
+    .await;
+    assert_eq!(list["items"][0]["id"], first["id"]);
+    assert_eq!(list["items"][1]["id"], sibling["id"]);
+    let archived = ok(
+        &app,
+        "PUT",
+        &format!("/api/v2/tasks/{}/archive", id(&moved)),
+        json!({"archived":true}),
+        ver(&moved),
+    )
+    .await;
+    let (_, error) = request(
+        &app,
+        "PUT",
+        &route,
+        json!({"statusId":board["statuses"][1]["id"],"beforeTaskId":null,"manual":true}),
+        ver(&archived),
+    )
+    .await;
+    assert_eq!(error["code"], "archived_resource");
+    let child = get(&app, &format!("/api/v2/tasks/{}", id(&child))).await;
+    let (_, error) = request(
+        &app,
+        "PUT",
+        &format!("/api/v2/tasks/{}/position", id(&child)),
+        json!({"statusId":board["statuses"][1]["id"],"beforeTaskId":null,"manual":true}),
+        ver(&child),
+    )
+    .await;
+    assert_eq!(error["code"], "archived_resource");
+}
+
+#[tokio::test]
+async fn manual_board_order_preserves_interleaved_parent_groups_and_appends_globally() {
+    let (app, agent, board, first) = setup().await;
+    let create_path = format!("/api/v2/boards/{}/tasks", id(&board));
+    let body = json!({"title":"Sibling","workScope":test_project_scope(),"authorAgentId":id(&agent),"executorAgentId":id(&agent),"coordinationContext":manual()});
+    let sibling = ok(&app, "POST", &create_path, body.clone(), None).await;
+    let mut child_body = body;
+    child_body["parentId"] = first["id"].clone();
+    let child = ok(&app, "POST", &create_path, child_body, ver(&first)).await;
+    let first = get(&app, &format!("/api/v2/tasks/{}", id(&first))).await;
+    let target = &board["statuses"][1]["id"];
+    for task in [&child, &first] {
+        let current = get(&app, &format!("/api/v2/tasks/{}", id(task))).await;
+        ok(
+            &app,
+            "PUT",
+            &format!("/api/v2/tasks/{}/position", id(task)),
+            json!({"statusId":target,"beforeTaskId":null,"manual":true}),
+            ver(&current),
+        )
+        .await;
+    }
+    let current = get(&app, &format!("/api/v2/tasks/{}", id(&sibling))).await;
+    ok(
+        &app,
+        "PUT",
+        &format!("/api/v2/tasks/{}/position", id(&sibling)),
+        json!({"statusId":target,"beforeTaskId":first["id"],"manual":true}),
+        ver(&current),
+    )
+    .await;
+    let list_path = format!(
+        "{create_path}?statusId={}&sortBy=position&sortOrder=asc",
+        target.as_str().unwrap()
+    );
+    let list = get(&app, &list_path).await;
+    let ids = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|task| task["id"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        ids,
+        vec![
+            child["id"].clone(),
+            sibling["id"].clone(),
+            first["id"].clone()
+        ]
+    );
+    let current = get(&app, &format!("/api/v2/tasks/{}", id(&child))).await;
+    let moved = ok(
+        &app,
+        "PUT",
+        &format!("/api/v2/tasks/{}/position", id(&child)),
+        json!({"statusId":target,"beforeTaskId":null,"manual":true}),
+        ver(&current),
+    )
+    .await;
+    assert_eq!(moved["parentId"], child["parentId"]);
+    let list = get(&app, &list_path).await;
+    let ids = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|task| task["id"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        ids,
+        vec![
+            sibling["id"].clone(),
+            first["id"].clone(),
+            child["id"].clone()
+        ]
+    );
+}

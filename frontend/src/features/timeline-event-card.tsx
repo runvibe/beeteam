@@ -2,7 +2,7 @@ import { formatNumber, useLocale, t as tr } from "@/i18n";
 
 import type { Resources } from "@/api/types";
 import { useEntity } from "@/api/context";
-import { eventLabels } from "./timeline-labels";
+import { eventLabel } from "./timeline-labels";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { OverviewAttribution } from "./overview-artifacts";
@@ -21,7 +21,7 @@ function EventTaskOrigin({ taskId }: { taskId: string }) {
 }
 export function TimelineEventCard({ event }: { event: Resources["timeline"] }) {
   useLocale();
-  const label = eventLabels[event.type] ?? event.type;
+  const label = eventLabel(event);
   const referenced = [
     "comment.created",
     "plan.created",

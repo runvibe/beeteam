@@ -344,9 +344,23 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
             )
         }
         "moveTask" => {
+            let manual = b["manual"] == true;
+            if manual {
+                if c.actor()?.kind != "human" {
+                    return Err(Failure::new(
+                        "invalid_actor_context",
+                        "Manual task moves require a declared human actor",
+                    ));
+                }
+                if b.get("currentSummary").is_some() {
+                    return Err(Failure::invalid(
+                        "Manual task moves preserve currentSummary; do not submit a work summary",
+                    ));
+                }
+            }
             let status = body_id(b, "statusId")?;
             validate_status(&unit.records, board, status)?;
-            if old.reference("statusId") != Some(status) {
+            if !manual && old.reference("statusId") != Some(status) {
                 return Err(Failure::new(
                     "summary_required",
                     "Changing task status requires createExecutionSummary (POST execution-summaries) or close_activity with a complete execution summary; moveTask only reorders within the current status",
@@ -358,6 +372,7 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                 .filter(|v| !v.is_null())
                 .map(value_id)
                 .transpose()?;
+            // Manual board order includes every parent group; only anchors must be siblings.
             let mut siblings = unit
                 .records
                 .list("tasks")
@@ -366,7 +381,7 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                     t.id != id
                         && t.reference("boardId") == Some(board)
                         && t.reference("statusId") == Some(status)
-                        && t.reference("parentId") == old.reference("parentId")
+                        && (manual || t.reference("parentId") == old.reference("parentId"))
                         && t.archived_at.is_none()
                 })
                 .map(|t| (t.data["position"].as_str().unwrap_or("").to_owned(), t.id))
@@ -375,7 +390,12 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
             let index = if let Some(before) = before {
                 siblings
                     .iter()
-                    .position(|(_, i)| *i == before)
+                    .position(|(_, i)| {
+                        *i == before
+                            && unit.records.get("tasks", *i).is_ok_and(|task| {
+                                task.reference("parentId") == old.reference("parentId")
+                            })
+                    })
                     .ok_or_else(|| {
                         Failure::invalid(
                             "beforeTaskId must be a different active sibling in the target column",
@@ -397,10 +417,16 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                 b,
                 &["statusId", "currentSummary"],
             );
-            (
-                "position.changed",
-                json!({"previousStatusId":old.data["statusId"],"statusId":status,"beforeTaskId":before,"previousCurrentSummary":old.data["currentSummary"],"currentSummary":unit.records.get("tasks",id)?.data["currentSummary"]}),
-            )
+            let mut audit = json!({"previousStatusId":old.data["statusId"],"statusId":status,"beforeTaskId":before});
+            if manual {
+                // Organization is not work authorship: do not create summary metadata.
+                audit["manual"] = json!(true);
+            } else {
+                audit["previousCurrentSummary"] = old.data["currentSummary"].clone();
+                audit["currentSummary"] =
+                    unit.records.get("tasks", id)?.data["currentSummary"].clone();
+            }
+            ("position.changed", audit)
         }
         "blockTask" => {
             let task = unit.records.get_mut("tasks", id)?;

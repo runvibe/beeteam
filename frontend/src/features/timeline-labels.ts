@@ -47,6 +47,9 @@ export const eventLabels: Record<string, string> = {
     return tr("execution.subtaskCreated");
   },
 };
+export function eventLabel(row: Resources["timeline"]) {
+  return row.type === "position.changed" && row.data.manual === true ? tr("common.taskMovedManually") : eventLabels[row.type] ?? row.type;
+}
 export function eventTitle(row: Resources["timeline"]) {
-  return `${eventLabels[row.type] ?? row.type} · ${row.sequence}`;
+  return `${eventLabel(row)} · ${row.sequence}`;
 }

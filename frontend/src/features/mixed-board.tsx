@@ -1,3 +1,4 @@
+import { useApiCompatibility } from "@/api/compatibility";
 import { useMemo } from "react";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { useApi, useList } from "@/api/context";
@@ -37,6 +38,7 @@ function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { b
   useLocale();
   const api = useApi();
   const drag = useNoteDrag();
+  const compatibility = useApiCompatibility();
   const query = useInfiniteQuery({
     queryKey: ["board-cards", boardId, filters],
     initialPageParam: 0,
@@ -50,12 +52,12 @@ function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { b
   const state = { items: cards.map(card => ({ id: cardId(card) })), hasMore: query.hasNextPage, fetching: query.isFetching, error: query.error,
     loadMore: () => { if (query.hasNextPage && !query.isFetching && !query.error) void query.fetchNextPage({ cancelRefetch: false }); },
     retry: () => query.isFetchNextPageError ? query.fetchNextPage({ cancelRefetch: false }) : query.refetch() };
-  return <NoteDropColumn boardId={boardId} statusId={status.id} disabled={readOnly || !!status.archivedAt} label={status.name} canAppend={noteIds.length >= page.noteTotal}>
+  return <NoteDropColumn boardId={boardId} statusId={status.id} disabled={readOnly || !!status.archivedAt} label={status.name} canAppend={noteIds.length >= page.noteTotal} canAppendTasks={cards.filter(card => card.kind === "task").length >= page.taskTotal}>
     <div className="column-heading"><span className={status.isDone ? "status-dot done" : "status-dot"} /><h2>{status.name}</h2><span>{formatNumber(page.total)}</span>{!readOnly && <CreateMenu boardId={boardId} statusId={status.id} />}</div>
     <p className="small-note mixed-column-counts">{t("boardCards.counts", { tasks: page.taskTotal, notes: page.noteTotal })}</p>
     <KanbanColumnViewport storageKey={JSON.stringify(["mixed", boardId, filters])} label={status.name} state={state}>
       {cards.map(card => {
-        if (card.kind === "task") return <TaskCard key={card.task.id} task={card.task} />;
+        if (card.kind === "task") return <TaskCard key={card.task.id} task={card.task} manualMove={!readOnly && !status.archivedAt && compatibility.supports("tasks.manual-move")} />;
         const index = noteIds.indexOf(card.note.id);
         return <NoteCard key={card.note.id} note={card.note} readOnly={readOnly || !!status.archivedAt} canAppend={noteIds.length >= page.noteTotal} columns={readOnly ? [] : columns} previousNoteId={noteIds[index - 1]} nextNoteId={noteIds[index + 1]} afterNextNoteId={noteIds[index + 2]} />;
       })}

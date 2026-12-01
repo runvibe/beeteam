@@ -278,3 +278,5 @@ Note cards share the task Card components and theme surfaces, with a note title,
 Empty-column messages wait until dragging, movement and the resulting refresh finish, avoiding transient empty states while a note is changing columns.
 
 Dragging a note carries a snapshot of the whole card, including its solid surface, excerpt and footer, anchored at the point where the pointer picked it up.
+
+Task cards also support dragging between columns and reordering among tasks with the same parent. The full card follows the pointer, with a faded origin and an insertion marker at the destination. Manual moves are recorded as human organization changes: they preserve progress, the current work summary and execution history, and do not create an execution summary or start an agent. Pending moves retain their original request key and version for explicit retries after an uncertain response. Automated status updates still require the execution-summary workflow.

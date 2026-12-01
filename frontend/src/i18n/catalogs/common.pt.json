@@ -192,6 +192,7 @@
   "taskArchived": "Tarefa arquivada",
   "taskRestored": "Tarefa restaurada",
   "subtaskCreated": "Subtarefa criada",
+  "taskMovedManually": "Tarefa movida manualmente",
   "positionChanged": "Posição alterada",
   "recentActivity": "Atividade recente",
   "noActivityRecorded": "Nenhuma atividade registrada.",

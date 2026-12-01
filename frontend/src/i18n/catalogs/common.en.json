@@ -192,6 +192,7 @@
   "taskArchived": "Task archived",
   "taskRestored": "Task restored",
   "subtaskCreated": "Subtask created",
+  "taskMovedManually": "Task moved manually",
   "positionChanged": "Position changed",
   "recentActivity": "Recent activity",
   "noActivityRecorded": "No activity recorded.",

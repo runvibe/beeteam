@@ -162,6 +162,10 @@ impl LocalDraftRepository for FileDraftRepository {
 }
 fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
     let manual = value["format"] == "manual-creation" && value["value"]["fields"].is_object();
+    let task_move = value["format"] == "task-move"
+        && value["taskId"].as_str() == Some(id.to_string().as_str())
+        && value["boardId"].is_string()
+        && value["pending"].is_object();
     let note = value["buffer"].is_object() && value["boardId"].is_string();
     let data = if manual { &value["value"] } else { value };
     let short = |value: &Value| {
@@ -171,6 +175,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
     };
     let title = if manual {
         short(&data["fields"]["title"]).or_else(|| short(&data["fields"]["name"]))
+    } else if task_move {
+        short(&data["title"])
     } else {
         short(&data["buffer"]["title"])
     };
@@ -178,6 +184,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
         id,
         workflow: if manual {
             "manual-creation"
+        } else if task_move {
+            "task-move"
         } else if note {
             "note"
         } else {
@@ -206,8 +214,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
         },
         completed: (data["receipt"].is_object() || data["phase"] == "completed")
             && data["closed"] != true,
-        operation_only: data["operationOnly"] == true,
-        corrupt: corrupt || !(manual || note),
+        operation_only: task_move || data["operationOnly"] == true,
+        corrupt: corrupt || !(manual || note || task_move),
     }
 }
 
@@ -219,6 +227,34 @@ mod tests {
         services::local_drafts::{scope, LocalDraftService},
     };
     use std::sync::Arc;
+    #[test]
+    fn task_move_metadata_survives_restart_without_exposing_request() {
+        let root = tempfile::tempdir().unwrap();
+        let namespace = scope(Uuid::now_v7(), "task-move-test");
+        let id = Uuid::now_v7();
+        let value = serde_json::json!({
+            "format":"task-move", "taskId":id, "boardId":Uuid::now_v7(),
+            "title":"Move this task", "pending":{
+                "payload":{"manual":true,"statusId":Uuid::now_v7(),"beforeTaskId":null},
+                "key":"private-request-key", "expectedVersion":3
+            }
+        });
+        FileDraftRepository::open(root.path(), &namespace)
+            .unwrap()
+            .save(DraftKind::Task, id, &value)
+            .unwrap();
+        let repository = FileDraftRepository::open(root.path(), &namespace).unwrap();
+        let page = repository.list(DraftKind::Task, 0).unwrap();
+        let item = &page.items[0];
+        assert_eq!(item.workflow, "task-move");
+        assert_eq!(item.title, "Move this task");
+        assert!(item.pending && item.operation_only);
+        assert!(!item.dirty && !item.corrupt && !item.completed);
+        assert!(!serde_json::to_string(&page)
+            .unwrap()
+            .contains("private-request-key"));
+        assert_eq!(repository.load(DraftKind::Task, id).unwrap(), value);
+    }
     #[test]
     fn drafts_survive_restart_replace_atomically_and_isolate_profiles() {
         let root = tempfile::tempdir().unwrap();

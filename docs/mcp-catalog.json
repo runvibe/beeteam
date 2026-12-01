@@ -31881,7 +31881,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "PUT /api/v2/tasks/{taskId}/position. Reorder a task within its current status; status changes require execution-summaries. Actor is declared, not authenticated.",
+      "description": "PUT /api/v2/tasks/{taskId}/position. Default moves only reorder the current status; work status changes require createExecutionSummary or close_activity and otherwise return 409 summary_required. With manual=true, a declared human may change status or reorder without an execution summary. Manual moves require a UUIDv7 Idempotency-Key and If-Match, reject currentSummary, and preserve progress, work synthesis and execution records. This is declared actor metadata, not authentication. beforeTaskId must be an active sibling in the destination column; manual moves preserve the order of other parent groups and null appends to the entire column.. Actor is declared, not authenticated.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -31909,7 +31909,7 @@
           },
           "body": {
             "additionalProperties": false,
-            "description": "Before must be a sibling in the same column. Null moves to the end. statusId must remain the current status, including a final status; any change returns 409 summary_required even with currentSummary. Change status by recording execution-summaries or close_activity with a complete execution. Reordering within the same status preserves the current summary when omitted.",
+            "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
             "properties": {
               "beforeTaskId": {
                 "format": "uuid",
@@ -31925,6 +31925,10 @@
                 "minLength": 1,
                 "pattern": "\\S",
                 "type": "string"
+              },
+              "manual": {
+                "description": "Explicit human organization without execution. Requires a declared human actor, UUIDv7 Idempotency-Key and If-Match. Preserves progress and currentSummary; currentSummary must be omitted.",
+                "type": "boolean"
               },
               "statusId": {
                 "format": "uuid",
@@ -47905,7 +47909,7 @@
             },
             "Position": {
               "additionalProperties": false,
-              "description": "Before must be a sibling in the same column. Null moves to the end. statusId must remain the current status, including a final status; any change returns 409 summary_required even with currentSummary. Change status by recording execution-summaries or close_activity with a complete execution. Reordering within the same status preserves the current summary when omitted.",
+              "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
               "properties": {
                 "beforeTaskId": {
                   "format": "uuid",
@@ -47917,6 +47921,10 @@
                 },
                 "currentSummary": {
                   "$ref": "#/components/schemas/CurrentSummaryInput"
+                },
+                "manual": {
+                  "description": "Explicit human organization without execution. Requires a declared human actor, UUIDv7 Idempotency-Key and If-Match. Preserves progress and currentSummary; currentSummary must be omitted.",
+                  "type": "boolean"
                 },
                 "statusId": {
                   "format": "uuid",
@@ -56851,7 +56859,7 @@
             },
             "Position": {
               "additionalProperties": false,
-              "description": "Before must be a sibling in the same column. Null moves to the end. statusId must remain the current status, including a final status; any change returns 409 summary_required even with currentSummary. Change status by recording execution-summaries or close_activity with a complete execution. Reordering within the same status preserves the current summary when omitted.",
+              "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
               "properties": {
                 "beforeTaskId": {
                   "format": "uuid",
@@ -56863,6 +56871,10 @@
                 },
                 "currentSummary": {
                   "$ref": "#/components/schemas/CurrentSummaryInput"
+                },
+                "manual": {
+                  "description": "Explicit human organization without execution. Requires a declared human actor, UUIDv7 Idempotency-Key and If-Match. Preserves progress and currentSummary; currentSummary must be omitted.",
+                  "type": "boolean"
                 },
                 "statusId": {
                   "format": "uuid",
@@ -65574,7 +65586,7 @@
             },
             "Position": {
               "additionalProperties": false,
-              "description": "Before must be a sibling in the same column. Null moves to the end. statusId must remain the current status, including a final status; any change returns 409 summary_required even with currentSummary. Change status by recording execution-summaries or close_activity with a complete execution. Reordering within the same status preserves the current summary when omitted.",
+              "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
               "properties": {
                 "beforeTaskId": {
                   "format": "uuid",
@@ -65586,6 +65598,10 @@
                 },
                 "currentSummary": {
                   "$ref": "#/components/schemas/CurrentSummaryInput"
+                },
+                "manual": {
+                  "description": "Explicit human organization without execution. Requires a declared human actor, UUIDv7 Idempotency-Key and If-Match. Preserves progress and currentSummary; currentSummary must be omitted.",
+                  "type": "boolean"
                 },
                 "statusId": {
                   "format": "uuid",

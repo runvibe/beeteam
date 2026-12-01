@@ -7,6 +7,8 @@ export function noteDragPreview(card: HTMLElement, transfer: DataTransfer, clien
   preview.classList.add("note-card-drag-preview");
   preview.removeAttribute("data-note-id");
   preview.removeAttribute("data-task-id");
+  preview.removeAttribute("data-board-task-id");
+  preview.removeAttribute("data-parent-id");
   preview.removeAttribute("id");
   preview.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
   preview.setAttribute("aria-hidden", "true");

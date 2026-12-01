@@ -1,3 +1,4 @@
+import { useTaskCardMove, type TaskMoveStore } from "./task-card-move";
 import { ArchivedNotes } from "./archived-notes";
 import { MixedBoard } from "./mixed-board";
 import { CreateMenu } from "@/components/create-menu";
@@ -409,17 +410,27 @@ function Column({
     </section>
   );
 }
-export function TaskCard({ task }: { task: Task }) {
+export function TaskCard({ task, manualMove = false, moveStore }: { task: Task; manualMove?: boolean; moveStore?: TaskMoveStore }) {
+  const move = useTaskCardMove(task, manualMove, moveStore);
   useLocale();
   const href = destination(`/tasks/${task.slug}`);
   return (
     <Card
-      className="task-card"
+      className={`task-card${manualMove ? " movable-task-card" : ""}${move.origin ? " note-card-origin" : ""}`}
+      role="article"
+      draggable={move.draggable}
+      onDragStart={move.onDragStart}
+      onDragEnd={move.onDragEnd}
+      aria-busy={move.busy}
+      data-board-task-id={manualMove ? task.id : undefined}
+      data-parent-id={task.parentId ?? ""}
       data-task-id={task.id}
       data-blocked={task.block.blocked || undefined}
       onClick={(event) => openCardBody(event, href)}
     >
+      {move.origin && <span className="note-origin-label">{tr("notes.dragOrigin")}</span>}
       <a
+        draggable={move.draggable}
         className="task-card-main"
         aria-label={task.title}
         href={href}
@@ -462,6 +473,8 @@ export function TaskCard({ task }: { task: Task }) {
           </span>
         )}
       </CardFooter>
+      {move.error && <p className="note-card-error" role="alert">{move.error}</p>}
+      {move.retry && <button type="button" onClick={move.retry}>{tr("notes.retry")}</button>}
     </Card>
   );
 }

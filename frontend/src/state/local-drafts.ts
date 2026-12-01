@@ -4,7 +4,7 @@ import { runtimeConfig } from "../runtime";
 export type DraftKind = "agent" | "team" | "board" | "task" | "note";
 export type DraftSummary = {
   id: string;
-  workflow: "manual-creation" | "note" | "unknown";
+  workflow: "manual-creation" | "note" | "task-move" | "unknown";
   title: string;
   boardId?: string;
   noteId?: string;
@@ -55,7 +55,7 @@ function readSummary(value: unknown): DraftSummary {
   if (!row || typeof row.id !== "string")
     throw new Error(t("errors.theApiReturnedAnInvalidResponse"));
   const workflow =
-    row.workflow === "manual-creation" || row.workflow === "note"
+    row.workflow === "manual-creation" || row.workflow === "note" || row.workflow === "task-move"
       ? row.workflow
       : "unknown";
   const boardId = preview(row.boardId);
@@ -89,6 +89,9 @@ export function summarizeDraft(id: string, value: unknown): DraftSummary {
     operationOnly: false,
     corrupt: true,
   };
+  if (record?.format === "task-move" && typeof record.taskId === "string" && typeof record.boardId === "string" && object(record.pending)) {
+    return { ...base, workflow: "task-move", title: preview(record.title) ?? "", boardId: preview(record.boardId), operationOnly: true, pending: true, corrupt: false };
+  }
   if (record?.format === "manual-creation") {
     const draft = object(record.value);
     const fields = object(draft?.fields);

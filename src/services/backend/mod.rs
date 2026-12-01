@@ -41,7 +41,7 @@ pub async fn execute(
     )?;
     contracts::validate_envelope(&command)?;
     let validation = contracts::validate(&command);
-    if !contracts::operation(&command.operation)?.needs_replay() {
+    if !contracts::operation(&command.operation)?.replays_command(&command.body) {
         validation.clone()?;
     }
     for (name, value) in command.params.iter_mut() {
@@ -94,7 +94,7 @@ pub async fn execute(
     let mut digest = Sha256::new();
     digest
         .update(serde_json::to_vec(&crate::dto::worker_contract::replay_input(&command)?).unwrap());
-    if op.note_mutation() {
+    if op.note_mutation() || op.manual_task_move(&command.body) {
         digest.update(serde_json::to_vec(&command.expected_version).unwrap());
     }
     if let Some(upload) = &command.upload {
@@ -107,7 +107,7 @@ pub async fn execute(
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
-    if op.needs_replay() {
+    if op.replays_command(&command.body) {
         if let Some(mut replay) = unit
             .replay(
                 &actor_key,
@@ -177,7 +177,7 @@ pub async fn execute(
             if let Some(actor_id) = command.actor.as_ref().and_then(|a| a.id) {
                 active(&unit.records, "agents", actor_id)?;
             }
-            if op.needs_replay() {
+            if op.replays_command(&command.body) {
                 if let Some(mut replay) = unit
                     .replay(
                         &actor_key,
@@ -227,14 +227,14 @@ pub async fn execute(
     )) {
         result.data = project(&op.document, schema, &result.data);
     }
-    if op.needs_replay() {
+    if op.replays_command(&command.body) {
         let human_creation = command.actor()?.kind == "human"
             && command
                 .idempotency_key
                 .is_some_and(|id| id.get_version_num() == 7)
             && (matches!(op.name.as_str(), "createAgent" | "createBoard")
                 || op.direct_human_creation(&command.body));
-        let retention = if op.note_mutation() || human_creation {
+        let retention = if op.note_mutation() || human_creation || op.manual_task_move(&command.body) {
             ReplayRetention::LocalDraft
         } else {
             ReplayRetention::Standard

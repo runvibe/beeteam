@@ -1345,10 +1345,17 @@ paths:
           pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
     put:
       operationId: moveTask
-      summary: Reordenar tarefa no status atual; mudanças de status exigem execution-summaries
-      description: moveTask somente reordena no mesmo status, inclusive final. Status diferente retorna 409 summary_required, mesmo com currentSummary. Registre createExecutionSummary ou close_activity com execution completo para alterar status atomicamente. Verificação individual para subtarefas; perder atribuição remove escrita.
+      summary: Reorder task or manually move it as a declared human; work status changes require execution-summaries
+      description: Default moves only reorder the current status; work status changes require createExecutionSummary or close_activity and otherwise return 409 summary_required. With manual=true, a declared human may change status or reorder without an execution summary. Manual moves require a UUIDv7 Idempotency-Key and If-Match, reject currentSummary, and preserve progress, work synthesis and execution records. This is declared actor metadata, not authentication. beforeTaskId must be an active sibling in the destination column; manual moves preserve the order of other parent groups and null appends to the entire column.
       x-contract-status: proposed
       parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Required UUIDv7 when body.manual is true. Reuse the exact key, body and If-Match for uncertain retries.
+          schema:
+            type: string
+            format: uuid
         - $ref: "#/components/parameters/IfMatch"
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
@@ -3852,6 +3859,9 @@ components:
     Position:
       type: object
       properties:
+        manual:
+          type: boolean
+          description: Explicit human organization without execution. Requires a declared human actor, UUIDv7 Idempotency-Key and If-Match. Preserves progress and currentSummary; currentSummary must be omitted.
         currentSummary:
           $ref: "#/components/schemas/CurrentSummaryInput"
         statusId:
@@ -3868,7 +3878,7 @@ components:
         - statusId
         - beforeTaskId
       additionalProperties: false
-      description: Before deve ser irmão na mesma coluna. Null envia ao fim. statusId deve ser o status atual, inclusive final; qualquer mudança retorna 409 summary_required mesmo com currentSummary. Altere status registrando execution-summaries ou close_activity com execution completo. Reordenação no mesmo status preserva a síntese quando omitida.
+      description: beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.
     Archive:
       type: object
       properties:

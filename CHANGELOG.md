@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Drag task cards between columns and reorder sibling tasks with a full card preview and insertion feedback. Record manual human moves without creating execution summaries or changing progress and work summaries; preserve pending requests for safe retries.
+
 - Carry a full note-card preview under the pointer during dragging, including the background and content.
 
 - Avoid flashing empty-column messages while dragging notes and refreshing board data.
