@@ -70,8 +70,16 @@ export function useGesture(
   const current = useRef<Drag | null>(null),
     cleanup = useRef<() => void>(() => {});
   const pendingDrop = useRef(false);
-  const live = useRef({ ids, enabled, allowed, act, onCancel, columnCount });
-  live.current = { ids, enabled, allowed, act, onCancel, columnCount };
+  const live = useRef({
+    ids,
+    cells,
+    enabled,
+    allowed,
+    act,
+    onCancel,
+    columnCount,
+  });
+  live.current = { ids, cells, enabled, allowed, act, onCancel, columnCount };
   const put = (d: Drag | null) => {
     current.current = d;
     setDrag(d);
@@ -164,7 +172,7 @@ export function useGesture(
       put(
         target(
           ids,
-          id,
+          d.id,
           Math.max(
             0,
             Math.min(
@@ -197,19 +205,26 @@ export function useGesture(
       rect = origin.getBoundingClientRect();
     const surface = grid.getBoundingClientRect();
     const stride = (surface.width + GAP) / columnCount;
-    const boxes = cells.flatMap((c, i) =>
-      ids[i] === id
-        ? []
-        : [
-            {
-              id: ids[i],
-              left: c.x * stride,
-              top: c.y * (ROW + GAP),
-              width: c.w * stride - GAP,
-              height: c.h * (ROW + GAP) - GAP,
-            },
-          ],
-    );
+    function hitBoxes(order: string[], baseCells: Cell[]) {
+      return baseCells.flatMap((c, i) =>
+        order[i] === id
+          ? []
+          : [
+              {
+                id: order[i],
+                left: c.x * stride,
+                top: c.y * (ROW + GAP),
+                width: c.w * stride - GAP,
+                height: c.h * (ROW + GAP) - GAP,
+              },
+            ],
+      );
+    }
+    let geometryIds = ids,
+      geometryCells = cells,
+      boxes = hitBoxes(ids, cells);
+    let lastX = NaN,
+      lastY = NaN;
     let x = startX,
       y = startY,
       frame = 0,
@@ -224,9 +239,26 @@ export function useGesture(
         interrupted();
         return false;
       }
-      const index = insertion(boxes, px - r.left, py - r.top);
-      if (current.current?.index !== index || !current.current)
-        put(target(ids, id, index, false));
+      const localX = px - r.left,
+        localY = py - r.top;
+      // A refresh can repack tiles under a stationary pointer. Keep its
+      // chosen UUID pair until the pointer or the scrolled surface moves.
+      if (localX === lastX && localY === lastY) return true;
+      lastX = localX;
+      lastY = localY;
+      if (
+        geometryIds !== live.current.ids ||
+        geometryCells !== live.current.cells
+      ) {
+        geometryIds = live.current.ids;
+        geometryCells = live.current.cells;
+        boxes = hitBoxes(geometryIds, geometryCells);
+      }
+      const index = insertion(boxes, localX, localY);
+      const anchor = boxes[index]?.id ?? boxes.at(-1)?.id ?? null;
+      const side = index === boxes.length ? "after" : "before";
+      if (current.current?.anchor !== anchor || current.current?.side !== side)
+        put({ id, index, keyboard: false, anchor, side });
       return true;
     }
     function tick() {

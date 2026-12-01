@@ -43,11 +43,11 @@ function harness() {
       ),
     { initialProps: { ids, complete: true } },
   );
-  const key = (key: string) =>
+  const key = (key: string, handleId = "a") =>
     act(() =>
       hook.result.current.keyboard(
         { key, preventDefault() {} } as ReactKey,
-        "a",
+        handleId,
       ),
     );
   const start = () =>
@@ -151,3 +151,46 @@ it("rejects a drop after panel width changed without a pointermove", () => {
     h.end();
   }
 });
+it("keeps the picked card when Tab moves focus to another handle", () => {
+  const h = harness();
+  try {
+    h.key(" ", "a");
+    h.key("Tab", "a");
+    h.key("ArrowRight", "b");
+    h.key(" ", "b");
+    expect(h.action).toHaveBeenCalledWith({
+      type: "move",
+      id: "a",
+      anchor: "c",
+      side: "before",
+    });
+  } finally {
+    h.end();
+  }
+});
+it.each([
+  [510, "c"],
+  [520, "d"],
+] as const)(
+  "uses reconciled cells after removal and release at %i",
+  (release, anchor) => {
+    const h = harness();
+    try {
+      h.hook.rerender({ ids: ["a", "b", "c", "d"], complete: true });
+      h.start();
+      h.send("pointermove", 510);
+      expect(h.hook.result.current.drag?.anchor).toBe("c");
+      h.hook.rerender({ ids: ["a", "c", "d"], complete: true });
+      if (release !== 510) h.send("pointermove", release);
+      h.send("pointerup", release);
+      expect(h.action).toHaveBeenCalledWith({
+        type: "move",
+        id: "a",
+        anchor,
+        side: "before",
+      });
+    } finally {
+      h.end();
+    }
+  },
+);
