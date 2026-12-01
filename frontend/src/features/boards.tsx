@@ -1,6 +1,8 @@
 import { useTaskCardMove, type TaskMoveStore } from "./task-card-move";
 import { ArchivedNotes } from "./archived-notes";
 import { MixedBoard } from "./mixed-board";
+import { BoardGrid } from "./board-grid/grid";
+import { usePreferences } from "./board-grid/use-preferences";
 import { CreateMenu } from "@/components/create-menu";
 import { useApiCompatibility } from "@/api/compatibility";
 import { formatPercent, formatNumber, useLocale, t as tr } from "@/i18n";
@@ -200,6 +202,7 @@ function BoardScreen({ id }: { id: string }) {
   const compatibility = useApiCompatibility();
   const [noteArchive, setNoteArchive] = useUrlState<string>("kanban.archivedNotes", "false", { values: ["false", "true"] });
   const mixed = compatibility.supports("boards.notes") && !!api.notes;
+  const prefs = usePreferences(id, mixed);
   const [kind, setKind] = useUrlState<"all" | "task" | "note">("kanban.kind", "all", { values: ["all", "task", "note"] });
   const [title, setTitle] = useUrlState<string>("kanban.title", ""),
     [blocked, setBlocked] = useUrlState<string>("kanban.blocked", "", {
@@ -231,6 +234,13 @@ function BoardScreen({ id }: { id: string }) {
     updatedFrom: updatedFrom ? new Date(updatedFrom).toISOString() : undefined,
     limitPerColumn: limit,
   };
+  const clearCardFilters = () => {
+    setTitle("");
+    setExecutor("");
+    setBlocked("");
+    setUpdatedFrom("");
+    setKind("all");
+  };
   const q = useQuery({
     queryKey: ["board-view", id, filters],
     queryFn: () => api.board(id, filters),
@@ -254,6 +264,18 @@ function BoardScreen({ id }: { id: string }) {
               <p>{entity.data.description}</p>
             </div>
             <div className="listing-heading-actions">
+              {mixed && noteArchive !== "true" && (
+                <div role="group" aria-label={tr("boards.gridViewMode")}>
+                  {(["kanban", "grid"] as const).map(view => (
+                    <Button key={view} size="sm"
+                      variant={prefs.value.selectedView === view ? "secondary" : "ghost"}
+                      aria-pressed={prefs.value.selectedView === view}
+                      onClick={() => prefs.act({ type: "select", view })}>
+                      {tr(view === "grid" ? "boards.gridView" : "boards.gridKanban")}
+                    </Button>
+                  ))}
+                </div>
+              )}
               {!entity.data.archivedAt && <CreateMenu boardId={id} />}
               {mixed && <Button variant="ghost" size="sm" aria-pressed={noteArchive === "true"} onClick={() => setNoteArchive(noteArchive === "true" ? "false" : "true")}>{tr(noteArchive === "true" ? "boardCards.backToCards" : "boardCards.archived")}</Button>}
               <FilterBar
@@ -291,13 +313,7 @@ function BoardScreen({ id }: { id: string }) {
                   </>
                 }
                 active={!!(title || executor || blocked || updatedFrom || kind !== "all")}
-                onClear={() => {
-                  setTitle("");
-                  setExecutor("");
-                  setBlocked("");
-                  setUpdatedFrom("");
-                  setKind("all");
-                }}
+                onClear={clearCardFilters}
               >
                 {mixed && <Choice label={tr("boardCards.kind")} value={kind} onChange={value => setKind(value as typeof kind)} options={[
                   { value: "all", label: tr("boardCards.all") }, { value: "task", label: tr("boardCards.tasks") }, { value: "note", label: tr("boardCards.notes") },
@@ -341,7 +357,16 @@ function BoardScreen({ id }: { id: string }) {
       </QueryState>
 
       {mixed && noteArchive !== "true" && (executor || blocked) && <p className="small-note" role="status">{tr("boardCards.taskOnlyFilters")}</p>}
-      {mixed && noteArchive === "true" ? <ArchivedNotes boardId={id} /> : mixed ? <MixedBoard boardId={id} filters={filters} kind={kind} readOnly={!!entity.data?.archivedAt} /> : <QueryState query={q}>
+      {mixed && prefs.error && (
+        <p role="alert">{tr("boards.gridSaveError")} <button onClick={() => void prefs.retry()}>{tr("common.tryAgain")}</button></p>
+      )}
+      {mixed && noteArchive === "true" ? <ArchivedNotes boardId={id} />
+        : mixed && !prefs.ready && !prefs.error && prefs.value.selectedView === "kanban" ? null
+        : mixed && prefs.value.selectedView === "grid" ? (
+          <BoardGrid boardId={id} filters={filters} kind={kind}
+            readOnly={!!entity.data?.archivedAt} value={prefs.value} act={prefs.act}
+            ready={prefs.ready || prefs.error} clear={clearCardFilters} />
+        ) : mixed ? <MixedBoard boardId={id} filters={filters} kind={kind} readOnly={!!entity.data?.archivedAt} /> : <QueryState query={q}>
         {q.data && (
           <KanbanCarousel
             key={JSON.stringify(filters)}

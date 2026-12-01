@@ -240,6 +240,14 @@ pub trait VoiceProvider: Send + Sync {
 }
 
 /// Native local drafts never access product or portable-transfer data.
+pub trait PreferenceStore: Send + Sync {
+    fn access(
+        &self,
+        board: Uuid,
+        change: Option<(u64, &crate::dto::board_preferences::BoardPreferences)>,
+    ) -> anyhow::Result<crate::dto::board_preferences::Reply>;
+}
+
 pub trait LocalDraftRepository: Send + Sync {
     fn load(
         &self,

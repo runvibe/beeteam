@@ -19,4 +19,5 @@ pub mod voice;
 
 pub mod conversation_activity;
 
+pub mod board_preferences;
 pub mod local_drafts;

@@ -46,5 +46,6 @@ pub mod agent_workspace;
 
 pub mod voice;
 
+pub mod board_preferences;
 pub mod installation;
 pub mod local_drafts;

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-board-preferences"
+description = "Enables the board_preferences command without any pre-configured scope."
+commands.allow = ["board_preferences"]
+
+[[permission]]
+identifier = "deny-board-preferences"
+description = "Denies the board_preferences command without any pre-configured scope."
+commands.deny = ["board_preferences"]

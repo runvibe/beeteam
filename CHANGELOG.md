@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Switch a board to Grid to arrange tasks and notes together, change individual card sizes, and restore the layout on the same browser or desktop installation.
+
 - Mix tasks and notes freely in board columns with a shared saved order and insertion feedback, including placement before, between or after either card type.
 
 - Drag task cards between columns and reorder sibling tasks with a full card preview and insertion feedback. Record manual human moves without creating execution summaries or changing progress and work summaries; preserve pending requests for safe retries.

@@ -1,0 +1,168 @@
+.board-grid-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+  height: calc(100dvh - 13rem);
+}
+.board-grid-panel > label,
+.board-grid-panel > div:first-child {
+  align-self: flex-start;
+  flex: 0 0 auto;
+}
+.board-grid-origin {
+  opacity: 0.38;
+  pointer-events: none;
+  z-index: 2;
+}
+.board-grid-scroll {
+  position: relative;
+  overflow: auto;
+  min-height: 180px;
+  flex: 1;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+.board-layout {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-rows: 180px;
+  gap: 12px;
+}
+.board-grid-tile {
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  min-width: 0;
+  overflow: hidden;
+}
+.board-grid-tile article {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 12px 14px;
+  gap: 5px;
+  cursor: pointer;
+}
+.board-grid-tools {
+  display: flex;
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+}
+.board-grid-tools > span {
+  margin-right: auto;
+}
+.board-grid-tools button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+}
+.board-grid-tools button:hover,
+.board-grid-menu [data-highlighted] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.board-grid-tools svg {
+  width: 17px;
+  height: 17px;
+}
+.board-grid-handle {
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+}
+.board-grid-tile:hover .board-grid-handle,
+.board-grid-tile:focus-within .board-grid-handle {
+  opacity: 1;
+}
+.board-grid-tools button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.board-grid-tile a {
+  font-weight: 650;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.board-grid-status {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-grid-tile p {
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.board-grid-tile:not([data-size="small"]) p {
+  -webkit-line-clamp: 12;
+}
+.board-grid-menu {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  z-index: 70;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px;
+  min-width: 150px;
+}
+.board-grid-menu [role^="menuitem"],
+.board-grid-menu [data-radix-collection-item] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.board-grid-menu [data-disabled] {
+  opacity: 0.45;
+}
+.board-grid-menu [role="separator"] {
+  height: 1px;
+  background: var(--border);
+  margin: 4px;
+}
+.board-grid-preview {
+  pointer-events: none;
+  z-index: 100;
+  box-shadow: 0 8px 24px #0003;
+}
+.board-grid-destination {
+  border: 2px dashed var(--primary);
+}
+.board-grid-destination article {
+  opacity: 0.24;
+}
+.board-grid-skeleton {
+  height: 180px;
+  max-width: 340px;
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+@media (pointer: coarse) {
+  .board-grid-handle {
+    opacity: 1;
+  }
+  .board-grid-tools button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

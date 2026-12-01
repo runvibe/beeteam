@@ -39,4 +39,5 @@ pub mod voice;
 
 pub mod conversation_lifecycle;
 
+pub mod board_preferences;
 pub mod local_drafts;

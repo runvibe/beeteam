@@ -25,7 +25,7 @@ pub fn install(app: &tauri::App, url: &tauri::Url, scope: &str) -> anyhow::Resul
     )?;
     Ok(())
 }
-fn authorized(label: &str, current: &tauri::Url, origin: &str) -> bool {
+pub(crate) fn authorized(label: &str, current: &tauri::Url, origin: &str) -> bool {
     label == "main"
         && current.scheme() == "http"
         && current.host_str() == Some("127.0.0.1")

@@ -1,5 +1,15 @@
 [
   {
+    "file": "src/features/board-grid/gesture.ts",
+    "text": "Escape",
+    "reason": "KeyboardEvent.key value for cancelling a grid gesture."
+  },
+  {
+    "file": "src/features/board-grid/gesture.ts",
+    "text": "Arrow",
+    "reason": "KeyboardEvent.key prefix for navigating insertion positions."
+  },
+  {
     "file": "src/state/chat-access.ts",
     "text": "Invalid saved chat access mode",
     "reason": "Developer console diagnostic for invalid persisted state, not user-facing copy."
