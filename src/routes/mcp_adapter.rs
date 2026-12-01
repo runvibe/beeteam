@@ -206,7 +206,7 @@ pub(super) async fn call(state: &AppState, name: &str, arguments: Value) -> Resu
     let upload = args
         .upload
         .map(|u| {
-            if u.data_base64.len() > 28 * 1024 * 1024 {
+            if u.data_base64.len() > if op.name == "createBoardImage" { 4 * (10 * 1024 * 1024usize).div_ceil(3) } else { 28 * 1024 * 1024 } {
                 return Err(Failure::new("payload_too_large", "File too large"));
             }
             Ok(Upload {

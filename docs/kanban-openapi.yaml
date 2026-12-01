@@ -4183,6 +4183,8 @@ components:
           $ref: "#/components/schemas/TextActor"
         updatedBy:
           $ref: "#/components/schemas/TextActor"
+        asset:
+          $ref: "#/components/schemas/BoardAsset"
       required:
         - id
         - boardId
@@ -4245,6 +4247,8 @@ components:
           $ref: "#/components/schemas/TextActor"
         previewTruncated:
           type: boolean
+        asset:
+          $ref: "#/components/schemas/BoardAsset"
       required:
         - id
         - boardId

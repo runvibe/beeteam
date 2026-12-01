@@ -53,7 +53,7 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
         ("boardId", "boards"),
         ("taskId", "tasks"),
         ("noteId", "notes"),
-        ("textId", "board_texts"),
+        ("textId", "board_texts"), ("objectId", "board_objects"), ("assetId", "board_assets"),
         ("planId", "plans"),
         ("commentId", "comments"),
         ("intervalId", "task_execution_intervals"),
@@ -79,13 +79,19 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
     if let Some(id) = c.actor.as_ref().and_then(|a| a.id) {
         load_ids(tx, &mut records, "agents", &[id]).await?;
     }
+    if c.operation == "getBoardObject" || c.operation.starts_with("downloadBoardAsset") {
+        let (table,key)=if c.operation == "getBoardObject" {("board_objects","objectId")}else{("board_assets","assetId")};
+        let row=records.rows.get(&(table,c.id(key)?)).ok_or_else(crate::dto::backend::Failure::missing)?;
+        let board=crate::dto::backend::value_id(&row.data["boardId"])?;
+        load_ids(tx, &mut records, "boards", &[board]).await?; return Ok(records);
+    }
     if c.operation == "getBoardText" {
         let text=records.rows.get(&("board_texts", c.id("textId")?)).ok_or_else(crate::dto::backend::Failure::missing)?;
         let board=crate::dto::backend::value_id(&text.data["boardId"])?;
         load_ids(tx, &mut records, "boards", &[board]).await?;
         return Ok(records);
     }
-    if c.operation == "listBoardTexts" { return Ok(records); }
+    if c.operation == "listBoardTexts" || c.operation == "listBoardObjects" { return Ok(records); }
     if c.operation == "getNote" {
         let note = records.get("notes", c.id("noteId")?)?;
         let board = crate::dto::backend::value_id(&note.data["boardId"])?;

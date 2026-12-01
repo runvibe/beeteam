@@ -6,6 +6,8 @@ pub mod hierarchy;
 mod kanban;
 mod notes;
 mod board_texts;
+mod board_objects;
+mod board_assets;
 mod board_text_conversion;
 mod note_creation;
 pub mod onboarding;
@@ -75,6 +77,13 @@ pub async fn execute(
     {
         contracts::normalize_ids(&op.document, schema, &mut command.body);
     }
+    let image = if command.operation == "createBoardImage" {
+        validation.clone()?;
+        let upload=command.upload.clone().ok_or_else(||Failure::invalid("Image required"))?;
+        static IMAGE_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+        let _slot=IMAGE_SLOTS.acquire().await.map_err(|_|Failure::new("internal_error","Image processing unavailable"))?;
+        Some(tokio::task::spawn_blocking(move || crate::services::board_image_processing::normalize_board_image(&upload.bytes,&upload.media_type)).await.map_err(|_|Failure::new("internal_error","Image processing failed"))??)
+    }else{None};
     let mut unit = if op.method == "GET" {
         repository.read(&command).await?
     } else {
@@ -213,8 +222,14 @@ pub async fn execute(
             | "downloadAttachment"
     ) {
         files::run(&mut unit, &command).await?
+    } else if command.operation.starts_with("downloadBoardAsset") {
+        board_assets::download(&mut unit, &command).await?
+    } else if command.operation == "createBoardImage" {
+        board_assets::create(&mut unit, &command, image.unwrap()).await?
     } else if op.method == "GET" {
         Outcome::data(queries::run(&mut unit, &command).await?)
+    } else if op.object_mutation() {
+        board_objects::mutate(&mut unit, &command)?
     } else if op.text_mutation() {
         board_texts::mutate(&mut unit, &command)?
     } else if op.note_mutation() {

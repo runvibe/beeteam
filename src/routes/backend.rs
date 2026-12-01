@@ -142,11 +142,11 @@ async fn handle(
             .into_owned()
             .collect(),
     )?;
-    let multipart = matches!(op.name.as_str(), "createAttachment" | "uploadAgentImage");
+    let multipart = matches!(op.name.as_str(), "createAttachment" | "uploadAgentImage" | "createBoardImage");
     let mut upload = None;
     let body = if multipart {
         let (parts, body) = request.into_parts();
-        let limit = if op.name == "uploadAgentImage" {
+        let limit = if op.name == "createBoardImage" { 11 * 1024 * 1024 } else if op.name == "uploadAgentImage" {
             6 * 1024 * 1024
         } else {
             21 * 1024 * 1024
@@ -183,6 +183,10 @@ async fn handle(
                     media_type,
                     bytes,
                 });
+            } else if op.name == "createBoardImage" && ["frame","style","alt","lockAspect"].contains(&name.as_str()) {
+                let text=field.text().await.map_err(|_|Failure::invalid("Invalid image metadata"))?;
+                if text.len()>8192 {return Err(Failure::invalid("Image metadata too large"));}
+                data[&name]=if name=="alt" {json!(text)}else{serde_json::from_str(&text).map_err(|_|Failure::invalid("Invalid image metadata JSON"))?};
             } else if name == "description" && op.name == "createAttachment" {
                 let text = field
                     .text()

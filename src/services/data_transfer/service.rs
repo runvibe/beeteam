@@ -186,7 +186,7 @@ impl TransferService {
                 .database
                 .export(service.archive.clone(), id)
                 .await
-                .map(|_| ());
+                .and_then(|manifest| super::drawing_validation::inspect(&service.archive,id,&manifest));
             service.finish(id, result, false).await;
         });
         Ok(job)

@@ -301,7 +301,7 @@ impl ArchiveStore {
         }
         ensure!(entries.len() + 1 <= self.limits.entries, "entry_limit");
         let manifest = Manifest {
-            format_version: 3,
+            format_version: 4,
             archive_id: id,
             application_version: env!("CARGO_PKG_VERSION").into(),
             source_driver: driver.into(),
@@ -386,7 +386,7 @@ impl ArchiveStore {
         ensure!(manifest_bytes.len() <= 64 * 1024 * 1024, "manifest_limit");
         let manifest: Manifest = serde_json::from_value(super::json::parse(&manifest_bytes)?)?;
         ensure!(
-            matches!(manifest.format_version, 1 | 2 | 3)
+            matches!(manifest.format_version, 1 | 2 | 3 | 4)
                 && manifest.archive_id.get_version_num() == 7
                 && manifest.sequence_floor >= 0,
             "unsupported_manifest"
@@ -404,9 +404,13 @@ impl ArchiveStore {
             .collect();
         ensure!(seen == expected, "inventory_mismatch");
         self.ensure_space(total)?;
-        ensure!((manifest.format_version == 3) == manifest.entries.contains_key("records/board_texts.jsonl"), "invalid_board_texts_inventory");
+        ensure!((manifest.format_version >= 3) == manifest.entries.contains_key("records/board_texts.jsonl"), "invalid_board_texts_inventory");
         let mut omitted = BTreeSet::new();
         if manifest.format_version < 3 { omitted.insert("board_texts"); }
+        for table in ["board_objects","board_assets"] {
+            ensure!((manifest.format_version >= 4)==manifest.entries.contains_key(&format!("records/{table}.jsonl")),"invalid_board_objects_inventory");
+            if manifest.format_version<4 {omitted.insert(table);}
+        }
         if legacy_format {
             // Format 1 acquired these groups over several releases. Accept each
             // related family only if every member is absent.

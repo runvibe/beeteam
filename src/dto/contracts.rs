@@ -14,7 +14,7 @@ pub struct Operation {
 }
 impl Operation {
     pub fn needs_replay(&self) -> bool {
-        self.method == "POST" || self.text_mutation() || matches!(self.name.as_str(), "updateNote" | "deleteNote")
+        self.method == "POST" || self.object_mutation() || self.text_mutation() || matches!(self.name.as_str(), "updateNote" | "deleteNote")
     }
     pub fn manual_task_move(&self, body: &Value) -> bool {
         self.name == "moveTask" && body["manual"] == true
@@ -32,7 +32,8 @@ impl Operation {
     pub fn text_mutation(&self) -> bool {
         self.method != "GET" && (self.path.contains("/board-texts/") || self.path.ends_with("/texts"))
     }
-    pub fn document_mutation(&self) -> bool { self.note_mutation() || self.text_mutation() }
+    pub fn object_mutation(&self) -> bool { self.method != "GET" && (self.path.contains("/board-objects/") || self.path.ends_with("/objects") || self.name == "createBoardImage") }
+    pub fn document_mutation(&self) -> bool { self.note_mutation() || self.text_mutation() || self.object_mutation() }
 }
 pub static OPERATIONS: LazyLock<Vec<Operation>> = LazyLock::new(|| {
     let mut result = Vec::new();

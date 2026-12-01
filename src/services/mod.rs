@@ -1,4 +1,5 @@
 pub mod api_info;
+pub mod board_image_processing;
 pub mod backend;
 pub mod creation_guidance;
 pub mod echo;
@@ -21,3 +22,4 @@ pub mod conversation_activity;
 
 pub mod board_preferences;
 pub mod local_drafts;
+

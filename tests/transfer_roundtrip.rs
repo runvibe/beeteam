@@ -138,6 +138,17 @@ async fn roundtrip(pg_source: bool, pg_dest: bool) {
         ("task_execution_tracking_events",Uuid::now_v7(),json!({"taskId":task,"executionId":execution,"intervalId":interval,"summaryId":summary,"action":"finish","evidence":[]})),
         ("task_execution_interval_revisions",Uuid::now_v7(),json!({"taskId":task,"intervalId":interval,"revision":1,"interval":{"partialTokens":null},"reason":"audit"})),
     ]);
+    let asset=Uuid::now_v7();let image_blob=Uuid::now_v7();let thumb_blob=Uuid::now_v7();
+    let mut raster=std::io::Cursor::new(Vec::new());image::DynamicImage::new_rgba8(2,2).write_to(&mut raster,image::ImageFormat::Png).unwrap();
+    use sha2::{Digest,Sha256};
+    let hash=Sha256::digest(raster.get_ref()).iter().map(|b|format!("{b:02x}")).collect::<String>();
+    for blob_id in [image_blob,thumb_blob] {store.write_blob(id,blob_id,raster.get_ref()).unwrap();store.append(id,"records/file_contents.jsonl",&json!({"id":blob_id,"blob":format!("blobs/{blob_id}.bin"),"bytes":raster.get_ref().len(),"createdAt":timestamp,"deletedAt":null})).unwrap();}
+    let asset_data=json!({"boardId":board,"contentId":image_blob,"thumbnailContentId":thumb_blob,"sha256":hash,"mediaType":"image/png","sizeBytes":raster.get_ref().len(),"width":2,"height":2,"originalName":"image.png","contentPath":format!("/api/v2/board-assets/{asset}/content"),"thumbnailPath":format!("/api/v2/board-assets/{asset}/thumbnail")});
+    let mut asset_snapshot=asset_data.clone();asset_snapshot.as_object_mut().unwrap().remove("contentId");asset_snapshot.as_object_mut().unwrap().remove("thumbnailContentId");
+    for (key,value) in [("id",json!(asset)),("version",json!(7)),("createdAt",json!(timestamp)),("updatedAt",json!(timestamp)),("archivedAt",json!(timestamp)),("deletedAt",json!(timestamp))] {asset_snapshot[key]=value;}
+    let geometry=json!({"frame":{"x":0,"y":0,"w":120,"h":120,"z":0},"assetId":asset,"alt":"restored image","lockAspect":true});
+    fixtures.push(("board_assets",asset,asset_data));
+    fixtures.push(("board_objects",Uuid::now_v7(),json!({"boardId":board,"kind":"image","geometry":geometry,"_previewGeometry":geometry,"asset":asset_snapshot,"style":{"color":"default","width":2,"fill":"none","opacity":1,"dash":"solid","start":"none","end":"none"}})));
     for (group, rid, payload) in &fixtures {
         store.append(id,&format!("records/{group}.jsonl"),&json!({"id":rid,"data":payload,"version":7,"createdAt":timestamp,"updatedAt":timestamp,"archivedAt":timestamp,"deletedAt":timestamp})).unwrap();
     }

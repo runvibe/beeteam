@@ -55,6 +55,8 @@ fn refs(table: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("boardId", "boards", false),
             ("statusId", "statuses", false),
         ],
+        "board_objects" => vec![("boardId","boards",false)],
+        "board_assets" => vec![("boardId","boards",false),("contentId","file_contents",false),("thumbnailContentId","file_contents",false)],
         "board_texts" => vec![("boardId", "boards", false), ("convertedNoteId", "notes", true)],
         "statuses" => vec![("boardId", "boards", false)],
         "tasks" => vec![
@@ -92,6 +94,7 @@ fn refs(table: &str) -> Vec<(&'static str, &'static str, bool)> {
 }
 /// Bounded line reads; indexes contain only IDs/relationships, not full payloads or blobs.
 pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str) -> Result<u64> {
+    super::drawing_validation::inspect(store,id,manifest)?;
     let mut ids = BTreeSet::new();
     let mut links = Vec::new();
     let mut tasks = BTreeMap::new();

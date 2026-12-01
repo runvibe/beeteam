@@ -16,6 +16,7 @@ fn table(c: &Command) -> Result<&'static str> {
         "listTeams" => "teams",
         "listBoards" => "boards",
         "listBoardTexts" => "board_texts",
+        "listBoardObjects" => "board_objects",
         "listStatuses" => "statuses",
         "listTasks" | "listAllTasks" | "listAgentActivities" => "tasks",
         "listPlans" | "listPlanRevisions" => "plan_revisions",
@@ -35,6 +36,7 @@ fn table(c: &Command) -> Result<&'static str> {
 fn projection(table: &str, c: &Command) -> String {
     let base = "r.data || jsonb_build_object('id',r.id,'version',r.version,'createdAt',r.created_at,'updatedAt',r.updated_at,'archivedAt',r.archived_at,'deletedAt',r.deleted_at)";
     match c.operation.as_str() {
+        "listBoardObjects" => format!("({base} - 'geometry' - '_previewGeometry') || jsonb_build_object('geometry',r.data->'_previewGeometry','previewTruncated',coalesce(jsonb_array_length(r.data->'geometry'->'samples')>128,false))"),
         "listBoardTexts" => format!("(r.data - 'content' - '_conversion') || jsonb_build_object('id',r.id,'version',r.version,'createdAt',r.created_at,'updatedAt',r.updated_at,'archivedAt',r.archived_at,'deletedAt',r.deleted_at,'preview',left(r.data->>'content',512),'previewTruncated',char_length(r.data->>'content')>512)"),
         "getTimelinePoints" => "jsonb_build_object('id',r.id,'taskId',r.task_id,'type',r.data->'type','occurredAt',r.data->'occurredAt','sequence',r.data->'sequence','actorId',r.data->'actorId')".into(),
         "listTeamMembers" => "jsonb_build_object('agentId',r.id,'name',r.data->'name','role',member.role,'agentArchivedAt',r.archived_at)".into(),
@@ -64,11 +66,14 @@ fn base(c: &Command, table: &'static str) -> Result<QueryBuilder<Postgres>> {
         q.push("CROSS JOIN (SELECT ").push_bind(c.id("agentId")?).push("::uuid AS id) actor LEFT JOIN LATERAL (SELECT id,created_at FROM execution_summaries WHERE task_id=r.id AND deleted_at IS NULL AND data->>'actorId'=actor.id::text ORDER BY created_at DESC,id DESC LIMIT 1) own ON true ");
     }
     q.push("WHERE ");
-    q.push(if table == "board_texts" || (table == "attachments" && c.q("includeRemoved") == true) {
+    q.push(if matches!(table,"board_texts"|"board_objects") || (table == "attachments" && c.q("includeRemoved") == true) {
         "true"
     } else {
         "r.deleted_at IS NULL"
     });
+    if table == "board_objects" {
+        match c.q("state").as_str().unwrap_or("active") {"deleted"=>{q.push(" AND r.deleted_at IS NOT NULL");},"all"=>{},_=>{q.push(" AND r.deleted_at IS NULL");}}
+    }
     if table == "board_texts" {
         let converted="r.data->>'convertedAt' IS NOT NULL";
         match c.q("state").as_str().unwrap_or("active") {
@@ -115,7 +120,7 @@ fn field(q: &mut QueryBuilder<Postgres>, key: &str, text: bool) {
         .push_bind(key.to_owned());
 }
 fn filters(q: &mut QueryBuilder<Postgres>, c: &Command) {
-    if c.operation == "listBoardTexts" { return; }
+    if matches!(c.operation.as_str(), "listBoardTexts" | "listBoardObjects") { return; }
     if c.operation == "listSessionDeliveryWork" {
         q.push(" AND value->>'state' IN (SELECT jsonb_array_elements_text(").push_bind(c.q("states")).push("::jsonb)) AND (value->'destination'->>'installationId'=").push_bind(c.q("installationId").as_str().unwrap_or("").to_owned())
             .push(" OR (value->>'bindingId' IS NULL AND EXISTS(SELECT 1 FROM agent_session_bindings b WHERE b.agent_id=(value->>'targetAgentId')::uuid AND b.deleted_at IS NULL AND b.data->>'endedAt' IS NULL AND b.data->>'installationId'=").push_bind(c.q("installationId").as_str().unwrap_or("").to_owned()).push(")))");
@@ -290,7 +295,7 @@ pub(super) async fn select(tx: &mut Transaction<'_, Postgres>, c: &Command) -> R
     let mut q = base(c, table)?;
     q.push("SELECT value FROM filtered ORDER BY ");
     let sort = c.q("sortBy");
-    let sort = sort.as_str().unwrap_or(if c.operation == "listBoardTexts" { "id" } else { "createdAt" });
+    let sort = sort.as_str().unwrap_or(if matches!(c.operation.as_str(), "listBoardTexts" | "listBoardObjects") { "id" } else { "createdAt" });
     let descending = c.q("sortOrder") == "desc";
     if matches!(
         sort,
@@ -327,7 +332,7 @@ pub(super) async fn select(tx: &mut Transaction<'_, Postgres>, c: &Command) -> R
     }
     if !matches!(
         c.operation.as_str(),
-        "listTeamMembers" | "getTimelinePoints" | "listBoardTexts"
+        "listTeamMembers" | "getTimelinePoints" | "listBoardTexts" | "listBoardObjects"
     ) {
         let ids = items
             .iter()
