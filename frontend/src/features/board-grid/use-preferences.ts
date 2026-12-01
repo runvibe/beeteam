@@ -1,14 +1,23 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { preferenceStore } from "@/state/board-view-preferences";
+import {
+  browserPreferenceScope,
+  preferenceStore,
+} from "@/state/board-view-preferences";
 import { apply, initial, type Operation } from "./order";
 
-function controller(board: string) {
-  const store = preferenceStore(board);
+const idle = { value: initial(), error: false, ready: false };
+const controllers = new Map<string, ReturnType<typeof controller>>();
+
+function controller(board: string, scope: string, onIdle: () => void) {
+  const store = preferenceStore(board, scope);
   const listeners = new Set<() => void>();
   let base = initial(),
     loaded = false,
     busy = false;
   const pending: Operation[] = [];
+  const releaseIfIdle = () => {
+    if (!listeners.size && !pending.length) onIdle();
+  };
   let snapshot = { value: base, error: false, ready: false };
   const publish = (error = false) => {
     snapshot = { value: pending.reduce(apply, base), error, ready: loaded };
@@ -32,6 +41,7 @@ function controller(board: string) {
       publish(true);
     } finally {
       busy = false;
+      releaseIfIdle();
     }
   }
   return {
@@ -40,9 +50,13 @@ function controller(board: string) {
       listeners.add(fn);
       return () => {
         listeners.delete(fn);
+        releaseIfIdle();
       };
     },
-    start: flush,
+    start: () => {
+      if (!snapshot.error) void flush();
+    },
+    retry: flush,
     act: (op: Operation) => {
       pending.push(op);
       publish();
@@ -51,10 +65,32 @@ function controller(board: string) {
   };
 }
 export function usePreferences(board: string, enabled = true) {
-  const control = useMemo(() => controller(board), [board]);
+  const native = window.__BEE_LOCAL_DRAFT_SCOPE__;
+  const scope = native ?? browserPreferenceScope();
+  const key = JSON.stringify([native ? "native" : "browser", scope, board]);
+  const control = useMemo(() => {
+    // Render only observes the registry. A subscription or operation owns
+    // the controller until its last subscriber and pending write are gone.
+    const acquire = () => {
+      const found = controllers.get(key);
+      if (found) return found;
+      const created = controller(board, scope, () => {
+        if (controllers.get(key) === created) controllers.delete(key);
+      });
+      controllers.set(key, created);
+      return created;
+    };
+    return {
+      snapshot: () => controllers.get(key)?.snapshot() ?? idle,
+      subscribe: (fn: () => void) => acquire().subscribe(fn),
+      start: () => acquire().start(),
+      retry: () => acquire().retry(),
+      act: (op: Operation) => acquire().act(op),
+    };
+  }, [board, scope, key]);
   const state = useSyncExternalStore(control.subscribe, control.snapshot);
   useEffect(() => {
     if (enabled) void control.start();
   }, [control, enabled]);
-  return { ...state, act: control.act, retry: control.start };
+  return { ...state, act: control.act, retry: control.retry };
 }

@@ -6,13 +6,17 @@ import {
   type Preferences,
 } from "@/features/board-grid/order";
 
-export function preferenceStore(
-  boardId: string,
-  scope = new URL(runtimeConfig.apiBaseUrl, location.origin).href.replace(
+export function browserPreferenceScope() {
+  return new URL(runtimeConfig.apiBaseUrl, location.origin).href.replace(
     /\/$/,
     "",
-  ),
+  );
+}
+export function preferenceStore(
+  boardId: string,
+  scope = browserPreferenceScope(),
 ) {
+  const nativeScope = window.__BEE_LOCAL_DRAFT_SCOPE__;
   async function browser(op?: Operation): Promise<Preferences> {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("beeteam-board-layouts", 1);
@@ -48,7 +52,9 @@ export function preferenceStore(
     }
   }
   async function execute(op?: Operation): Promise<Preferences> {
-    if (!window.__BEE_LOCAL_DRAFT_SCOPE__) return browser(op);
+    if (!nativeScope) return browser(op);
+    if (window.__BEE_LOCAL_DRAFT_SCOPE__ !== nativeScope)
+      throw new Error("layout_profile_changed");
     const { invoke } = await import("@tauri-apps/api/core");
     const send = (request: object) =>
       invoke<{ applied: boolean; value: unknown }>("board_preferences", {
