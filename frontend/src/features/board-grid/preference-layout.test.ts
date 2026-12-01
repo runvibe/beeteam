@@ -62,7 +62,12 @@ it("keeps archived geometry out of compaction and widths independent", () => {
     activeIds: [b],
   });
   expect(narrow.layoutsByColumns![2]).toEqual(next.layoutsByColumns![2]);
-  expect(layoutForColumns(narrow, [b], 1)[0].h).toBe(24);
+  expect(layoutForColumns(narrow, [b], 1)).toEqual([
+    { id: b, x: 0, y: 0, w: 1, h: 24 },
+  ]);
+  const restored = layoutForColumns(validate(narrow), [a, b], 1);
+  expect(restored.find((cell) => cell.id === a)).toMatchObject({ w: 1, h: 20 });
+  expect(restored[1].y).toBeGreaterThanOrEqual(restored[0].y + restored[0].h);
 });
 it("restores a migrated Large preset at wider widths until explicitly resized", () => {
   const p = initial();
