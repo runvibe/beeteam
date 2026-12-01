@@ -51,9 +51,18 @@ impl PreferenceStore for FilePreferenceStore {
         FileExt::lock_exclusive(&lock)?;
         let name = format!("{board}.json");
         let value = match directory.read(&name) {
-            Ok(bytes) => serde_json::from_slice::<BoardPreferences>(&bytes)
-                .ok()
-                .filter(|p| p.valid()),
+            Ok(bytes) => {
+                let raw = serde_json::from_slice::<serde_json::Value>(&bytes).ok();
+                ensure!(
+                    !raw.as_ref()
+                        .and_then(|v| v.get("schemaVersion"))
+                        .and_then(|v| v.as_f64())
+                        .is_some_and(|version| version > 2.0),
+                    "layout_schema_unsupported"
+                );
+                raw.and_then(|v| serde_json::from_value::<BoardPreferences>(v).ok())
+                    .filter(|p| p.valid())
+            }
             Err(e) if e.kind() == ErrorKind::NotFound => None,
             Err(e) => return Err(e.into()),
         };
@@ -64,6 +73,12 @@ impl PreferenceStore for FilePreferenceStore {
                     value,
                 });
             }
+            ensure!(
+                !value
+                    .as_ref()
+                    .is_some_and(|p| p.schema_version > next.schema_version),
+                "layout_schema_downgrade"
+            );
             let temp = format!("{}.tmp", Uuid::now_v7());
             let result = (|| -> Result<()> {
                 let mut file =
@@ -106,6 +121,33 @@ mod tests {
         assert!(store.access(board, None).unwrap().value.is_none());
     }
     #[test]
+    fn board_preferences_v2_roundtrip_and_future_write_protection() {
+        let root = tempfile::tempdir().unwrap();
+        let scope = "a".repeat(64);
+        let board = Uuid::now_v7();
+        let open = || FilePreferenceStore::open(root.path(), &scope).unwrap();
+        let raw = serde_json::json!({
+            "schemaVersion": 2, "revision": 1, "selectedView": "grid",
+            "orderedCardIds": [], "sizeByCardId": {},
+            "layoutsByColumns": {"2": {"columns": 2, "items": [
+                {"id": board, "x": 0, "y": 32, "w": 2, "h": 12}
+            ]}}
+        });
+        let p: BoardPreferences = serde_json::from_value(raw.clone()).unwrap();
+        assert!(p.valid());
+        assert!(open().access(board, Some((0, &p))).unwrap().applied);
+        assert_eq!(
+            serde_json::to_value(open().access(board, None).unwrap().value.unwrap()).unwrap(),
+            raw
+        );
+        let path = root.path().join(&scope).join(format!("{board}.json"));
+        let future = br#"{"schemaVersion":300,"unknown":true}"#;
+        std::fs::write(&path, future).unwrap();
+        assert!(open().access(board, None).is_err());
+        assert!(open().access(board, Some((0, &p))).is_err());
+        assert_eq!(std::fs::read(path).unwrap(), future);
+    }
+    #[test]
     fn board_preferences_reopen_isolate_and_reject_stale_writers() {
         let root = tempfile::tempdir().unwrap();
         let scope = "a".repeat(64);
@@ -113,6 +155,7 @@ mod tests {
         let open = || FilePreferenceStore::open(root.path(), &scope).unwrap();
         let p = BoardPreferences {
             schema_version: 1,
+            layouts_by_columns: None,
             selected_view: BoardView::Grid,
             ordered_card_ids: vec![Uuid::now_v7()],
             size_by_card_id: Default::default(),

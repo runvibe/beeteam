@@ -1,13 +1,20 @@
+import {
+  applyGeometry,
+  type GeometryOperation,
+  type Variant,
+} from "./preference-layout";
 export type Size = "small" | "medium" | "large";
 export type View = "kanban" | "grid";
 export interface Preferences {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
+  layoutsByColumns?: Record<string, Variant>;
   selectedView: View;
   orderedCardIds: string[];
   sizeByCardId: Record<string, Size>;
   revision: number;
 }
 export type Operation =
+  | GeometryOperation
   | { type: "select"; view: View }
   | { type: "resize"; id: string; size: Size }
   | { type: "move"; id: string; anchor: string; side: "before" | "after" }
@@ -23,9 +30,38 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const sizes: Size[] = ["small", "medium", "large"];
 export function validate(value: unknown): Preferences {
   const p = value as Preferences | undefined;
+  if (p && p.schemaVersion > 2) throw new Error("layout_schema_unsupported");
+  if (
+    p?.schemaVersion === 2 &&
+    (!p.layoutsByColumns ||
+      Array.isArray(p.layoutsByColumns) ||
+      typeof p.layoutsByColumns !== "object" ||
+      !Object.entries(p.layoutsByColumns).every(
+        ([key, v]) =>
+          v &&
+          String(v.columns) === key &&
+          Number.isSafeInteger(v.columns) &&
+          v.columns > 0 &&
+          Array.isArray(v.items) &&
+          v.items.every(
+            (i) =>
+              i &&
+              uuid.test(i.id) &&
+              [i.x, i.y, i.w, i.h].every(Number.isSafeInteger) &&
+              i.x >= 0 &&
+              i.y >= 0 &&
+              i.w > 0 &&
+              i.x + i.w <= v.columns &&
+              i.h >= 8 &&
+              i.h <= 64,
+          ) &&
+          new Set(v.items.map((i) => i.id)).size === v.items.length,
+      ))
+  )
+    throw new Error("invalid_layout");
   if (
     !p ||
-    p.schemaVersion !== 1 ||
+    (p.schemaVersion !== 1 && p.schemaVersion !== 2) ||
     !["kanban", "grid"].includes(p.selectedView) ||
     !Number.isSafeInteger(p.revision) ||
     p.revision < 0 ||
@@ -45,6 +81,9 @@ export function validate(value: unknown): Preferences {
 export function apply(p: Preferences, op: Operation): Preferences {
   let next: Preferences;
   switch (op.type) {
+    case "moveCard":
+    case "resizeCard":
+      return applyGeometry(p, op);
     case "select":
       if (p.selectedView === op.view) return p;
       next = { ...p, selectedView: op.view };

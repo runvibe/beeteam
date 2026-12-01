@@ -21,3 +21,27 @@ it("serializes independent operations across connections and isolates scopes", a
   });
   expect((await preferenceStore(a, "two").execute()).revision).toBe(0);
 });
+it("rejects future schemas on load and mutation and preserves the stored value", async () => {
+  const store = preferenceStore(a, "one");
+  await store.execute();
+  const db = await new Promise<IDBDatabase>((resolve) => {
+    const req = indexedDB.open("beeteam-board-layouts");
+    req.onsuccess = () => resolve(req.result);
+  });
+  const future = { schemaVersion: 3, future: "payload" };
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction("layouts", "readwrite");
+    tx.objectStore("layouts").put(future, ["one", a]);
+    tx.oncomplete = () => resolve();
+  });
+  await expect(store.execute()).rejects.toThrow("layout_schema_unsupported");
+  await expect(store.execute({ type: "select", view: "grid" })).rejects.toThrow(
+    "layout_schema_unsupported",
+  );
+  const read = db.transaction("layouts").objectStore("layouts").get(["one", a]);
+  await new Promise<void>((resolve) => {
+    read.onsuccess = () => resolve();
+  });
+  expect(read.result).toEqual(future);
+  db.close();
+});

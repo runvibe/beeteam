@@ -39,9 +39,14 @@ export function preferenceStore(
         const read = store.get(key);
         let result: Preferences;
         read.onsuccess = () => {
-          const previous = validate(read.result);
-          result = op ? apply(previous, op) : previous;
-          if (result !== previous) store.put(result, key);
+          try {
+            const previous = validate(read.result);
+            result = op ? apply(previous, op) : previous;
+            if (result !== previous) store.put(result, key);
+          } catch (error) {
+            tx.abort();
+            reject(error);
+          }
         };
         tx.oncomplete = () => resolve(result);
         tx.onabort = () =>
@@ -56,10 +61,13 @@ export function preferenceStore(
     if (window.__BEE_LOCAL_DRAFT_SCOPE__ !== nativeScope)
       throw new Error("layout_profile_changed");
     const { invoke } = await import("@tauri-apps/api/core");
-    const send = (request: object) =>
-      invoke<{ applied: boolean; value: unknown }>("board_preferences", {
+    const send = (request: object) => {
+      if (window.__BEE_LOCAL_DRAFT_SCOPE__ !== nativeScope)
+        throw new Error("layout_profile_changed");
+      return invoke<{ applied: boolean; value: unknown }>("board_preferences", {
         request: { ...request, boardId },
       });
+    };
     let reply = await send({ operation: "load" });
     while (op) {
       const current = validate(reply.value),

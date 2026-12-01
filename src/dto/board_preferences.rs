@@ -18,7 +18,38 @@ pub enum CardSize {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LayoutItem {
+    pub id: Uuid,
+    pub x: u64,
+    pub y: u64,
+    pub w: u64,
+    pub h: u64,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Variant {
+    pub columns: u64,
+    pub items: Vec<LayoutItem>,
+}
+impl Variant {
+    fn valid(&self) -> bool {
+        let mut ids = HashSet::new();
+        self.columns > 0
+            && self.columns < (1u64 << 53)
+            && self.items.iter().all(|i| {
+                ids.insert(i.id)
+                    && i.w > 0
+                    && i.x.checked_add(i.w).is_some_and(|end| end <= self.columns)
+                    && i.y < (1u64 << 53)
+                    && (8..=64).contains(&i.h)
+            })
+    }
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BoardPreferences {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layouts_by_columns: Option<HashMap<String, Variant>>,
     pub schema_version: u8,
     pub selected_view: BoardView,
     pub ordered_card_ids: Vec<Uuid>,
@@ -27,8 +58,13 @@ pub struct BoardPreferences {
 }
 impl BoardPreferences {
     pub fn valid(&self) -> bool {
-        self.schema_version == 1
-            && self.revision < (1u64 << 53)
+        (match (self.schema_version, &self.layouts_by_columns) {
+            (1, None) => true,
+            (2, Some(variants)) => variants
+                .iter()
+                .all(|(key, v)| key == &v.columns.to_string() && v.valid()),
+            _ => false,
+        }) && self.revision < (1u64 << 53)
             && self.ordered_card_ids.iter().collect::<HashSet<_>>().len()
                 == self.ordered_card_ids.len()
     }
