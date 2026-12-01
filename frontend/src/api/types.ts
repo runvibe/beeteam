@@ -18,6 +18,10 @@ import type { PatchTeam } from "./generated/ra/PatchTeam";
 import type { PatchBoard } from "./generated/kanban/PatchBoard";
 import type { PatchStatus } from "./generated/kanban/PatchStatus";
 export type { Board, BoardView, Task, Status, Agent, Team, PlanRevision };
+export type ManualTaskMove = { statusId: string } & (
+  | { beforeTaskId: string | null; beforeCardId?: never }
+  | { beforeCardId: string | null; beforeTaskId?: never }
+);
 export interface Resources {
   boards: Board;
   tasks: Task;
@@ -104,7 +108,7 @@ export interface BeeApi {
   managedAgents?: import("./managed-agents").ManagedAgentApi;
   leaderChat?: import("./leader-chat").LeaderChatApi;
   manualCreation?: import("./manual-creation").ManualCreationApi;
-  moveTaskManually?: (taskId: string, input: { statusId: string; beforeTaskId: string | null }, version: number, key: string) => Promise<Task>;
+  moveTaskManually?: (taskId: string, input: ManualTaskMove, version: number, key: string) => Promise<Task>;
   notes?: import("./notes").NotesApi;
   createComment(taskId:string,input:{body:string;mentionedAgentIds?:string[]},version:number,idempotencyKey:string):Promise<Resources["comments"]>;
   sessionDeliveries(taskId:string,commentId?:string,signal?:AbortSignal):Promise<Page<import("./generated/kanban/SessionDelivery").SessionDelivery>>;

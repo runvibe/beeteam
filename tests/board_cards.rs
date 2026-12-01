@@ -4,7 +4,7 @@ use support::*;
 use uuid::Uuid;
 
 #[tokio::test]
-async fn column_pages_cross_the_kind_boundary_and_keep_task_metrics() {
+async fn column_pages_interleave_kinds_and_keep_task_metrics() {
     let app = app().await;
     let agent = ok(
         &app,
@@ -59,11 +59,22 @@ async fn column_pages_cross_the_kind_boundary_and_keep_task_metrics() {
     assert_eq!(first["nextOffset"], 20);
     let crossing = get(&app, &format!("{path}&offset=20&title=literal_%25")).await;
     assert_eq!(crossing["total"], 50);
-    assert_eq!(crossing["items"][4]["note"]["id"], notes[24]["id"]);
-    assert_eq!(crossing["items"][5]["task"], tasks[0]);
+    assert_eq!(crossing["items"][4]["note"]["id"], notes[12]["id"]);
+    assert_eq!(crossing["items"][5]["task"], tasks[12]);
     let tail = get(&app, &format!("{path}&offset=40")).await;
     assert_eq!(tail["items"].as_array().unwrap().len(), 10);
     assert!(tail["nextOffset"].is_null());
+    let all = [&first, &crossing, &tail]
+        .into_iter()
+        .flat_map(|page| page["items"].as_array().unwrap())
+        .map(|card| card[card["kind"].as_str().unwrap()]["id"].clone())
+        .collect::<Vec<_>>();
+    let expected = notes
+        .iter()
+        .zip(&tasks)
+        .flat_map(|(note, task)| [note["id"].clone(), task["id"].clone()])
+        .collect::<Vec<_>>();
+    assert_eq!(all, expected);
     let empty = get(&app, &format!("{path}&offset=100")).await;
     assert_eq!(empty["total"], 50);
     assert!(empty["items"].as_array().unwrap().is_empty());

@@ -3,6 +3,17 @@ use pulldown_cmark::{Event, Options, Parser};
 use serde::Deserialize;
 use uuid::Uuid;
 
+pub fn validate_card_anchor(body: &serde_json::Value, legacy: &str, required: bool) -> Result<()> {
+    let shared = body.get("beforeCardId").is_some();
+    let legacy = body.get(legacy).is_some();
+    if (shared && legacy) || (required && !shared && !legacy) {
+        return Err(Failure::invalid(
+            "Supply one card anchor: beforeCardId or the legacy field",
+        ));
+    }
+    Ok(())
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateNote {
@@ -21,6 +32,7 @@ pub struct UpdateNote {
 pub struct MoveNote {
     pub status_id: Uuid,
     pub before_note_id: Option<Uuid>,
+    pub before_card_id: Option<Uuid>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

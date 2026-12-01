@@ -9158,7 +9158,20 @@
           },
           "body": {
             "additionalProperties": false,
+            "description": "Move before any visible active note or task in the destination column using beforeCardId; null or an omitted anchor appends. beforeNoteId remains a note-only legacy anchor. Do not supply both anchor fields.",
             "properties": {
+              "beforeCardId": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "beforeNoteId": {
                 "anyOf": [
                   {
@@ -31881,7 +31894,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "PUT /api/v2/tasks/{taskId}/position. Default moves only reorder the current status; work status changes require createExecutionSummary or close_activity and otherwise return 409 summary_required. With manual=true, a declared human may change status or reorder without an execution summary. Manual moves require a UUIDv7 Idempotency-Key and If-Match, reject currentSummary, and preserve progress, work synthesis and execution records. This is declared actor metadata, not authentication. beforeTaskId must be an active sibling in the destination column; manual moves preserve the order of other parent groups and null appends to the entire column.. Actor is declared, not authenticated.",
+      "description": "PUT /api/v2/tasks/{taskId}/position. Default moves only reorder the current status; work status changes require createExecutionSummary or close_activity and otherwise return 409 summary_required. With manual=true, a declared human may change status or reorder without an execution summary. Manual moves require a UUIDv7 Idempotency-Key and If-Match, reject currentSummary, and preserve progress, work synthesis and execution records. This is declared actor metadata, not authentication. Supply exactly one anchor. beforeCardId accepts a visible active task or note in the destination column with manual=true, without a parent restriction or hierarchy change. beforeTaskId retains its legacy sibling restriction. Null appends to the mixed column.. Actor is declared, not authenticated.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -31909,8 +31922,21 @@
           },
           "body": {
             "additionalProperties": false,
-            "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
+            "description": "Supply exactly one anchor. beforeCardId accepts any active visible note or task in the target column and requires manual=true. beforeTaskId preserves the legacy sibling-only anchor. Null appends to the whole mixed column. Manual moves require a human actor, UUIDv7 idempotency and expected version, preserving summary, progress and execution records.",
             "properties": {
+              "beforeCardId": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Shared card anchor for manual moves; accepts either kind and any parent without changing hierarchy. Null appends to the whole column."
+              },
               "beforeTaskId": {
                 "format": "uuid",
                 "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
@@ -31937,8 +31963,7 @@
               }
             },
             "required": [
-              "statusId",
-              "beforeTaskId"
+              "statusId"
             ],
             "type": "object"
           },
@@ -47430,7 +47455,20 @@
             },
             "MoveNote": {
               "additionalProperties": false,
+              "description": "Move before any visible active note or task in the destination column using beforeCardId; null or an omitted anchor appends. beforeNoteId remains a note-only legacy anchor. Do not supply both anchor fields.",
               "properties": {
+                "beforeCardId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "beforeNoteId": {
                   "anyOf": [
                     {
@@ -47909,8 +47947,21 @@
             },
             "Position": {
               "additionalProperties": false,
-              "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
+              "description": "Supply exactly one anchor. beforeCardId accepts any active visible note or task in the target column and requires manual=true. beforeTaskId preserves the legacy sibling-only anchor. Null appends to the whole mixed column. Manual moves require a human actor, UUIDv7 idempotency and expected version, preserving summary, progress and execution records.",
               "properties": {
+                "beforeCardId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Shared card anchor for manual moves; accepts either kind and any parent without changing hierarchy. Null appends to the whole column."
+                },
                 "beforeTaskId": {
                   "format": "uuid",
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
@@ -47933,8 +47984,7 @@
                 }
               },
               "required": [
-                "statusId",
-                "beforeTaskId"
+                "statusId"
               ],
               "type": "object"
             },
@@ -56380,7 +56430,20 @@
             },
             "MoveNote": {
               "additionalProperties": false,
+              "description": "Move before any visible active note or task in the destination column using beforeCardId; null or an omitted anchor appends. beforeNoteId remains a note-only legacy anchor. Do not supply both anchor fields.",
               "properties": {
+                "beforeCardId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "beforeNoteId": {
                   "anyOf": [
                     {
@@ -56859,8 +56922,21 @@
             },
             "Position": {
               "additionalProperties": false,
-              "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
+              "description": "Supply exactly one anchor. beforeCardId accepts any active visible note or task in the target column and requires manual=true. beforeTaskId preserves the legacy sibling-only anchor. Null appends to the whole mixed column. Manual moves require a human actor, UUIDv7 idempotency and expected version, preserving summary, progress and execution records.",
               "properties": {
+                "beforeCardId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Shared card anchor for manual moves; accepts either kind and any parent without changing hierarchy. Null appends to the whole column."
+                },
                 "beforeTaskId": {
                   "format": "uuid",
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
@@ -56883,8 +56959,7 @@
                 }
               },
               "required": [
-                "statusId",
-                "beforeTaskId"
+                "statusId"
               ],
               "type": "object"
             },
@@ -65107,7 +65182,20 @@
             },
             "MoveNote": {
               "additionalProperties": false,
+              "description": "Move before any visible active note or task in the destination column using beforeCardId; null or an omitted anchor appends. beforeNoteId remains a note-only legacy anchor. Do not supply both anchor fields.",
               "properties": {
+                "beforeCardId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "beforeNoteId": {
                   "anyOf": [
                     {
@@ -65586,8 +65674,21 @@
             },
             "Position": {
               "additionalProperties": false,
-              "description": "beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.",
+              "description": "Supply exactly one anchor. beforeCardId accepts any active visible note or task in the target column and requires manual=true. beforeTaskId preserves the legacy sibling-only anchor. Null appends to the whole mixed column. Manual moves require a human actor, UUIDv7 idempotency and expected version, preserving summary, progress and execution records.",
               "properties": {
+                "beforeCardId": {
+                  "anyOf": [
+                    {
+                      "format": "uuid",
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Shared card anchor for manual moves; accepts either kind and any parent without changing hierarchy. Null appends to the whole column."
+                },
                 "beforeTaskId": {
                   "format": "uuid",
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
@@ -65610,8 +65711,7 @@
                 }
               },
               "required": [
-                "statusId",
-                "beforeTaskId"
+                "statusId"
               ],
               "type": "object"
             },

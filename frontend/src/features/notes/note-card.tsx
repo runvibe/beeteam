@@ -23,6 +23,7 @@ const activeMoves = new Set<string>();
 export function NoteCard({
   note,
   readOnly = false,
+  mixedOrder = false,
   previousNoteId,
   nextNoteId,
   afterNextNoteId,
@@ -36,6 +37,7 @@ export function NoteCard({
   afterNextNoteId?: string;
   canAppend?: boolean;
   readOnly?: boolean;
+  mixedOrder?: boolean;
   draftStore?: NoteDraftStore;
 }) {
   const drag = useNoteDrag();
@@ -142,7 +144,7 @@ export function NoteCard({
         event.dataTransfer.setData("text/plain", note.id);
         clearPreview.current?.();
         clearPreview.current = noteDragPreview(event.currentTarget, event.dataTransfer, event.clientX, event.clientY);
-        drag.setDragged({ id: note.id, boardId: note.boardId, move });
+        drag.setDragged({ id: note.id, boardId: note.boardId, height: event.currentTarget.getBoundingClientRect().height, move });
       }}
       onDragEnd={() => { clearPreview.current?.(); drag?.setDragged(null); }}
       onClick={(event) => openCardBody(event, href)}
@@ -183,7 +185,7 @@ export function NoteCard({
                 onClick={() =>
                   void move({
                     statusId: note.statusId,
-                    beforeNoteId: previousNoteId,
+                    ...(mixedOrder ? { beforeCardId: previousNoteId } : { beforeNoteId: previousNoteId }),
                   })
                 }
               >
@@ -199,7 +201,7 @@ export function NoteCard({
                 onClick={() =>
                   void move({
                     statusId: note.statusId,
-                    beforeNoteId: afterNextNoteId ?? null,
+                    ...(mixedOrder ? { beforeCardId: afterNextNoteId ?? null } : { beforeNoteId: afterNextNoteId ?? null }),
                   })
                 }
               >

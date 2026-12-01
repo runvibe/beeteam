@@ -3,4 +3,5 @@ export type MoveNote = {
   /** Format: uuid */
   statusId: string;
   beforeNoteId?: string | null;
+  beforeCardId?: string | null;
 };

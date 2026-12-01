@@ -1346,7 +1346,7 @@ paths:
     put:
       operationId: moveTask
       summary: Reorder task or manually move it as a declared human; work status changes require execution-summaries
-      description: Default moves only reorder the current status; work status changes require createExecutionSummary or close_activity and otherwise return 409 summary_required. With manual=true, a declared human may change status or reorder without an execution summary. Manual moves require a UUIDv7 Idempotency-Key and If-Match, reject currentSummary, and preserve progress, work synthesis and execution records. This is declared actor metadata, not authentication. beforeTaskId must be an active sibling in the destination column; manual moves preserve the order of other parent groups and null appends to the entire column.
+      description: Default moves only reorder the current status; work status changes require createExecutionSummary or close_activity and otherwise return 409 summary_required. With manual=true, a declared human may change status or reorder without an execution summary. Manual moves require a UUIDv7 Idempotency-Key and If-Match, reject currentSummary, and preserve progress, work synthesis and execution records. This is declared actor metadata, not authentication. Supply exactly one anchor. beforeCardId accepts a visible active task or note in the destination column with manual=true, without a parent restriction or hierarchy change. beforeTaskId retains its legacy sibling restriction. Null appends to the mixed column.
       x-contract-status: proposed
       parameters:
         - name: Idempotency-Key
@@ -3120,7 +3120,7 @@ components:
     NoteSummary: {"type": "object", "additionalProperties": false, "properties": {"id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "boardId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "statusId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "title": {"type": "string", "minLength": 1, "maxLength": 256, "description": "One to 256 Unicode characters after trimming. U+0000 is rejected."}, "contentFormat": {"type": "string", "enum": ["markdown"]}, "position": {"type": "string"}, "createdBy": {"$ref": "#/components/schemas/DeclaredActor"}, "version": {"type": "integer", "minimum": 1}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}, "archivedAt": {"anyOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]}, "deletedAt": {"anyOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]}, "excerpt": {"type": "string", "maxLength": 160}}, "required": ["id", "boardId", "statusId", "title", "contentFormat", "position", "createdBy", "version", "createdAt", "updatedAt", "archivedAt", "deletedAt", "excerpt"]}
     CreateNote: {"type": "object", "additionalProperties": false, "properties": {"title": {"type": "string", "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$", "description": "One to 256 Unicode characters after trimming. U+0000 is rejected."}, "content": {"type": "string", "x-maxBytes": 262144, "pattern": "^[^\\u0000]*$", "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected."}, "statusId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}}, "required": ["title", "content", "statusId"]}
     UpdateNote: {"type": "object", "additionalProperties": false, "properties": {"title": {"type": "string", "pattern": "^\\s*\\S(?:[\\s\\S]{0,254}\\S)?\\s*$", "description": "One to 256 Unicode characters after trimming. U+0000 is rejected."}, "content": {"type": "string", "x-maxBytes": 262144, "pattern": "^[^\\u0000]*$", "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected."}}, "required": [], "minProperties": 1}
-    MoveNote: {"type": "object", "additionalProperties": false, "properties": {"statusId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "beforeNoteId": {"anyOf": [{"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, {"type": "null"}]}}, "required": ["statusId"]}
+    MoveNote: {"type": "object", "additionalProperties": false, "properties": {"statusId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "beforeNoteId": {"anyOf": [{"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, {"type": "null"}]}, "beforeCardId": {"anyOf": [{"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, {"type": "null"}]}}, "required": ["statusId"], "description": "Move before any visible active note or task in the destination column using beforeCardId; null or an omitted anchor appends. beforeNoteId remains a note-only legacy anchor. Do not supply both anchor fields."}
     ArchiveNote: {"type": "object", "additionalProperties": false, "properties": {"archived": {"type": "boolean"}, "restoreStatusId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}}, "required": ["archived"]}
     NotePage: {"type": "object", "additionalProperties": false, "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/NoteSummary"}}, "total": {"type": "integer", "minimum": 0}, "offset": {"type": "integer", "minimum": 0}, "limit": {"type": "integer", "minimum": 0}, "hasMore": {"type": "boolean"}, "nextOffset": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}}, "required": ["items", "total", "offset", "limit", "hasMore", "nextOffset"]}
     BoardCard: {"oneOf": [{"type": "object", "additionalProperties": false, "properties": {"kind": {"type": "string", "enum": ["task"]}, "task": {"$ref": "#/components/schemas/Task"}}, "required": ["kind", "task"]}, {"type": "object", "additionalProperties": false, "properties": {"kind": {"type": "string", "enum": ["note"]}, "note": {"$ref": "#/components/schemas/NoteSummary"}}, "required": ["kind", "note"]}]}
@@ -3868,6 +3868,13 @@ components:
           type: string
           format: uuid
           pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        beforeCardId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+            - type: "null"
+          description: Shared card anchor for manual moves; accepts either kind and any parent without changing hierarchy. Null appends to the whole column.
         beforeTaskId:
           type:
             - string
@@ -3876,9 +3883,8 @@ components:
           pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
       required:
         - statusId
-        - beforeTaskId
       additionalProperties: false
-      description: beforeTaskId must identify an active sibling in the target column; manual moves preserve other parent groups and null appends to the entire column. Unless manual=true with a declared human actor, statusId must remain unchanged and work transitions require an execution summary. Manual moves preserve currentSummary, progress and execution records and require UUIDv7 idempotency plus the original expected version on retry.
+      description: Supply exactly one anchor. beforeCardId accepts any active visible note or task in the target column and requires manual=true. beforeTaskId preserves the legacy sibling-only anchor. Null appends to the whole mixed column. Manual moves require a human actor, UUIDv7 idempotency and expected version, preserving summary, progress and execution records.
     Archive:
       type: object
       properties:

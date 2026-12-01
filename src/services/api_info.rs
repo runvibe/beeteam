@@ -11,6 +11,7 @@ impl ApiInfoService {
             "agents.latest-activity",
             "roles.worker",
             "boards.notes",
+            "boards.mixed-order",
             "creation.direct-human",
             "conversations.archive",
             "teams.role-icons",

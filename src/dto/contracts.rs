@@ -297,6 +297,11 @@ pub fn validate_envelope(command: &Command) -> Result<()> {
 pub fn validate(command: &Command) -> Result<()> {
     validate_envelope(command)?;
     let op = operation(&command.operation)?;
+    match command.operation.as_str() {
+        "moveTask" => super::notes::validate_card_anchor(&command.body, "beforeTaskId", true)?,
+        "moveNote" => super::notes::validate_card_anchor(&command.body, "beforeNoteId", false)?,
+        _ => {}
+    }
     if let Some(schema) = op
         .definition
         .pointer("/requestBody/content/application~1json/schema")

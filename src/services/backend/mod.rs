@@ -1,4 +1,5 @@
 mod commit_report;
+mod card_order;
 pub mod composite;
 mod files;
 pub mod hierarchy;

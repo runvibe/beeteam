@@ -5,6 +5,8 @@ export type Position = {
   currentSummary?: import("./CurrentSummaryInput").CurrentSummaryInput;
   /** Format: uuid */
   statusId: string;
+  /** @description Shared card anchor for manual moves; accepts either kind and any parent without changing hierarchy. Null appends to the whole column. */
+  beforeCardId?: string | null;
   /** Format: uuid */
-  beforeTaskId: string | null;
+  beforeTaskId?: string | null;
 };

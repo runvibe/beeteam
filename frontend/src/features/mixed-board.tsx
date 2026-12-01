@@ -1,5 +1,5 @@
 import { useApiCompatibility } from "@/api/compatibility";
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { useApi, useList } from "@/api/context";
 import type { BoardCardsPage, BoardCard, BoardCardFilters } from "@/api/notes";
@@ -11,7 +11,7 @@ import { QueryState, NoData } from "@/components/shared";
 import { CreateMenu } from "@/components/create-menu";
 import { formatNumber, t, useLocale } from "@/i18n";
 import { NoteCard } from "./notes/note-card";
-import { NoteDragProvider, NoteDropColumn, useNoteDrag } from "./notes/note-board-drag";
+import { BoardInsertionPlaceholder, NoteDragProvider, NoteDropColumn, useNoteDrag } from "./notes/note-board-drag";
 import { TaskCard } from "./boards";
 
 const cardId = (card: BoardCard) => card.kind === "note" ? card.note.id : card.task.id;
@@ -39,6 +39,7 @@ function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { b
   const api = useApi();
   const drag = useNoteDrag();
   const compatibility = useApiCompatibility();
+  const mixedOrder = compatibility.supports("boards.mixed-order");
   const query = useInfiniteQuery({
     queryKey: ["board-cards", boardId, filters],
     initialPageParam: 0,
@@ -49,18 +50,27 @@ function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { b
   const cards = useMemo(() => [...new Map(query.data.pages.flatMap(p => p.items).map(card => [cardId(card), card])).values()], [query.data]);
   const page = query.data.pages[0];
   const noteIds = cards.filter(c => c.kind === "note").map(cardId);
-  const state = { items: cards.map(card => ({ id: cardId(card) })), hasMore: query.hasNextPage, fetching: query.isFetching, error: query.error,
+  const orderedIds = mixedOrder ? cards.map(cardId) : noteIds;
+  const items = useMemo(() => cards.map(card => ({ id: cardId(card) })), [cards]);
+  const canAppendCards = cards.length >= page.total;
+  const state = { items, hasMore: query.hasNextPage, fetching: query.isFetching, error: query.error,
     loadMore: () => { if (query.hasNextPage && !query.isFetching && !query.error) void query.fetchNextPage({ cancelRefetch: false }); },
     retry: () => query.isFetchNextPageError ? query.fetchNextPage({ cancelRefetch: false }) : query.refetch() };
-  return <NoteDropColumn boardId={boardId} statusId={status.id} disabled={readOnly || !!status.archivedAt} label={status.name} canAppend={noteIds.length >= page.noteTotal} canAppendTasks={cards.filter(card => card.kind === "task").length >= page.taskTotal}>
+  return <NoteDropColumn boardId={boardId} statusId={status.id} disabled={readOnly || !!status.archivedAt} label={status.name} mixedOrder={mixedOrder} canAppendCards={canAppendCards} canAppend={noteIds.length >= page.noteTotal} canAppendTasks={cards.filter(card => card.kind === "task").length >= page.taskTotal}>
     <div className="column-heading"><span className={status.isDone ? "status-dot done" : "status-dot"} /><h2>{status.name}</h2><span>{formatNumber(page.total)}</span>{!readOnly && <CreateMenu boardId={boardId} statusId={status.id} />}</div>
     <p className="small-note mixed-column-counts">{t("boardCards.counts", { tasks: page.taskTotal, notes: page.noteTotal })}</p>
     <KanbanColumnViewport storageKey={JSON.stringify(["mixed", boardId, filters])} label={status.name} state={state}>
       {cards.map(card => {
-        if (card.kind === "task") return <TaskCard key={card.task.id} task={card.task} manualMove={!readOnly && !status.archivedAt && compatibility.supports("tasks.manual-move")} />;
-        const index = noteIds.indexOf(card.note.id);
-        return <NoteCard key={card.note.id} note={card.note} readOnly={readOnly || !!status.archivedAt} canAppend={noteIds.length >= page.noteTotal} columns={readOnly ? [] : columns} previousNoteId={noteIds[index - 1]} nextNoteId={noteIds[index + 1]} afterNextNoteId={noteIds[index + 2]} />;
+        const id = cardId(card);
+        const index = orderedIds.indexOf(id);
+        return <Fragment key={id}>
+          {mixedOrder && <BoardInsertionPlaceholder statusId={status.id} beforeCardId={id} />}
+          {card.kind === "task"
+            ? <TaskCard task={card.task} manualMove={!readOnly && !status.archivedAt && compatibility.supports("tasks.manual-move")} />
+            : <NoteCard note={card.note} mixedOrder={mixedOrder} readOnly={readOnly || !!status.archivedAt} canAppend={mixedOrder ? canAppendCards : noteIds.length >= page.noteTotal} columns={readOnly ? [] : columns} previousNoteId={orderedIds[index - 1]} nextNoteId={orderedIds[index + 1]} afterNextNoteId={orderedIds[index + 2]} />}
+        </Fragment>;
       })}
+      {mixedOrder && <BoardInsertionPlaceholder statusId={status.id} beforeCardId={null} />}
       {!cards.length && !query.isFetching && !query.error && !drag?.dragged && !drag?.moving && <NoData title={t("boardCards.empty")} description={t("boardCards.emptyDescription")} />}
     </KanbanColumnViewport>
   </NoteDropColumn>;

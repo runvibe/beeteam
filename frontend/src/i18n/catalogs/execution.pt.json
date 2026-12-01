@@ -49,6 +49,7 @@
   "recordedStatusId": "ID do status registrado",
   "previousStatusId": "ID do status anterior",
   "nextTaskId": "ID da tarefa seguinte",
+  "nextCardId": "ID do próximo card",
   "parentTaskId": "ID da tarefa mãe",
   "boardId": "ID do board",
   "reason": "Motivo",

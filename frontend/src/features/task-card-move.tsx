@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { v7 } from "uuid";
 import { useApi } from "@/api/context";
-import { ApiError, type Task } from "@/api/types";
+import { ApiError, type Task, type ManualTaskMove } from "@/api/types";
 import { localDraftStore } from "@/state/local-drafts";
 import { t } from "@/i18n";
 import { useNoteDrag } from "./notes/note-board-drag";
 import { noteDragPreview } from "./notes/note-drag-preview";
 import "./notes/note-card.css";
 
-type Payload = { statusId: string; beforeTaskId: string | null };
+type Payload = ManualTaskMove;
 export type TaskMoveDraft = {
   format: "task-move"; taskId: string; boardId: string; title: string;
   pending: { payload: Payload; key: string; expectedVersion: number };
@@ -38,7 +38,9 @@ export function useTaskCardMove(task: Task, enabled: boolean, drafts: TaskMoveSt
   const movable = enabled && !!api.moveTaskManually && !task.archivedAt && !task.deletedAt;
   async function load() {
     const found = await drafts.load(task.id);
-    if (found && (found.format !== "task-move" || found.taskId !== task.id || found.boardId !== task.boardId || !found.pending?.key || !Number.isSafeInteger(found.pending.expectedVersion) || typeof found.pending.payload?.statusId !== "string" || !(found.pending.payload.beforeTaskId === null || typeof found.pending.payload.beforeTaskId === "string"))) throw new Error(t("notes.storageUnavailable"));
+    const payload = found?.pending?.payload;
+    const anchor = payload && ("beforeCardId" in payload ? payload.beforeCardId : payload.beforeTaskId);
+    if (found && (found.format !== "task-move" || found.taskId !== task.id || found.boardId !== task.boardId || !found.pending?.key || !Number.isSafeInteger(found.pending.expectedVersion) || typeof payload?.statusId !== "string" || !(anchor === null || typeof anchor === "string"))) throw new Error(t("notes.storageUnavailable"));
     return found;
   }
   useEffect(() => {
@@ -87,7 +89,7 @@ export function useTaskCardMove(task: Task, enabled: boolean, drafts: TaskMoveSt
       event.dataTransfer.setData("text/plain", task.id);
       preview.current?.();
       preview.current = noteDragPreview(event.currentTarget, event.dataTransfer, event.clientX, event.clientY);
-      drag.setDragged({ kind: "task", id: task.id, boardId: task.boardId, parentId: task.parentId, move });
+      drag.setDragged({ kind: "task", id: task.id, boardId: task.boardId, parentId: task.parentId, height: event.currentTarget.getBoundingClientRect().height, move });
     },
     onDragEnd() { preview.current?.(); drag?.setDragged(null); },
   };

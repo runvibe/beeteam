@@ -267,11 +267,11 @@ The default HTTP JSON body cap is 2 MiB to allow escaped note text at its 262144
 
 Browser draft editing uses Web Locks in a secure context (including localhost) to keep one editing owner per draft. Reopened unsent note drafts require an explicit Save; a failed local removal never reports a successful discard. See the [implementation and validation report](docs/reports/2026-11-30-note-cards-and-manual-creation.md).
 
-Move note cards by dragging them to a board column or onto another note to insert before it. The Status selector inside the note editor saves pending text before moving. The editor Status selector and card reorder buttons remain available for keyboard and touch users; archived boards and notes stay read-only.
+Move note cards by dragging them to a board column or before any other task or note. The Status selector inside the note editor saves pending text before moving. The editor Status selector and card reorder buttons remain available for keyboard and touch users; archived boards and notes stay read-only.
 
 The desktop window uses browser drag events for board interactions; Tauri native file-drop interception is disabled so note movement works in Windows WebView2.
 
-During note dragging, the original card stays visible as a faded placeholder, the destination column is outlined, and an insertion line previews the exact before/after position. Card-level column dropdowns are removed; change Status inside the note editor instead.
+During dragging, the original card stays visible as a faded placeholder and the destination column is outlined. In mixed-order boards, a reserved space matching the dragged card's height previews the exact before/after position, with a highlighted edge and subtle background. Card-level column dropdowns are removed; change Status inside the note editor instead.
 
 Note cards share the task Card components and theme surfaces, with a note title, text preview, update date and note actions in place of task progress and assignment.
 
@@ -279,4 +279,4 @@ Empty-column messages wait until dragging, movement and the resulting refresh fi
 
 Dragging a note carries a snapshot of the whole card, including its solid surface, excerpt and footer, anchored at the point where the pointer picked it up.
 
-Task cards also support dragging between columns and reordering among tasks with the same parent. The full card follows the pointer, with a faded origin and an insertion marker at the destination. Manual moves are recorded as human organization changes: they preserve progress, the current work summary and execution history, and do not create an execution summary or start an agent. Pending moves retain their original request key and version for explicit retries after an uncertain response. Automated status updates still require the execution-summary workflow.
+Tasks and notes share one saved order in each board column. Drag either type before, between or after any other card, including tasks with different parents; placement does not change task parent relationships. The full card follows the pointer, with a faded origin and insertion feedback at the destination. Manual task moves are recorded as human organization changes: they preserve progress, the current work summary and execution history, and do not create an execution summary or start an agent. Pending moves retain their original request key and version for explicit retries after an uncertain response. Automated status updates still require the execution-summary workflow.

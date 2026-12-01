@@ -289,6 +289,7 @@ async fn create_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
     }
     task.data["position"] = json!(format!("{:020}", unit.records.list("tasks").len() + 1));
     unit.records.insert(task);
+    card_order::place(&mut unit.records, "tasks", id, board, status, None)?;
     let context = hierarchy::context(&unit.records, id)?;
     coordination(b, context["effectiveMode"].as_str().unwrap())?;
     event(unit,c,id,if parent.is_some(){"subtask.created"}else{"task.created"},json!({"coordinationContext":b["coordinationContext"],"parentId":parent,"authorAgentId":b["authorAgentId"],"executorAgentId":b["executorAgentId"]})).await?;
@@ -345,6 +346,13 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
         }
         "moveTask" => {
             let manual = b["manual"] == true;
+            let mixed = b.get("beforeCardId").is_some();
+            if mixed && !manual {
+                return Err(Failure::invalid(
+                    "beforeCardId requires an explicit manual task move",
+                ));
+            }
+            let anchor = card_order::anchor(b, "beforeTaskId")?;
             if manual {
                 if c.actor()?.kind != "human" {
                     return Err(Failure::new(
@@ -367,49 +375,47 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                 ));
             }
             validate_current_summary(b, false)?;
-            let before = b
-                .get("beforeTaskId")
-                .filter(|v| !v.is_null())
-                .map(value_id)
-                .transpose()?;
-            // Manual board order includes every parent group; only anchors must be siblings.
-            let mut siblings = unit
-                .records
-                .list("tasks")
-                .into_iter()
-                .filter(|t| {
-                    t.id != id
-                        && t.reference("boardId") == Some(board)
-                        && t.reference("statusId") == Some(status)
-                        && (manual || t.reference("parentId") == old.reference("parentId"))
-                        && t.archived_at.is_none()
-                })
-                .map(|t| (t.data["position"].as_str().unwrap_or("").to_owned(), t.id))
-                .collect::<Vec<_>>();
-            siblings.sort();
-            let index = if let Some(before) = before {
-                siblings
-                    .iter()
-                    .position(|(_, i)| {
-                        *i == before
-                            && unit.records.get("tasks", *i).is_ok_and(|task| {
-                                task.reference("parentId") == old.reference("parentId")
-                            })
+            let before = if mixed { None } else { anchor };
+            if !mixed {
+                // Legacy task order keeps its sibling anchor contract.
+                let mut siblings = unit
+                    .records
+                    .list("tasks")
+                    .into_iter()
+                    .filter(|t| {
+                        t.id != id
+                            && t.reference("boardId") == Some(board)
+                            && t.reference("statusId") == Some(status)
+                            && (manual || t.reference("parentId") == old.reference("parentId"))
+                            && t.archived_at.is_none()
                     })
-                    .ok_or_else(|| {
-                        Failure::invalid(
+                    .map(|t| (t.data["position"].as_str().unwrap_or("").to_owned(), t.id))
+                    .collect::<Vec<_>>();
+                siblings.sort();
+                let index = if let Some(before) = before {
+                    siblings
+                        .iter()
+                        .position(|(_, i)| {
+                            *i == before
+                                && unit.records.get("tasks", *i).is_ok_and(|task| {
+                                    task.reference("parentId") == old.reference("parentId")
+                                })
+                        })
+                        .ok_or_else(|| {
+                            Failure::invalid(
                             "beforeTaskId must be a different active sibling in the target column",
                         )
-                    })?
-            } else {
-                siblings.len()
-            };
-            siblings.insert(index, (String::new(), id));
-            for (position, (_, tid)) in siblings.iter().enumerate() {
-                let task = unit.records.get_mut("tasks", *tid)?;
-                task.data["position"] = json!(format!("{position:020}"));
-                if *tid != id {
-                    task.touch();
+                        })?
+                } else {
+                    siblings.len()
+                };
+                siblings.insert(index, (String::new(), id));
+                for (position, (_, tid)) in siblings.iter().enumerate() {
+                    let task = unit.records.get_mut("tasks", *tid)?;
+                    task.data["position"] = json!(format!("{position:020}"));
+                    if *tid != id {
+                        task.touch();
+                    }
                 }
             }
             patch(
@@ -417,7 +423,12 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                 b,
                 &["statusId", "currentSummary"],
             );
+            card_order::place(&mut unit.records, "tasks", id, board, status, anchor)?;
             let mut audit = json!({"previousStatusId":old.data["statusId"],"statusId":status,"beforeTaskId":before});
+            if mixed {
+                audit.as_object_mut().unwrap().remove("beforeTaskId");
+                audit["beforeCardId"] = json!(anchor);
+            }
             if manual {
                 // Organization is not work authorship: do not create summary metadata.
                 audit["manual"] = json!(true);
@@ -439,6 +450,16 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
         }
         "archiveTask" => {
             patch(unit.records.get_mut("tasks", id)?, b, &[]);
+            if b["archived"] == false && old.archived_at.is_some() {
+                card_order::place(
+                    &mut unit.records,
+                    "tasks",
+                    id,
+                    board,
+                    old.reference("statusId").unwrap(),
+                    None,
+                )?;
+            }
             (
                 if b["archived"] == true {
                     "task.archived"
@@ -590,6 +611,9 @@ async fn mutate_task(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                 task.data["progress"]["percent"] = json!(100);
             }
             task.touch();
+            if old.reference("statusId") != Some(status) {
+                card_order::place(&mut unit.records, "tasks", id, board, status, None)?;
+            }
             crate::services::managed_sessions::queue::summary(&mut unit.records, id, sid)?;
             created = Some(("execution_summaries", sid));
             (

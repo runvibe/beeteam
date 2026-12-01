@@ -90,6 +90,7 @@ pub(super) fn mutate(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
             "content":note.content,"contentFormat":"markdown","excerpt":notes::excerpt(&note.content),
             "createdBy":c.actor()?.value(),"position":rank
         })));
+        card_order::place(records, "notes", id, board, note.status_id, None)?;
         return outcome(records, "notes", id, true);
     }
     let id = c.id("noteId")?;
@@ -124,12 +125,20 @@ pub(super) fn mutate(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
             active(records, "notes", id)?;
             let movement: MoveNote = input(c)?;
             destination(records, board, movement.status_id)?;
+            let anchor = card_order::anchor(&c.body, "beforeNoteId")?;
+            // Legacy anchors remain note-only; generic anchors may be either kind.
             let rank = position(
                 records,
                 movement.status_id,
                 Some(id),
-                movement.before_note_id,
+                if c.body.get("beforeCardId").is_some() {
+                    None
+                } else {
+                    movement.before_note_id
+                },
             )?;
+            let _ = movement.before_card_id;
+            card_order::place(records, "notes", id, board, movement.status_id, anchor)?;
             let note = records.get_mut("notes", id)?;
             note.data["statusId"] = json!(movement.status_id);
             note.data["position"] = json!(rank);
@@ -149,6 +158,7 @@ pub(super) fn mutate(unit: &mut UnitOfWork, c: &Command) -> Result<Outcome> {
                     let note = records.get_mut("notes", id)?;
                     note.data["position"] = json!(rank);
                     note.data["statusId"] = json!(target);
+                    card_order::place(records, "notes", id, board, target, None)?;
                 } else if target != status {
                     return Err(Failure::invalid(
                         "Use move to change the column of an active note",

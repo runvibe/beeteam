@@ -46,6 +46,9 @@ const labels: Record<string, string> = {
   get beforeTaskId() {
     return tr("execution.nextTaskId");
   },
+  get beforeCardId() {
+    return tr("execution.nextCardId");
+  },
   get parentId() {
     return tr("execution.parentTaskId");
   },

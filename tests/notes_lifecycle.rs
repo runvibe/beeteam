@@ -61,14 +61,15 @@ async fn note_lifecycle_replay_and_board_filters() {
     assert_eq!(cards["total"], 2);
     assert_eq!(cards["noteTotal"], 1);
     assert_eq!(cards["taskTotal"], 1);
-    assert_eq!(cards["items"][0]["kind"], "note");
-    assert!(cards["items"][0]["note"].get("content").is_none());
+    assert_eq!(cards["items"][0]["kind"], "task");
+    assert_eq!(cards["items"][0]["task"]["id"], task["id"]);
     let cards = get(
         &app,
         &format!("{board_path}/cards?statusId={status}&offset=1"),
     )
     .await;
-    assert_eq!(cards["items"][0]["task"]["id"], task["id"]);
+    assert_eq!(cards["items"][0]["note"]["id"], note["id"]);
+    assert!(cards["items"][0]["note"].get("content").is_none());
     let filtered = get(
         &app,
         &format!("{board_path}/cards?statusId={status}&blocked=false"),

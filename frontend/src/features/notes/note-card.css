@@ -64,3 +64,20 @@
 .movable-task-card[draggable="true"] { cursor: grab; user-select: none; }
 .movable-task-card[draggable="true"]:active { cursor: grabbing; }
 .movable-task-card[aria-busy="true"] { opacity: .65; }
+
+.board-insertion-placeholder {
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 80px;
+  border: 1px dashed var(--muted-foreground);
+  border-top: 2px solid var(--foreground);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--foreground) 5%, var(--card));
+  color: var(--muted-foreground);
+  pointer-events: none;
+  font-size: 12px;
+}
+.board-insertion-placeholder span { padding: 0.5rem; text-align: center; }
+.board-drop-surface { position: absolute; inset: 0; z-index: 3; }
