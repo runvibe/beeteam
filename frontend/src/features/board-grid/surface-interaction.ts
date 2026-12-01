@@ -36,6 +36,12 @@ const interactive = [
 export function surfaceTarget(target: EventTarget | null) {
   return target instanceof Element && !target.closest(interactive);
 }
+export function dragHandleTarget(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    !!target.closest("[data-grid-drag-handle]:not(:disabled)")
+  );
+}
 export const threshold = (dx: number, dy: number) => Math.hypot(dx, dy) >= 6;
 export function offsetOperation(
   cell: LayoutItem,

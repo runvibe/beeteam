@@ -1,5 +1,10 @@
 [
   {
+    "file": "src/features/board-grid/grid-card.tsx",
+    "text": "Enter",
+    "reason": "KeyboardEvent.key protocol token for the drag handle, not displayed copy."
+  },
+  {
     "file": "src/features/board-grid/gesture.ts",
     "text": "Enter",
     "reason": "KeyboardEvent.key value for confirming a grid gesture."

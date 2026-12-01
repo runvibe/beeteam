@@ -6,7 +6,7 @@ import { GAP, STEP } from "./layout";
 import {
   guardPointerClick,
   offsetOperation,
-  surfaceTarget,
+  dragHandleTarget,
   threshold,
   type Edge,
 } from "./surface-interaction";
@@ -218,7 +218,7 @@ export function useGesture(
       current.current ||
       e.button !== 0 ||
       !e.isPrimary ||
-      (!edge && !surfaceTarget(e.target)) ||
+      (!edge && !dragHandleTarget(e.target)) ||
       !container.current ||
       !scroller.current
     )
@@ -241,6 +241,8 @@ export function useGesture(
     let clone: HTMLElement | undefined, ghost: HTMLElement | undefined;
     const touch = e.pointerType === "touch";
     function activate() {
+      clearTimeout(timer);
+      if (active) return;
       if (
         !live.current.enabled ||
         !live.current.ids.includes(id) ||
@@ -330,8 +332,7 @@ export function useGesture(
       x = ev.clientX;
       y = ev.clientY;
       if (!active && threshold(x - startX, y - startY)) {
-        if (touch) cancel();
-        else activate();
+        activate();
       }
     }
     function up(ev: globalThis.PointerEvent) {

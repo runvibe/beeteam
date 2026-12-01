@@ -10,7 +10,8 @@ function harness() {
   const grid = document.createElement("ul"),
     panel = document.createElement("div"),
     origin = document.createElement("li"),
-    handle = document.createElement("article");
+    handle = document.createElement("button");
+  handle.setAttribute("data-grid-drag-handle", "");
   origin.append(handle);
   grid.append(origin);
   panel.append(grid);
@@ -90,6 +91,7 @@ function harness() {
     start,
     send,
     origin,
+    handle,
     resize: () => {
       width = 600;
     },
@@ -212,7 +214,7 @@ it.each(["pointercancel", "lostpointercapture", "Escape"])(
   },
 );
 
-it("keeps short clicks, non-primary buttons and pre-hold touch scrolling free of layout writes", () => {
+it("keeps short clicks, non-primary buttons and card-body gestures free of layout writes", () => {
   const h = harness();
   try {
     h.start();
@@ -224,12 +226,34 @@ it("keeps short clicks, non-primary buttons and pre-hold touch scrolling free of
       h.send("pointerup", 300);
     }
     vi.useFakeTimers();
+    h.handle.removeAttribute("data-grid-drag-handle");
     h.start("touch");
     h.send("pointermove", 25);
     act(() => vi.advanceTimersByTime(260));
     h.send("pointerup", 300);
     expect(h.action).not.toHaveBeenCalled();
     expect(h.hook.result.current.drag).toBeNull();
+  } finally {
+    vi.useRealTimers();
+    h.end();
+  }
+});
+it("ignores a noninteractive body but drags from the touch handle", () => {
+  const h = harness();
+  vi.useFakeTimers();
+  try {
+    h.handle.removeAttribute("data-grid-drag-handle");
+    h.start();
+    h.send("pointermove", 300);
+    h.send("pointerup", 300);
+    expect(h.action).not.toHaveBeenCalled();
+    h.handle.setAttribute("data-grid-drag-handle", "");
+    h.start("touch");
+    h.send("pointermove", 300);
+    act(() => vi.advanceTimersByTime(260));
+    expect(document.querySelectorAll(".board-grid-preview")).toHaveLength(1);
+    h.send("pointerup", 300);
+    expect(h.action).toHaveBeenCalledOnce();
   } finally {
     vi.useRealTimers();
     h.end();

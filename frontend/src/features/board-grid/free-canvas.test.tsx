@@ -79,7 +79,12 @@ it("leaves modified shortcuts available to the browser and handles plain camera 
 });
 it("snaps preview and release in world coordinates at half zoom and cancels resizes", () => {
   const { pointer, action, tile } = mount();
-  pointer(tile, "pointerdown", 10, 20);
+  pointer(
+    screen.getByRole("button", { name: "Move One" }),
+    "pointerdown",
+    10,
+    20,
+  );
   pointer(window, "pointermove", 40, 35);
   expect(tile).toHaveStyle({ left: "72px", top: "48px" });
   pointer(window, "pointerup", 40, 35);
@@ -100,8 +105,8 @@ it("snaps preview and release in world coordinates at half zoom and cancels resi
   pointer(window, "pointerup", 22, 32);
   expect(action).toHaveBeenCalledTimes(1);
 });
-it("pans a touch swipe begun on a card before hold and leaves links actionable", () => {
-  const { pointer, action, tile } = mount();
+it("leaves card bodies and links alone while blank canvas still pans", () => {
+  const { pointer, action, tile, panel } = mount();
   const link = screen.getByRole("link", { name: "One" });
   pointer(link, "pointerdown", 10, 20, true);
   pointer(window, "pointerup", 40, 35, true);
@@ -109,6 +114,9 @@ it("pans a touch swipe begun on a card before hold and leaves links actionable",
   pointer(tile, "pointerdown", 10, 20, true);
   pointer(tile, "pointermove", 25, 27, true);
   pointer(tile, "lostpointercapture", 25, 27, true);
+  pointer(window, "pointerup", 40, 35, true);
+  expect(action).not.toHaveBeenCalled();
+  pointer(panel, "pointerdown", 10, 20, true);
   pointer(window, "pointerup", 40, 35, true);
   expect(action).toHaveBeenCalledExactlyOnceWith({
     type: "setFreeCamera",
@@ -162,7 +170,7 @@ it("cancels with Escape on the menu trigger after Tab without stealing focus", a
   const user = userEvent.setup(),
     { tile, action } = mount();
   act(() => (tile as HTMLElement).focus());
-  await user.keyboard(" [ArrowRight][Tab]");
+  await user.keyboard(" [ArrowRight][Tab][Tab]");
   const menu = screen.getByRole("button", { name: "Actions for One" });
   expect(menu).toHaveFocus();
   await user.keyboard("[Escape]");

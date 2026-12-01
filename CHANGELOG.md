@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move Grid cards using a dedicated top drag bar in both Auto-organize and Free modes; card bodies remain available for text selection and normal interaction.
+
 - Snap Free canvas card moves and resizing to a visible, zoom-aware grid without moving neighboring cards or compacting empty space.
 
 - Switch between Auto-organize and a zoomable Free canvas. Each board remembers both arrangements, including overlapping cards and the camera position.

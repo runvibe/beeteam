@@ -148,7 +148,7 @@ export function useFreeInteraction(
       const dx = ev.clientX - startX,
         dy = ev.clientY - startY;
       if (mode === "wait" && threshold(dx, dy))
-        activate(!id || (touch && !edge) ? "pan" : "card");
+        activate(!id ? "pan" : "card");
       if (mode === "pan") {
         nextCamera = clampCamera({
           ...camera,

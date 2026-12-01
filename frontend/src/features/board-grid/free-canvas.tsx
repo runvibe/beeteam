@@ -12,7 +12,11 @@ import {
   type Camera,
 } from "./free-geometry";
 import { useFreeInteraction } from "./free-interaction";
-import { surfaceTarget, type Edge } from "./surface-interaction";
+import {
+  surfaceTarget,
+  dragHandleTarget,
+  type Edge,
+} from "./surface-interaction";
 import { GridCard } from "./grid-card";
 import type { Operation } from "./order";
 
@@ -168,9 +172,15 @@ export function FreeCanvas({
           )
         }
         onPointerDown={(e) => {
-          if (!surfaceTarget(e.target)) return;
+          if (!surfaceTarget(e.target) && !dragHandleTarget(e.target)) return;
           const el = e.target as HTMLElement,
             id = el.closest<HTMLElement>("[data-id]")?.dataset.id;
+          if (
+            id &&
+            !dragHandleTarget(e.target) &&
+            !el.closest("[data-resize-edge]")
+          )
+            return;
           if (id && !enabled && e.pointerType !== "touch") return;
           if (pendingWheel.current) flushWheel();
           gesture.pointer(

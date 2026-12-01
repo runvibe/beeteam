@@ -37,6 +37,27 @@ export function GridCard({
         if (surfaceTarget(e.target)) openCardBody(e, href);
       }}
     >
+      <button
+        type="button"
+        className="board-grid-drag-handle"
+        data-grid-drag-handle
+        disabled={!enabled}
+        aria-label={t("boards.gridMove", { title: v.title })}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            e.stopPropagation();
+            tile()?.focus({ preventScroll: true });
+            begin("move");
+          }
+        }}
+      >
+        <span aria-hidden />
+      </button>
       <div className="board-grid-tools">
         <span>{t(card.kind === "task" ? "tasks.task" : "notes.note")}</span>
         <DropdownMenu.Root>
