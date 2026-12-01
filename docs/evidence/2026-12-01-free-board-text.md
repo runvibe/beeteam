@@ -15,6 +15,8 @@ Implemented on `codephi-atualizacao-da-branch`. Tests use isolated SQLite files;
 
 ## Explicit limits
 
+Final verification: frontend 246 files / 1340 tests passed; TypeScript and i18n audit passed. `cargo build --locked --features mcp` passed; 102 library tests and 10 selected board-text/transfer integration tests passed. Desktop tests passed (4/4). Changed source modules remain below 1000 lines.
+
 PostgreSQL 18 and the four-driver transfer matrix could not run because the isolated WSL instance failed with `Wsl/Service/CreateInstance/E_FAIL`. The host PostgreSQL 17 was not used. These results do not constitute PostgreSQL acceptance.
 
 Native build/restart and the user's interactive desktop acceptance are distinct from isolated browser checks. Undo history is session-only. Browser ownership is held for the tab lifetime, including navigation; concurrent editing of different text blocks in the same board from two tabs is intentionally unavailable.
