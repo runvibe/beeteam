@@ -4,6 +4,8 @@
   "untitled": "Untitled",
   "back": "Back to board",
   "title": "Note title",
+  "dragOrigin": "Original position",
+  "dropHere": "Move to {{column}}",
   "status": "Status",
   "column": "Column",
   "noColumns": "This board has no active columns.",

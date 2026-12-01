@@ -38,7 +38,10 @@ fn open_main_window(
     url: tauri::Url,
     draft_scope: Option<&str>,
 ) -> tauri::Result<()> {
-    let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url.clone()));
+    // Let WebView2 deliver HTML drag/drop events to board cards. Tauri's
+    // native file-drop handler otherwise intercepts these events on Windows.
+    let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url.clone()))
+        .disable_drag_drop_handler();
     if let Some(scope) = draft_scope {
         let origin = url.origin().ascii_serialization();
         let script = format!("if (window.top === window && location.origin === {}) Object.defineProperty(window, '__BEE_LOCAL_DRAFT_SCOPE__', {{value: {}}});", serde_json::to_string(&origin).unwrap(), serde_json::to_string(scope).unwrap());

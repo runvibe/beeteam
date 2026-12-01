@@ -267,4 +267,8 @@ The default HTTP JSON body cap is 2 MiB to allow escaped note text at its 262144
 
 Browser draft editing uses Web Locks in a secure context (including localhost) to keep one editing owner per draft. Reopened unsent note drafts require an explicit Save; a failed local removal never reports a successful discard. See the [implementation and validation report](docs/reports/2026-11-30-note-cards-and-manual-creation.md).
 
-Move note cards by dragging them to a board column or onto another note to insert before it. The Status selector inside the note editor saves pending text before moving. Column selection and reorder buttons remain available for keyboard and touch users; archived boards and notes stay read-only.
+Move note cards by dragging them to a board column or onto another note to insert before it. The Status selector inside the note editor saves pending text before moving. The editor Status selector and card reorder buttons remain available for keyboard and touch users; archived boards and notes stay read-only.
+
+The desktop window uses browser drag events for board interactions; Tauri native file-drop interception is disabled so note movement works in Windows WebView2.
+
+During note dragging, the original card stays visible as a faded placeholder, the destination column is outlined, and an insertion line previews the exact before/after position. Card-level column dropdowns are removed; change Status inside the note editor instead.

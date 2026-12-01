@@ -19,7 +19,6 @@ type Column = { id: string; name: string; archivedAt?: string | null };
 const activeMoves = new Set<string>();
 export function NoteCard({
   note,
-  columns,
   readOnly = false,
   previousNoteId,
   nextNoteId,
@@ -47,10 +46,6 @@ export function NoteCard({
   const [error, setError] = useState<string | null>(null);
   const href = destination(`/notes/${encodeURIComponent(note.id)}`);
   const movable = api && !readOnly && !note.archivedAt;
-  const destinations =
-    columns?.filter(
-      (column) => !column.archivedAt && column.id !== note.statusId,
-    ) ?? [];
   const updated = new Date(note.updatedAt);
   useEffect(() => {
     if (!movable || loaded.current) return;
@@ -130,7 +125,8 @@ export function NoteCard({
 
   return (
     <article
-      className="task-card note-card"
+      className={`task-card note-card${drag?.dragged?.id === note.id ? " note-card-origin" : ""}`}
+      aria-busy={busy}
       data-task-id={note.id}
       data-note-id={note.id}
       draggable={!!drag && !!movable && !checking && !busy && !pending}
@@ -143,10 +139,11 @@ export function NoteCard({
       onDragEnd={() => drag?.setDragged(null)}
       onClick={(event) => openCardBody(event, href)}
     >
+      {drag?.dragged?.id === note.id && <span className="note-origin-label">{tr("notes.dragOrigin")}</span>}
       <a
         className="task-card-main note-card-main"
         href={href}
-        draggable={false}
+        draggable={!!drag && !!movable && !checking && !busy && !pending}
         onClick={openCardLink}
       >
         <FileText
@@ -202,24 +199,6 @@ export function NoteCard({
           </div>
         )}
       </div>
-      {movable && destinations.length > 0 && (
-        <select
-          className="note-card-column"
-          aria-label={tr("notes.move")}
-          value=""
-          disabled={checking || busy || !!pending}
-          onChange={(event) => void move({ statusId: event.target.value })}
-        >
-          <option value="" disabled>
-            {tr("notes.move")}
-          </option>
-          {destinations.map((column) => (
-            <option key={column.id} value={column.id}>
-              {column.name}
-            </option>
-          ))}
-        </select>
-      )}
       {error && (
         <p className="note-card-error" role="alert">
           {error}

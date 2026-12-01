@@ -49,7 +49,7 @@ function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { b
   const state = { items: cards.map(card => ({ id: cardId(card) })), hasMore: query.hasNextPage, fetching: query.isFetching, error: query.error,
     loadMore: () => { if (query.hasNextPage && !query.isFetching && !query.error) void query.fetchNextPage({ cancelRefetch: false }); },
     retry: () => query.isFetchNextPageError ? query.fetchNextPage({ cancelRefetch: false }) : query.refetch() };
-  return <NoteDropColumn boardId={boardId} statusId={status.id} disabled={readOnly || !!status.archivedAt} label={status.name}>
+  return <NoteDropColumn boardId={boardId} statusId={status.id} disabled={readOnly || !!status.archivedAt} label={status.name} canAppend={noteIds.length >= page.noteTotal}>
     <div className="column-heading"><span className={status.isDone ? "status-dot done" : "status-dot"} /><h2>{status.name}</h2><span>{formatNumber(page.total)}</span>{!readOnly && <CreateMenu boardId={boardId} statusId={status.id} />}</div>
     <p className="small-note mixed-column-counts">{t("boardCards.counts", { tasks: page.taskTotal, notes: page.noteTotal })}</p>
     <KanbanColumnViewport storageKey={JSON.stringify(["mixed", boardId, filters])} label={status.name} state={state}>

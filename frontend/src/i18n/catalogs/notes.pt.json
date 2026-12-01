@@ -4,6 +4,8 @@
   "untitled": "Sem título",
   "back": "Voltar ao quadro",
   "title": "Título da nota",
+  "dragOrigin": "Origem",
+  "dropHere": "Mover para {{column}}",
   "status": "Status",
   "column": "Coluna",
   "noColumns": "Este quadro não tem colunas ativas.",

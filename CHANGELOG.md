@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Show the original note position and precise insertion marker while dragging; remove the column dropdown from note cards while retaining Status in the editor.
+
+- Fix note dragging in the Windows desktop app by allowing board drag events through WebView2.
+
 - Drag note cards between board columns or before another note; change Status directly in the note editor with pending text saved first.
 
 - Create agents, teams, boards and tasks manually from dedicated pages, with explicit human choices, recoverable drafts and safe retries. Creation does not start execution or send messages.

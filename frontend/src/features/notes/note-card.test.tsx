@@ -51,15 +51,15 @@ it("replays the same persisted move after a remount and clears it after the ackn
       <ApiProvider api={api}>
         <NoteCard
           note={note}
-          columns={[{ id: "next", name: "Next" }]}
+          previousNoteId="previous"
           draftStore={store}
         />
       </ApiProvider>,
     );
   const first = renderCard();
-  const column = screen.getByRole("combobox", { name: "Move to column" });
-  await waitFor(() => expect(column).toBeEnabled());
-  fireEvent.change(column, { target: { value: "next" } });
+  const up = screen.getByRole("button", { name: "Move note up" });
+  await waitFor(() => expect(up).toBeEnabled());
+  fireEvent.click(up);
   expect(await screen.findByText("Offline")).toBeVisible();
   first.unmount();
   renderCard();
@@ -89,11 +89,19 @@ it("moves a dragged note through a durable request and ignores read-only destina
   const card = screen.getByRole("article");
   await waitFor(() => expect(card).toHaveAttribute("draggable", "true"));
   const dataTransfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
-  fireEvent.dragStart(card, { dataTransfer });
+  const title = screen.getByRole("link", { name: /Example/ });
+  expect(title).toHaveAttribute("draggable", "true");
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  vi.spyOn(screen.getByText("Next destination"), "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 140, height: 40 } as DOMRect);
+  fireEvent.dragStart(title, { dataTransfer });
+  expect(card).toHaveClass("note-card-origin");
   fireEvent.drop(screen.getByText("Locked destination"), { dataTransfer });
   fireEvent.drop(screen.getByText("Foreign destination"), { dataTransfer });
   expect(move).not.toHaveBeenCalled();
-  fireEvent.dragOver(screen.getByText("Next destination"), { dataTransfer });
-  fireEvent.drop(screen.getByText("Next destination"), { dataTransfer });
+  fireEvent.dragOver(screen.getByText("Next destination"), { dataTransfer, clientY: 110 });
+  expect(screen.getByText("Next destination").parentElement?.querySelector(".note-drop-marker")).not.toHaveAttribute("hidden");
+  const drop = new MouseEvent("drop", { bubbles: true, clientY: 110 });
+  Object.defineProperty(drop, "dataTransfer", { value: dataTransfer });
+  fireEvent(screen.getByText("Next destination"), drop);
   await waitFor(() => expect(move).toHaveBeenCalledWith(note.id, { statusId: "next", beforeNoteId: "target-note" }, note.version, expect.any(String)));
 });
