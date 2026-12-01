@@ -14,7 +14,7 @@ pub struct Operation {
 }
 impl Operation {
     pub fn needs_replay(&self) -> bool {
-        self.method == "POST" || matches!(self.name.as_str(), "updateNote" | "deleteNote")
+        self.method == "POST" || self.text_mutation() || matches!(self.name.as_str(), "updateNote" | "deleteNote")
     }
     pub fn manual_task_move(&self, body: &Value) -> bool {
         self.name == "moveTask" && body["manual"] == true
@@ -29,6 +29,10 @@ impl Operation {
     pub fn note_mutation(&self) -> bool {
         self.method != "GET" && self.path.contains("/notes")
     }
+    pub fn text_mutation(&self) -> bool {
+        self.method != "GET" && (self.path.contains("/board-texts/") || self.path.ends_with("/texts"))
+    }
+    pub fn document_mutation(&self) -> bool { self.note_mutation() || self.text_mutation() }
 }
 pub static OPERATIONS: LazyLock<Vec<Operation>> = LazyLock::new(|| {
     let mut result = Vec::new();
@@ -278,7 +282,7 @@ pub fn validate_envelope(command: &Command) -> Result<()> {
     if op.method != "GET" {
         command.actor()?.validate()?;
     }
-    if (op.note_mutation()
+    if (op.document_mutation()
         || op.direct_human_creation(&command.body)
         || op.manual_task_move(&command.body))
         && command

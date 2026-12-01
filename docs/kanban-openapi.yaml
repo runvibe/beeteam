@@ -2986,6 +2986,369 @@ paths:
     post: {"operationId": "moveNote", "x-mcp-name": "move_note", "summary": "Move or reorder a note", "parameters": [{"in": "path", "name": "noteId", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}}, {"$ref": "#/components/parameters/ActorKind"}, {"$ref": "#/components/parameters/ActorId"}, {"$ref": "#/components/parameters/IdempotencyKey"}, {"$ref": "#/components/parameters/IfMatch"}], "responses": {"200": {"description": "Move or reorder a note", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Note"}}}}, "400": {"$ref": "#/components/responses/400"}, "404": {"$ref": "#/components/responses/404"}, "409": {"$ref": "#/components/responses/409"}, "412": {"$ref": "#/components/responses/412"}, "428": {"$ref": "#/components/responses/428"}, "500": {"$ref": "#/components/responses/500"}, "503": {"$ref": "#/components/responses/503"}}, "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/MoveNote"}}}}}
   /api/v2/notes/{noteId}/archive:
     post: {"operationId": "archiveNote", "x-mcp-name": "archive_note", "summary": "Archive or restore a note", "parameters": [{"in": "path", "name": "noteId", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}}, {"$ref": "#/components/parameters/ActorKind"}, {"$ref": "#/components/parameters/ActorId"}, {"$ref": "#/components/parameters/IdempotencyKey"}, {"$ref": "#/components/parameters/IfMatch"}], "responses": {"200": {"description": "Archive or restore a note", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Note"}}}}, "400": {"$ref": "#/components/responses/400"}, "404": {"$ref": "#/components/responses/404"}, "409": {"$ref": "#/components/responses/409"}, "412": {"$ref": "#/components/responses/412"}, "428": {"$ref": "#/components/responses/428"}, "500": {"$ref": "#/components/responses/500"}, "503": {"$ref": "#/components/responses/503"}}, "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ArchiveNote"}}}}}
+  /api/v2/boards/{boardId}/texts:
+    get:
+      operationId: listBoardTexts
+      x-mcp-name: list_board_texts
+      summary: list board texts
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema: &a1
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - in: query
+          name: state
+          required: false
+          schema:
+            type: string
+            enum:
+              - active
+              - deleted
+              - converted
+              - all
+            default: active
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardTextPage"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+    post:
+      operationId: createBoardText
+      x-mcp-name: create_board_text
+      summary: create board text
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema: *a1
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardText"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBoardText"
+  /api/v2/board-texts/{textId}:
+    get:
+      operationId: getBoardText
+      x-mcp-name: get_board_text
+      summary: get board text
+      parameters:
+        - in: path
+          name: textId
+          required: true
+          schema: *a1
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardText"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+    patch:
+      operationId: updateBoardText
+      x-mcp-name: update_board_text
+      summary: update board text
+      parameters:
+        - in: path
+          name: textId
+          required: true
+          schema: *a1
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardText"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBoardText"
+  /api/v2/board-texts/{textId}/delete:
+    post:
+      operationId: deleteBoardText
+      x-mcp-name: delete_board_text
+      summary: delete board text
+      parameters:
+        - in: path
+          name: textId
+          required: true
+          schema: *a1
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardText"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+  /api/v2/board-texts/{textId}/restore:
+    post:
+      operationId: restoreBoardText
+      x-mcp-name: restore_board_text
+      summary: restore board text
+      parameters:
+        - in: path
+          name: textId
+          required: true
+          schema: *a1
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardText"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+  /api/v2/board-texts/{textId}/convert-to-note:
+    post:
+      operationId: convertBoardTextToNote
+      x-mcp-name: convert_board_text_to_note
+      summary: convert board text to note
+      parameters:
+        - in: path
+          name: textId
+          required: true
+          schema: *a1
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardTextConversion"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConvertBoardText"
+  /api/v2/board-texts/{textId}/conversion/undo:
+    post:
+      operationId: undoBoardTextConversion
+      x-mcp-name: undo_board_text_conversion
+      summary: undo board text conversion
+      parameters:
+        - in: path
+          name: textId
+          required: true
+          schema: *a1
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardTextConversion"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeTextConversion"
+  /api/v2/board-texts/{textId}/conversion/redo:
+    post:
+      operationId: redoBoardTextConversion
+      x-mcp-name: redo_board_text_conversion
+      summary: redo board text conversion
+      parameters:
+        - in: path
+          name: textId
+          required: true
+          schema: *a1
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardTextConversion"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeTextConversion"
 components:
   parameters:
     IfMatch:
@@ -3114,6 +3477,268 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    TextStyle:
+      type: object
+      additionalProperties: false
+      properties:
+        fontSize:
+          type: integer
+          enum:
+            - 16
+            - 20
+            - 28
+            - 40
+            - 56
+        fontWeight:
+          type: integer
+          enum:
+            - 400
+            - 700
+        align:
+          type: string
+          enum:
+            - left
+            - center
+            - right
+        color:
+          type: string
+          enum:
+            - default
+            - muted
+            - accent
+            - red
+            - amber
+            - green
+            - blue
+      required:
+        - fontSize
+        - fontWeight
+        - align
+        - color
+    TextFrame:
+      type: object
+      additionalProperties: false
+      properties:
+        x:
+          type: number
+          minimum: -999996
+          maximum: 999996
+          multipleOf: 12
+        y:
+          type: number
+          minimum: -999996
+          maximum: 999996
+          multipleOf: 12
+        w:
+          type: number
+          minimum: 120
+          maximum: 2400
+          multipleOf: 12
+        h:
+          type: number
+          minimum: 48
+          maximum: 1992
+          multipleOf: 12
+        z:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - x
+        - y
+        - w
+        - h
+        - z
+    CreateBoardText:
+      type: object
+      additionalProperties: false
+      properties:
+        content: &a1
+          type: string
+          x-maxBytes: 65536
+          pattern: ^[^\u0000]*$
+        style:
+          $ref: "#/components/schemas/TextStyle"
+        frame:
+          $ref: "#/components/schemas/TextFrame"
+      required:
+        - content
+        - style
+        - frame
+    UpdateBoardText:
+      type: object
+      additionalProperties: false
+      properties:
+        content: *a1
+        style:
+          $ref: "#/components/schemas/TextStyle"
+        frame:
+          $ref: "#/components/schemas/TextFrame"
+      required: []
+      minProperties: 1
+    BoardText:
+      type: object
+      additionalProperties: false
+      properties:
+        id: &a2
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        boardId: *a2
+        content: *a1
+        style: &a4
+          $ref: "#/components/schemas/TextStyle"
+        frame: &a5
+          $ref: "#/components/schemas/TextFrame"
+        version: &a6
+          type: integer
+          minimum: 1
+        createdAt: &a7
+          type: string
+          format: date-time
+        updatedAt: &a8
+          type: string
+          format: date-time
+        archivedAt: &a3
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        deletedAt: *a3
+        createdBy: &a9
+          $ref: "#/components/schemas/DeclaredActor"
+        updatedBy: &a10
+          $ref: "#/components/schemas/DeclaredActor"
+        convertedAt: *a3
+        convertedNoteId: &a11
+          anyOf:
+            - *a2
+            - type: "null"
+        conversionId: &a12
+          anyOf:
+            - *a2
+            - type: "null"
+      required:
+        - id
+        - boardId
+        - content
+        - style
+        - frame
+        - version
+        - createdAt
+        - updatedAt
+        - archivedAt
+        - deletedAt
+        - createdBy
+        - updatedBy
+        - convertedAt
+        - convertedNoteId
+        - conversionId
+    BoardTextSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a2
+        boardId: *a2
+        style: *a4
+        frame: *a5
+        version: *a6
+        createdAt: *a7
+        updatedAt: *a8
+        archivedAt: *a3
+        deletedAt: *a3
+        createdBy: *a9
+        updatedBy: *a10
+        convertedAt: *a3
+        convertedNoteId: *a11
+        conversionId: *a12
+        preview:
+          type: string
+        previewTruncated:
+          type: boolean
+      required:
+        - id
+        - boardId
+        - style
+        - frame
+        - version
+        - createdAt
+        - updatedAt
+        - archivedAt
+        - deletedAt
+        - createdBy
+        - updatedBy
+        - convertedAt
+        - convertedNoteId
+        - conversionId
+        - preview
+        - previewTruncated
+    BoardTextPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardTextSummary"
+        total:
+          type: integer
+        offset:
+          type: integer
+        limit:
+          type: integer
+        hasMore:
+          type: boolean
+        nextOffset:
+          anyOf:
+            - type: integer
+            - type: "null"
+      required:
+        - items
+        - total
+        - offset
+        - limit
+        - hasMore
+        - nextOffset
+    ConvertBoardText:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 256
+        statusId: *a2
+      required:
+        - title
+        - statusId
+    ChangeTextConversion:
+      type: object
+      additionalProperties: false
+      properties:
+        conversionId: *a2
+        expectedNoteVersion:
+          type: integer
+          minimum: 1
+      required:
+        - conversionId
+        - expectedNoteVersion
+    BoardTextConversion:
+      type: object
+      additionalProperties: false
+      properties:
+        text:
+          $ref: "#/components/schemas/BoardText"
+        note:
+          $ref: "#/components/schemas/Note"
+        conversionId: *a2
+        suggestedFrame:
+          $ref: "#/components/schemas/TextFrame"
+      required:
+        - text
+        - note
+        - conversionId
+        - suggestedFrame
     DirectHumanCreationContext: {"type": "object", "additionalProperties": false, "properties": {"mode": {"type": "string", "enum": ["manual", "automatic"]}, "source": {"type": "string", "enum": ["direct-human"]}, "confirmationId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}}, "required": ["mode", "source", "confirmationId"]}
     CreationCoordinationContext: {"oneOf": [{"$ref": "#/components/schemas/CoordinationContext"}, {"$ref": "#/components/schemas/DirectHumanCreationContext"}]}
     Note: {"type": "object", "additionalProperties": false, "properties": {"id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "boardId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "statusId": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"}, "title": {"type": "string", "minLength": 1, "maxLength": 256, "description": "One to 256 Unicode characters after trimming. U+0000 is rejected."}, "contentFormat": {"type": "string", "enum": ["markdown"]}, "position": {"type": "string"}, "createdBy": {"$ref": "#/components/schemas/DeclaredActor"}, "version": {"type": "integer", "minimum": 1}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}, "archivedAt": {"anyOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]}, "deletedAt": {"anyOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]}, "content": {"type": "string", "x-maxBytes": 262144, "pattern": "^[^\\u0000]*$", "description": "UTF-8 Markdown source, up to 262144 bytes. U+0000 is rejected."}}, "required": ["id", "boardId", "statusId", "title", "contentFormat", "position", "createdBy", "version", "createdAt", "updatedAt", "archivedAt", "deletedAt", "content"]}
