@@ -33,3 +33,15 @@ Production bundle, Ryzen 9 7900 / Windows / Chrome, 1600×1000: all 3,000 object
 Browser recovery: reloaded during an unfinished pen stroke; no object was published until Save segment. Dropped the response after the server committed an image, edited its description, reloaded and observed replay with the exact same idempotency key followed by the newer description. Native desktop tests: 4/4 passed (command compilation and origin/profile infrastructure).
 
 Full backend regression initially reported 406 passes and 35 failures: 32 require unavailable PostgreSQL/Docker, and 3 exposed outdated test expectations (tool count and manufactured legacy archive inventories). Those expectations are updated and rerun separately; no archive validation was relaxed. Root library tests: 102/102 passed.
+
+## Final review and distribution validation
+
+Fresh whole-branch review identified eight important findings. One regression-driven fix pass addressed remote changes during gestures, uncertain undo receipts and mutation blocking, interactive-content pointer capture, converted-text binding aliases, hidden target labels and filtered counters, persistent pen/keyboard shortcuts, scene-wide stacking order, and binary cleanup after manual retry. Reproduction tests failed before each fix and passed afterward; no minor findings were deferred.
+
+Final frontend suite: **255 files / 1,368 tests passed**. Type checking and localization audit passed. Root `cargo build --locked --features mcp` passed; all eight focused drawing/assets/transfer/native-blob backend tests passed again. Updated MCP and legacy transfer expectations passed in a separate ten-test run; PostgreSQL-dependent tests remain limited as described above.
+
+The reviewed production frontend was staged and the native desktop rebuilt successfully. In an isolated native WebView profile/database, a 787,252-byte PNG traversed the native chunk bridge and returned HTTP 201, with Saved visible and no JavaScript runtime errors. Screenshot inspected. No test data was added to the product database.
+
+Execution decision: retained the user's selected branch and checkout for runtime continuity instead of creating a worktree; the cost is no worktree isolation. Unrelated `docs/plans/bee-team-desktop.md` remains excluded. No push or publication performed.
+
+Original desktop profile restarted successfully: Bee Team window responding, embedded `/health` and `/app/` return HTTP 200. Original SQLite counts match the pre-restart snapshot exactly: 5 agents, 2 teams, 2 boards, 12 tasks, 3 notes, 1 board text and 5 managed conversations. A SQLite backup was created before replacing the executable.

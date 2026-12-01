@@ -72,6 +72,7 @@ export function ObjectToolbar({
             disabled={
               readOnly ||
               session.history.busy ||
+              !!session.history.pending ||
               c.locked() ||
               s.phase === "conflict"
             }
@@ -324,6 +325,10 @@ export function ObjectToolbar({
                           }
                         >
                           <option value="">{t("canvas.freePoint")}</option>
+                          <CurrentBindingOption
+                            endpoint={b.geometry[side]}
+                            registry={registry}
+                          />
                           {registry.entries
                             .filter(
                               (v) =>
@@ -417,12 +422,7 @@ export function ObjectToolbar({
             <button
               onClick={() =>
                 edit((d) => {
-                  const top = Math.max(
-                    f.z,
-                    ...session
-                      .summaries([])
-                      .map((o) => objectBounds(o, registry).z),
-                  );
+                  const top = registry.maxZ;
                   if ("frame" in d.geometry)
                     d.geometry.frame.z = Math.min(
                       Number.MAX_SAFE_INTEGER,
@@ -518,5 +518,31 @@ export function ObjectToolbar({
         </>
       )}
     </div>
+  );
+}
+
+function CurrentBindingOption({
+  endpoint,
+  registry,
+}: {
+  endpoint: Endpoint;
+  registry: ReturnType<typeof objectRegistry>;
+}) {
+  if (
+    endpoint.kind !== "bound" ||
+    registry.entries.some(
+      (e) =>
+        e.target.id === endpoint.target.id &&
+        e.target.kind === endpoint.target.kind &&
+        e.state === "visible",
+    )
+  )
+    return null;
+  const state = registry.resolve(endpoint.target).state;
+  return (
+    <option value={endpoint.target.id} disabled>
+      {t(`canvas.targetState.${state}`)} · {t(`canvas.${endpoint.target.kind}`)}{" "}
+      · {endpoint.target.id}
+    </option>
   );
 }

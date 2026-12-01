@@ -50,7 +50,10 @@ export class CanvasSession {
         throw Error("history_pending");
     });
     attachTextHistory(text, this.history);
-    text.subscribe(this.emit);
+    text.subscribe(() => {
+      text.history.blocked = this.history.busy || !!this.history.pending;
+      this.emit();
+    });
   }
   emit = () => {
     this.version++;
@@ -86,13 +89,43 @@ export class CanvasSession {
     );
     this.controllers.set(id, c);
     let epoch = c.snapshot().baseEpoch;
+    let blobId = draft?.blobRef?.id,
+      cleaning = false;
+    const cleanup = () => {
+      if (
+        !blobId ||
+        cleaning ||
+        !c.snapshot().base ||
+        !c.snapshot().durable ||
+        c.pendingWrite()?.operation === "image"
+      )
+        return;
+      cleaning = true;
+      void binaryDraftStore
+        .remove(blobId)
+        .then(
+          () => {
+            blobId = undefined;
+          },
+          (e) => {
+            this.error = e;
+          },
+        )
+        .finally(() => {
+          cleaning = false;
+        });
+    };
     c.subscribe(() => {
       if (epoch !== c.snapshot().baseEpoch) {
         epoch = c.snapshot().baseEpoch;
         this.history.invalidate(`object:${c.draftId}`);
+        this.text.history.blocked = this.history.busy || !!this.history.pending;
+        this.text.emit();
       }
+      cleanup();
       this.emit();
     });
+    cleanup();
     c.onCommit((write, result) => {
       if (!write.history && write.operation === "delete")
         this.history.record(
@@ -131,7 +164,8 @@ export class CanvasSession {
     return load;
   }
   create(buffer: ObjectBuffer, incomplete = false) {
-    if (!this.owner || this.history.busy) throw Error("canvas_read_only");
+    if (!this.owner || this.history.busy || this.history.pending)
+      throw Error("canvas_read_only");
     this.text.history.close();
     const c = this.add(v7(), buffer);
     if (incomplete)
@@ -146,13 +180,14 @@ export class CanvasSession {
     return c;
   }
   complete(c: ObjectController, buffer: ObjectBuffer) {
-    if (!this.owner || this.history.busy) return;
+    if (!this.owner || this.history.busy || this.history.pending) return;
     this.text.history.close();
     this.history.record(objectCommand(c, null, bufferOf(buffer)));
     void c.complete(buffer);
   }
   async image(buffer: ObjectBuffer, blobRef: BlobRef) {
-    if (!this.owner || this.history.busy) throw Error("canvas_read_only");
+    if (!this.owner || this.history.busy || this.history.pending)
+      throw Error("canvas_read_only");
     const draft: ObjectDraft = {
       format: "board-object",
       boardId: this.board,
@@ -166,20 +201,31 @@ export class CanvasSession {
     this.text.history.close();
     this.history.record(objectCommand(c, null, bufferOf(buffer)));
     await c.flush();
-    if (c.snapshot().base && c.snapshot().durable && !c.hasPending())
-      await binaryDraftStore.remove(blobRef.id);
+
     return c;
   }
-  edit(c: ObjectController, buffer: ObjectBuffer) {
-    if (!this.owner || this.history.busy || c.locked()) return;
+  edit(
+    c: ObjectController,
+    buffer: ObjectBuffer,
+    expected?: { version?: number; baseEpoch: number },
+  ) {
+    if (
+      expected &&
+      (c.snapshot().baseEpoch !== expected.baseEpoch ||
+        c.snapshot().base?.version !== expected.version)
+    )
+      return false;
+    if (!this.owner || this.history.busy || this.history.pending || c.locked())
+      return;
     this.text.history.close();
     this.history.record(
       objectCommand(c, bufferOf(c.snapshot().buffer), bufferOf(buffer)),
     );
     c.edit(buffer);
+    return true;
   }
   async remove(c: ObjectController) {
-    if (!this.owner || this.history.busy) return;
+    if (!this.owner || this.history.busy || this.history.pending) return;
     this.text.history.close();
     await c.operation("delete");
     this.emit();
@@ -200,13 +246,6 @@ export class CanvasSession {
         if (!d) continue;
         const c = this.add(row.id, d.buffer, d);
         if (!d.incomplete && (d.pending || d.dirty)) await c.flush();
-        if (
-          d.blobRef &&
-          c.snapshot().base &&
-          c.snapshot().durable &&
-          !c.hasPending()
-        )
-          await binaryDraftStore.remove(d.blobRef.id);
       }
     } catch (e) {
       this.error = e;
@@ -265,14 +304,14 @@ export class CanvasSession {
     ]);
   }
   async travel(redo = false) {
-    this.text.history.blocked = true;
-    this.emit();
     const run = this.history.travel(redo);
+    this.text.history.blocked = true;
+    this.text.emit();
     this.emit();
     try {
       await run;
     } finally {
-      this.text.history.blocked = false;
+      this.text.history.blocked = !!this.history.pending;
       this.text.emit();
       this.emit();
     }

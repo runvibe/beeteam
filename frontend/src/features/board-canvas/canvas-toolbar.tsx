@@ -8,6 +8,7 @@ export function CanvasToolbar({
   objects,
   readOnly,
   busy,
+  pendingDirection,
   undo,
   redo,
   choose,
@@ -22,6 +23,7 @@ export function CanvasToolbar({
   objects: ObjectSummary[];
   readOnly: boolean;
   busy: boolean;
+  pendingDirection?: boolean;
   undo: boolean;
   redo: boolean;
   choose: (t: CanvasTool) => void;
@@ -51,7 +53,11 @@ export function CanvasToolbar({
         ).map((value) => (
           <button
             key={value}
-            disabled={(readOnly && !["select", "pan"].includes(value)) || busy}
+            disabled={
+              (readOnly && !["select", "pan"].includes(value)) ||
+              busy ||
+              pendingDirection !== undefined
+            }
             aria-pressed={tool === value}
             onKeyDown={(e) => {
               if (
@@ -83,10 +89,16 @@ export function CanvasToolbar({
           ))}
         </select>
       )}
-      <button disabled={readOnly || busy || !undo} onClick={() => travel()}>
+      <button
+        disabled={readOnly || busy || !undo || pendingDirection === true}
+        onClick={() => travel()}
+      >
         {t("boardText.undo")}
       </button>
-      <button disabled={readOnly || busy || !redo} onClick={() => travel(true)}>
+      <button
+        disabled={readOnly || busy || !redo || pendingDirection === false}
+        onClick={() => travel(true)}
+      >
         {t("boardText.redo")}
       </button>
       <select

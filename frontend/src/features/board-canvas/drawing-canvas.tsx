@@ -55,6 +55,7 @@ type Gesture = {
   checkpoint?: ObjectController;
   checkpointAt: number;
   checkpointOriginal?: ObjectBuffer;
+  expected?: { version?: number; baseEpoch: number };
   panCamera?: CanvasContext["camera"];
   startBinding?: Endpoint | null;
   target: HTMLElement;
@@ -100,16 +101,16 @@ export function DrawingCanvas({
       cards: props.layout.cards,
       viewport: null,
     });
-  const registryRef = useRef(
-    objectRegistry(
-      props.byId,
-      props.layout.cards,
-      props.ids,
-      textTargets,
-      objects,
-      complete && props.complete && !!texts?.complete,
-    ),
+  const registry = objectRegistry(
+    props.byId,
+    props.layout.cards,
+    props.ids,
+    textTargets,
+    objects,
+    complete && props.complete && !!texts?.complete,
   );
+  const registryRef = useRef(registry);
+  registryRef.current = registry;
   const touches = useRef(new Map<number, Point>()),
     pinch = useRef<{
       distance: number;
@@ -224,9 +225,10 @@ export function DrawingCanvas({
     contextRef.current = context;
     const target = e.target as HTMLElement;
     if (
-      target.closest("[data-text-toolbar],input,textarea,select,button,a") &&
-      !gesture.current &&
-      tool === "select"
+      target.closest(
+        "[data-text-toolbar],input,textarea,select,button,a,[contenteditable]:not([contenteditable=false])",
+      ) &&
+      !gesture.current
     )
       return;
     if (e.pointerType === "touch") {
@@ -304,7 +306,7 @@ export function DrawingCanvas({
         capture(e, { ...base, mode: "pan" });
         return;
       }
-      if (readOnly || session.history.busy) return;
+      if (readOnly || session.history.busy || session.history.pending) return;
       if (tool === "text") {
         texts?.create(p.x, p.y);
         setTool("select");
@@ -329,6 +331,10 @@ export function DrawingCanvas({
           .then((c) => {
             if (gesture.current === g) {
               g.original = bufferOf(c.snapshot().buffer);
+              g.expected = {
+                version: c.snapshot().base?.version,
+                baseEpoch: c.snapshot().baseEpoch,
+              };
               put(g.original);
             }
           })
@@ -503,7 +509,7 @@ export function DrawingCanvas({
         if (c) session.complete(c, b);
         else session.create(b);
         setSelected(c?.draftId ?? [...session.controllers.keys()].at(-1) ?? "");
-        setTool("select");
+        setTool(b.kind === "stroke" ? "pen" : "select");
       } else if (g.checkpoint) void session.discard(g.checkpoint).catch(fail);
     } else if (
       b &&
@@ -513,14 +519,15 @@ export function DrawingCanvas({
     )
       void g.controller
         .then((c) => {
-          if (!readOnlyRef.current) session.edit(c, b);
+          if (!readOnlyRef.current && !session.edit(c, b, g.expected))
+            setNotice(t("canvas.gestureChanged"));
         })
         .catch(fail);
     if (g.target.hasPointerCapture(g.pointer))
       g.target.releasePointerCapture(g.pointer);
   }
   async function ingest(files: File[], point?: Point) {
-    if (readOnly || session.history.busy) return;
+    if (readOnly || session.history.busy || session.history.pending) return;
     if (files.length > 10) {
       setNotice(t("canvas.batchLimit"));
       return;
@@ -557,12 +564,7 @@ export function DrawingCanvas({
               h: Math.max(12, snap(height * scale)),
               z: Math.min(
                 Number.MAX_SAFE_INTEGER,
-                Math.max(
-                  0,
-                  ...objects.map((o) => objectBounds(o, registryRef.current).z),
-                ) +
-                  index +
-                  1,
+                registryRef.current.maxZ + index + 1,
               ),
             },
             assetId: "",
@@ -691,11 +693,15 @@ export function DrawingCanvas({
         t: "text",
         p: "pen",
         r: "shape",
+        o: "shape",
+        l: "arrow",
         a: "arrow",
         c: "connector",
       };
       if (shortcut[e.key.toLowerCase()]) {
         e.preventDefault();
+        if (e.key.toLowerCase() === "r") setShape("rectangle");
+        if (e.key.toLowerCase() === "o") setShape("ellipse");
         choose(shortcut[e.key.toLowerCase()]);
       }
     },
@@ -707,6 +713,7 @@ export function DrawingCanvas({
         objects={objects}
         readOnly={readOnly}
         busy={session.history.busy}
+        pendingDirection={session.history.pendingRedo}
         undo={!!session.history.undoStack.length}
         redo={!!session.history.redoStack.length}
         setShape={setShape}
@@ -907,7 +914,7 @@ export function DrawingCanvas({
   const filtered = objects.filter(
     (o) =>
       o.kind === "connector" &&
-      resolveConnector(o, registryRef.current).visibility === "filtered",
+      resolveConnector(o, registry).visibility === "filtered",
   ).length;
   return (
     <>

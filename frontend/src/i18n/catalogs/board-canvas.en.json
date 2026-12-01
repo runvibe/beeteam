@@ -70,5 +70,12 @@
   "continue": "Continue",
   "continueHelp": "Draw to continue the recovered stroke.",
   "filtered_zero": "{{count}} connectors hidden by filters.",
-  "filtered_many": "{{count}} connectors hidden by filters."
+  "filtered_many": "{{count}} connectors hidden by filters.",
+  "gestureChanged": "This object changed while you were dragging. The latest version was preserved.",
+  "targetState": {
+    "visible": "Linked",
+    "filtered": "Hidden by filters",
+    "loading": "Loading target",
+    "unavailable": "Unavailable target"
+  }
 }

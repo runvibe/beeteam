@@ -84,6 +84,12 @@ function TextItemView({
     }
   }, [selected, c, session, text.id]);
   useEffect(() => {
+    if (!selected && editing) {
+      setEditing(false);
+      void c?.finish();
+    }
+  }, [selected]);
+  useEffect(() => {
     if (editing) editor.current?.focus();
   }, [editing]);
   useEffect(() => {
@@ -353,6 +359,8 @@ function TextItemView({
 export const TextItem = memo(
   TextItemView,
   (a, b) =>
+    !a.selected &&
+    !b.selected &&
     a.text === b.text &&
     a.session === b.session &&
     a.selected === b.selected &&

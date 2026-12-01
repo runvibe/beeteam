@@ -20,9 +20,10 @@ export function objectRegistry(
   texts: TextSummary[],
   objects: ObjectSummary[],
   complete: boolean,
-): TargetRegistry & { entries: RegistryEntry[] } {
+): TargetRegistry & { entries: RegistryEntry[]; maxZ: number } {
   const shown = new Set(visible),
-    entries: RegistryEntry[] = [];
+    entries: RegistryEntry[] = [],
+    aliases: RegistryEntry[] = [];
   for (const [id, card] of cards)
     if (frames[id])
       entries.push({
@@ -35,7 +36,7 @@ export function objectRegistry(
     if (text.convertedNoteId) {
       const note = entries.find((e) => e.target.id === text.convertedNoteId);
       if (note)
-        entries.push({ ...note, target: { kind: "text", id: text.id } });
+        aliases.push({ ...note, target: { kind: "text", id: text.id } });
     } else if (!text.deletedAt)
       entries.push({
         target: { kind: "text", id: text.id },
@@ -53,10 +54,18 @@ export function objectRegistry(
         state: "visible",
       });
   const map = new Map(
-    entries.map((e) => [`${e.target.kind}:${e.target.id}`, e]),
+    [...entries, ...aliases].map((e) => [`${e.target.kind}:${e.target.id}`, e]),
   );
   return {
     entries,
+    maxZ: Math.max(
+      0,
+      ...Object.values(frames).map((f) => f.z),
+      ...texts.map((t) => t.frame?.z ?? 0),
+      ...objects.map((o) =>
+        "frame" in o.geometry ? o.geometry.frame.z : o.geometry.z,
+      ),
+    ),
     resolve: (target) =>
       map.get(`${target.kind}:${target.id}`) ?? {
         state: complete ? "unavailable" : "loading",

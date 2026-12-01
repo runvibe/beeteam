@@ -48,6 +48,7 @@ export function objectCommand(
         pendingKey = c.pendingWrite()?.key;
         throw Error("history_conflict");
       }
+      if (pendingKey) c.consumeResult(pendingKey);
       index++;
       pendingKey = undefined;
     }

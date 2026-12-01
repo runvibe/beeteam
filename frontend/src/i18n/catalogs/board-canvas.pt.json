@@ -70,5 +70,12 @@
   "continue": "Continuar",
   "continueHelp": "Desenhe para continuar o traço recuperado.",
   "filtered_zero": "{{count}} conectores ocultos pelos filtros.",
-  "filtered_many": "{{count}} conectores ocultos pelos filtros."
+  "filtered_many": "{{count}} conectores ocultos pelos filtros.",
+  "gestureChanged": "Este objeto mudou durante o arraste. A versão mais recente foi preservada.",
+  "targetState": {
+    "visible": "Vinculado",
+    "filtered": "Oculto pelos filtros",
+    "loading": "Carregando alvo",
+    "unavailable": "Alvo indisponível"
+  }
 }

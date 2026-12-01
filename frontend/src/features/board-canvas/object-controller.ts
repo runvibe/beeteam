@@ -36,7 +36,8 @@ export class ObjectController {
   private timer?: ReturnType<typeof setTimeout>;
   private persistenceRevision = 0;
   private comparison?: BoardObject;
-  private completed?: { key: string; result: BoardObject };
+  private completed = new Map<string, BoardObject>();
+  private latestCompleted?: string;
   readonly boardId: string;
   readonly draftId: string;
   private api: ObjectApi;
@@ -121,7 +122,12 @@ export class ObjectController {
     return this.draft.pending;
   }
   resultFor(key: string) {
-    return this.completed?.key === key ? this.completed.result : undefined;
+    return this.completed.get(key);
+  }
+  consumeResult(key: string) {
+    const result = this.completed.get(key);
+    this.completed.delete(key);
+    return result;
   }
   locked() {
     return (
@@ -210,7 +216,11 @@ export class ObjectController {
         await this.persist();
         this.emit({ phase: "saving" });
         const result = await this.api.write(pending);
-        this.completed = { key: pending.key, result };
+        if (!pending.history) {
+          if (this.latestCompleted) this.completed.delete(this.latestCompleted);
+          this.latestCompleted = pending.key;
+        }
+        this.completed.set(pending.key, result);
         this.draft.base = result;
         if (result.kind === "image" && this.draft.buffer.kind === "image")
           this.draft.buffer.geometry.assetId = result.geometry.assetId;
@@ -273,7 +283,7 @@ export class ObjectController {
     };
     const key = this.draft.pending.key;
     await this.flush();
-    return !this.draft.pending ? this.resultFor(key) : undefined;
+    return !this.draft.pending ? this.consumeResult(key) : undefined;
   }
   async remote() {
     if (this.draft.base)

@@ -12,11 +12,14 @@ export class CanvasHistory {
   redoStack: CanvasCommand[] = [];
   busy = false;
   error?: unknown;
+  pending?: CanvasCommand;
+  pendingRedo?: boolean;
   private preflight: () => Promise<void>;
   constructor(preflight: () => Promise<void>) {
     this.preflight = preflight;
   }
   record(command: CanvasCommand) {
+    if (this.pending) return;
     const index = this.undoStack.findIndex((c) => c.id === command.id);
     if (index >= 0) this.undoStack[index] = command;
     else this.undoStack.push(command);
@@ -30,6 +33,10 @@ export class CanvasHistory {
       this.undoStack.shift()?.dispose?.();
   }
   invalidate(key: string) {
+    if (this.pending?.resourceKey === key) {
+      this.pending = undefined;
+      this.pendingRedo = undefined;
+    }
     for (const name of ["undoStack", "redoStack"] as const) {
       this[name]
         .filter((c) => c.resourceKey === key)
@@ -42,12 +49,20 @@ export class CanvasHistory {
     this.busy = true;
     this.error = undefined;
     try {
+      if (this.pending && this.pendingRedo !== redo)
+        throw Error("history_direction_pending");
+      const retry = this.pending;
       await this.preflight();
+      if (retry && this.pending !== retry) return;
       const from = redo ? this.redoStack : this.undoStack,
         to = redo ? this.undoStack : this.redoStack;
       const command = from.at(-1);
       if (!command) return;
+      this.pending = command;
+      this.pendingRedo = redo;
       await (redo ? command.redo() : command.undo());
+      this.pending = undefined;
+      this.pendingRedo = undefined;
       const index = from.indexOf(command);
       if (index >= 0) {
         from.splice(index, 1);

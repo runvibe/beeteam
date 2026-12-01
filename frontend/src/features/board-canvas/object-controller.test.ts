@@ -156,3 +156,48 @@ it("never sends before durable storage and never publishes incomplete strokes", 
   expect(api.write).not.toHaveBeenCalled();
   expect(d.snapshot().incomplete).toBe(true);
 });
+
+it("retains an uncertain inverse receipt by key even if another response arrives", async () => {
+  let lost = true;
+  const base = {
+    ...buffer,
+    id: "object",
+    boardId: "board",
+    version: 1,
+    deletedAt: null,
+  };
+  const api = {
+    get: async () => base,
+    write: async (p: any) => {
+      if (lost) {
+        lost = false;
+        throw Error("lost");
+      }
+      return { ...base, ...p.body, version: (p.version ?? 0) + 1 };
+    },
+  };
+  const c = new ObjectController(
+    "board",
+    "draft",
+    api as never,
+    { save: async () => {}, remove: async () => {} },
+    buffer as never,
+    {
+      format: "board-object",
+      boardId: "board",
+      base: base as never,
+      buffer: buffer as never,
+      revision: 0,
+      dirty: false,
+    },
+  );
+  await c.operation(
+    "update",
+    { geometry: buffer.geometry, style: buffer.style },
+    true,
+  );
+  const key = c.pendingWrite()!.key;
+  c.edit({ ...buffer, style: { ...buffer.style, color: "blue" } } as never);
+  await c.flush();
+  expect(c.resultFor(key)?.version).toBe(2);
+});
