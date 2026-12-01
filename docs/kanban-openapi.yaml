@@ -2995,7 +2995,7 @@ paths:
         - in: path
           name: boardId
           required: true
-          schema: &a1
+          schema:
             type: string
             format: uuid
             pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
@@ -3054,7 +3054,10 @@ paths:
         - in: path
           name: boardId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3094,7 +3097,10 @@ paths:
         - in: path
           name: textId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
       responses:
         "200":
           description: Successful operation
@@ -3124,7 +3130,10 @@ paths:
         - in: path
           name: textId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3165,7 +3174,10 @@ paths:
         - in: path
           name: textId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3200,7 +3212,10 @@ paths:
         - in: path
           name: textId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3235,7 +3250,10 @@ paths:
         - in: path
           name: textId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3276,7 +3294,10 @@ paths:
         - in: path
           name: textId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3317,7 +3338,10 @@ paths:
         - in: path
           name: textId
           required: true
-          schema: *a1
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         - $ref: "#/components/parameters/ActorKind"
         - $ref: "#/components/parameters/ActorId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3553,7 +3577,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        content: &a1
+        content:
           type: string
           x-maxBytes: 65536
           pattern: ^[^\u0000]*$
@@ -3569,7 +3593,10 @@ components:
       type: object
       additionalProperties: false
       properties:
-        content: *a1
+        content:
+          type: string
+          x-maxBytes: 65536
+          pattern: ^[^\u0000]*$
         style:
           $ref: "#/components/schemas/TextStyle"
         frame:
@@ -3580,43 +3607,61 @@ components:
       type: object
       additionalProperties: false
       properties:
-        id: &a2
+        id:
           type: string
           format: uuid
           pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
-        boardId: *a2
-        content: *a1
-        style: &a4
+        boardId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        content:
+          type: string
+          x-maxBytes: 65536
+          pattern: ^[^\u0000]*$
+        style:
           $ref: "#/components/schemas/TextStyle"
-        frame: &a5
+        frame:
           $ref: "#/components/schemas/TextFrame"
-        version: &a6
+        version:
           type: integer
           minimum: 1
-        createdAt: &a7
+        createdAt:
           type: string
           format: date-time
-        updatedAt: &a8
+        updatedAt:
           type: string
           format: date-time
-        archivedAt: &a3
+        archivedAt:
           anyOf:
             - type: string
               format: date-time
             - type: "null"
-        deletedAt: *a3
-        createdBy: &a9
-          $ref: "#/components/schemas/DeclaredActor"
-        updatedBy: &a10
-          $ref: "#/components/schemas/DeclaredActor"
-        convertedAt: *a3
-        convertedNoteId: &a11
+        deletedAt:
           anyOf:
-            - *a2
+            - type: string
+              format: date-time
             - type: "null"
-        conversionId: &a12
+        createdBy:
+          $ref: "#/components/schemas/DeclaredActor"
+        updatedBy:
+          $ref: "#/components/schemas/DeclaredActor"
+        convertedAt:
           anyOf:
-            - *a2
+            - type: string
+              format: date-time
+            - type: "null"
+        convertedNoteId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+            - type: "null"
+        conversionId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
             - type: "null"
       required:
         - id
@@ -3638,20 +3683,58 @@ components:
       type: object
       additionalProperties: false
       properties:
-        id: *a2
-        boardId: *a2
-        style: *a4
-        frame: *a5
-        version: *a6
-        createdAt: *a7
-        updatedAt: *a8
-        archivedAt: *a3
-        deletedAt: *a3
-        createdBy: *a9
-        updatedBy: *a10
-        convertedAt: *a3
-        convertedNoteId: *a11
-        conversionId: *a12
+        id:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        boardId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        style:
+          $ref: "#/components/schemas/TextStyle"
+        frame:
+          $ref: "#/components/schemas/TextFrame"
+        version:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        archivedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        deletedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        createdBy:
+          $ref: "#/components/schemas/DeclaredActor"
+        updatedBy:
+          $ref: "#/components/schemas/DeclaredActor"
+        convertedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        convertedNoteId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+            - type: "null"
+        conversionId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+            - type: "null"
         preview:
           type: string
         previewTruncated:
@@ -3708,7 +3791,10 @@ components:
           type: string
           minLength: 1
           maxLength: 256
-        statusId: *a2
+        statusId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
       required:
         - title
         - statusId
@@ -3716,7 +3802,10 @@ components:
       type: object
       additionalProperties: false
       properties:
-        conversionId: *a2
+        conversionId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         expectedNoteVersion:
           type: integer
           minimum: 1
@@ -3731,7 +3820,10 @@ components:
           $ref: "#/components/schemas/BoardText"
         note:
           $ref: "#/components/schemas/Note"
-        conversionId: *a2
+        conversionId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
         suggestedFrame:
           $ref: "#/components/schemas/TextFrame"
       required:

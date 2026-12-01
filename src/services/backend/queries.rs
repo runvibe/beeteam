@@ -140,6 +140,11 @@ pub(super) async fn run(unit: &mut UnitOfWork, c: &Command) -> Result<Value> {
             records.get("boards", value_id(&note.data["boardId"])?)?;
             Ok(note.value())
         }
+        "getBoardText" => {
+            let text=super::board_texts::record(records,c.id("textId")?)?;
+            records.get("boards",value_id(&text.data["boardId"])?)?;
+            Ok(super::board_texts::public(text))
+        }
         "listBoardCards" | "listNotes" => super::notes::list(unit, c).await,
         "getBoard" => resource(records, "boards", c.id("boardId")?),
         "getComment" => comment(records, c.id("taskId")?, c.id("commentId")?),

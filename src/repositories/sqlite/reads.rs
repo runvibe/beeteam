@@ -53,6 +53,7 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
         ("boardId", "boards"),
         ("taskId", "tasks"),
         ("noteId", "notes"),
+        ("textId", "board_texts"),
         ("planId", "plans"),
         ("commentId", "comments"),
         ("intervalId", "task_execution_intervals"),
@@ -78,6 +79,13 @@ pub(super) async fn context(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Re
     if let Some(id) = c.actor.as_ref().and_then(|a| a.id) {
         load_ids(tx, &mut records, "agents", &[id]).await?;
     }
+    if c.operation == "getBoardText" {
+        let text=records.rows.get(&("board_texts", c.id("textId")?)).ok_or_else(crate::dto::backend::Failure::missing)?;
+        let board=crate::dto::backend::value_id(&text.data["boardId"])?;
+        load_ids(tx, &mut records, "boards", &[board]).await?;
+        return Ok(records);
+    }
+    if c.operation == "listBoardTexts" { return Ok(records); }
     if c.operation == "getNote" {
         let note = records.get("notes", c.id("noteId")?)?;
         let board = crate::dto::backend::value_id(&note.data["boardId"])?;

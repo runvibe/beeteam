@@ -5,6 +5,7 @@ mod files;
 pub mod hierarchy;
 mod kanban;
 mod notes;
+mod board_texts;
 pub mod onboarding;
 mod overview;
 mod project_discovery;
@@ -81,7 +82,7 @@ pub async fn execute(
         if let Some(id) = actor.id {
             if op.method == "GET" {
                 unit.records.get("agents", id)?;
-            } else if !op.note_mutation() {
+            } else if !op.document_mutation() {
                 active(&unit.records, "agents", id)?;
             }
         }
@@ -95,7 +96,7 @@ pub async fn execute(
     let mut digest = Sha256::new();
     digest
         .update(serde_json::to_vec(&crate::dto::worker_contract::replay_input(&command)?).unwrap());
-    if op.note_mutation() || op.manual_task_move(&command.body) {
+    if op.document_mutation() || op.manual_task_move(&command.body) {
         digest.update(serde_json::to_vec(&command.expected_version).unwrap());
     }
     if let Some(upload) = &command.upload {
@@ -125,7 +126,7 @@ pub async fn execute(
     }
     // A note receipt belongs to its original declared actor even after archival.
     // Newly submitted note writes still require an active agent.
-    if op.note_mutation() {
+    if op.document_mutation() {
         if let Some(id) = command.actor()?.id {
             active(&unit.records, "agents", id)?;
         }
@@ -212,6 +213,8 @@ pub async fn execute(
         files::run(&mut unit, &command).await?
     } else if op.method == "GET" {
         Outcome::data(queries::run(&mut unit, &command).await?)
+    } else if op.text_mutation() {
+        board_texts::mutate(&mut unit, &command)?
     } else if op.note_mutation() {
         notes::mutate(&mut unit, &command)?
     } else if op.path.contains("agents")
@@ -235,7 +238,7 @@ pub async fn execute(
                 .is_some_and(|id| id.get_version_num() == 7)
             && (matches!(op.name.as_str(), "createAgent" | "createBoard")
                 || op.direct_human_creation(&command.body));
-        let retention = if op.note_mutation() || human_creation || op.manual_task_move(&command.body) {
+        let retention = if op.document_mutation() || human_creation || op.manual_task_move(&command.body) {
             ReplayRetention::LocalDraft
         } else {
             ReplayRetention::Standard

@@ -16,6 +16,7 @@ fn table(c: &Command) -> Result<&'static str> {
         "listAgents" | "listAvailableSessionAgents" => "agents",
         "listTeams" => "teams",
         "listBoards" => "boards",
+        "listBoardTexts" => "board_texts",
         "listStatuses" => "statuses",
         "listTasks" | "listAllTasks" | "listAgentActivities" => "tasks",
         "listPlans" | "listPlanRevisions" => "plan_revisions",
@@ -35,6 +36,7 @@ fn table(c: &Command) -> Result<&'static str> {
 fn projection(table: &str, c: &Command) -> String {
     let base = "json_set(r.data,'$.id',r.id,'$.version',r.version,'$.createdAt',r.created_at,'$.updatedAt',r.updated_at,'$.archivedAt',r.archived_at,'$.deletedAt',r.deleted_at)";
     match c.operation.as_str() {
+        "listBoardTexts" => format!("json_set(json_remove({base},'$.content','$._conversion'),'$.preview',substr(r.data->>'content',1,512),'$.previewTruncated',json(CASE WHEN length(r.data->>'content')>512 THEN 'true' ELSE 'false' END))"),
         "getTimelinePoints" => "json_object('id',r.id,'taskId',r.task_id,'type',r.data->>'type','occurredAt',r.data->>'occurredAt','sequence',r.data->>'sequence','actorId',r.data->>'actorId')".into(),
         "listTeamMembers" => "json_object('agentId',r.id,'name',r.data->>'name','role',member.role,'agentArchivedAt',r.archived_at)".into(),
         "listAgentActivities" => format!("json_set({base},'$._archived',json(CASE WHEN {} THEN 'true' ELSE 'false' END),'$.taskId',r.id,'$.isCurrentExecutor',json(CASE WHEN r.executor_agent_id=actor.id THEN 'true' ELSE 'false' END),'$.lastWorkedAt', (SELECT created_at FROM execution_summaries WHERE task_id=r.id AND deleted_at IS NULL AND data->>'actorId'=actor.id ORDER BY created_at DESC,id DESC LIMIT 1),'$.latestOwnSummaryId', (SELECT id FROM execution_summaries WHERE task_id=r.id AND deleted_at IS NULL AND data->>'actorId'=actor.id ORDER BY created_at DESC,id DESC LIMIT 1),'$.taskUpdatedAt',r.updated_at,'$._worked',json(CASE WHEN EXISTS(SELECT 1 FROM execution_summaries WHERE task_id=r.id AND deleted_at IS NULL AND data->>'actorId'=actor.id) THEN 'true' ELSE 'false' END),'$._authored',json(CASE WHEN r.author_agent_id=actor.id THEN 'true' ELSE 'false' END))", archived()),
@@ -66,11 +68,20 @@ fn base(c: &Command, table: &'static str) -> Result<QueryBuilder<Sqlite>> {
             .push(" AS id) actor ");
     }
     q.push("WHERE ");
-    q.push(if table == "attachments" && c.q("includeRemoved") == true {
+    q.push(if table == "board_texts" || (table == "attachments" && c.q("includeRemoved") == true) {
         "true"
     } else {
         "r.deleted_at IS NULL"
     });
+    if table == "board_texts" {
+        let converted="r.data->>'convertedAt' IS NOT NULL";
+        match c.q("state").as_str().unwrap_or("active") {
+            "deleted" => { q.push(" AND r.deleted_at IS NOT NULL"); },
+            "converted" => {q.push(" AND r.deleted_at IS NULL AND ").push(converted);},
+            "all" => {},
+            _ => {q.push(" AND r.deleted_at IS NULL AND r.data->>'convertedAt' IS NULL");},
+        }
+    }
     if c.operation == "listOpenExecutionIntervals" { q.push(" AND r.state='open'"); }
     if c.operation != "listAgentActivities" && c.operation != "listTeamMembers" {
         for key in ["boardId", "taskId", "agentId", "planId", "intervalId"] {
@@ -106,6 +117,7 @@ fn field(q: &mut QueryBuilder<Sqlite>, key: &str, text: bool) {
         .push_bind(key.to_owned());
 }
 fn filters(q: &mut QueryBuilder<Sqlite>, c: &Command) -> Result<()> {
+    if c.operation == "listBoardTexts" { return Ok(()); }
     if c.operation == "listSessionDeliveryWork" {
         q.push(" AND value->>'state' IN (SELECT value FROM json_each(").push_bind(c.q("states").to_string()).push(")) AND (value->'destination'->>'installationId'=").push_bind(c.q("installationId").as_str().unwrap_or("").to_owned())
             .push(" OR (value->>'bindingId' IS NULL AND EXISTS(SELECT 1 FROM agent_session_bindings b WHERE b.agent_id=(value->>'targetAgentId') AND b.deleted_at IS NULL AND b.data->>'endedAt' IS NULL AND b.data->>'installationId'=").push_bind(c.q("installationId").as_str().unwrap_or("").to_owned()).push(")))");
@@ -274,7 +286,7 @@ pub(super) async fn select(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Res
     let mut q = base(c, table)?;
     q.push("SELECT value FROM filtered ORDER BY ");
     let sort = c.q("sortBy");
-    let sort = sort.as_str().unwrap_or("createdAt");
+    let sort = sort.as_str().unwrap_or(if c.operation == "listBoardTexts" { "id" } else { "createdAt" });
     let descending = c.q("sortOrder") == "desc";
     if matches!(
         sort,
@@ -315,7 +327,7 @@ pub(super) async fn select(tx: &mut Transaction<'_, Sqlite>, c: &Command) -> Res
     for row in rows {
         items.push(row.get::<Value, _>("value"));
     }
-    if !matches!(c.operation.as_str(), "listTeamMembers" | "getTimelinePoints") {
+    if !matches!(c.operation.as_str(), "listTeamMembers" | "getTimelinePoints" | "listBoardTexts") {
         let ids = items
             .iter()
             .map(|value| crate::dto::backend::value_id(&value["id"]))

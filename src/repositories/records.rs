@@ -15,6 +15,7 @@ pub const TABLES: &[&str] = &[
     "boards",
     "statuses",
     "notes",
+    "board_texts",
     "tasks",
     "plans",
     "plan_revisions",
