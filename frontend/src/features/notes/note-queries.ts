@@ -11,7 +11,7 @@ export function invalidateNoteLists(
   boardId: string,
   noteId: string,
 ) {
-  void client.invalidateQueries({
+  return client.invalidateQueries({
     predicate: ({ queryKey: [family, id] }) =>
       (id === boardId && typeof family === "string" && families.has(family)) ||
       (family === "note" && id === noteId),

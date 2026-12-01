@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Avoid flashing empty-column messages while dragging notes and refreshing board data.
+
+- Give note cards the same solid surface, border, spacing and footer styling as task cards.
+
 - Show the original note position and precise insertion marker while dragging; remove the column dropdown from note cards while retaining Status in the editor.
 
 - Fix note dragging in the Windows desktop app by allowing board drag events through WebView2.

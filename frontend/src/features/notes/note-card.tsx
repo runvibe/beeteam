@@ -2,6 +2,8 @@ import { ArrowDown, ArrowUp, FileText } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { v7 } from "uuid";
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
+import { CardExcerpt } from "@/components/card-excerpt";
 import { useApi } from "@/api/context";
 import type { MoveNote, NoteSummary } from "@/api/notes";
 import { ApiError } from "@/api/types";
@@ -101,7 +103,7 @@ export function NoteCard({
       );
       await draftStore.remove(note.id);
       setPending(null);
-      invalidateNoteLists(client, note.boardId, note.id);
+      await invalidateNoteLists(client, note.boardId, note.id);
     } catch (cause) {
       if (
         cause instanceof ApiError &&
@@ -112,7 +114,7 @@ export function NoteCard({
         await draftStore.remove(note.id).catch(() => {});
         setPending(null);
         if (cause.status === 412 || cause.status === 404)
-          invalidateNoteLists(client, note.boardId, note.id);
+          await invalidateNoteLists(client, note.boardId, note.id);
       }
       setError(
         cause instanceof Error ? cause.message : tr("notes.savePhase.error"),
@@ -124,12 +126,13 @@ export function NoteCard({
   };
 
   return (
-    <article
+    <Card
+      role="article"
       className={`task-card note-card${drag?.dragged?.id === note.id ? " note-card-origin" : ""}`}
       aria-busy={busy}
       data-task-id={note.id}
       data-note-id={note.id}
-      draggable={!!drag && !!movable && !checking && !busy && !pending}
+      draggable={!!drag && !!movable && !checking && !busy && !pending && !drag.moving}
       onDragStart={event => {
         if (!drag || !movable || checking || busy || pending || (event.target as Element).closest("button, select")) { event.preventDefault(); return; }
         event.dataTransfer.effectAllowed = "move";
@@ -143,18 +146,20 @@ export function NoteCard({
       <a
         className="task-card-main note-card-main"
         href={href}
-        draggable={!!drag && !!movable && !checking && !busy && !pending}
+        draggable={!!drag && !!movable && !checking && !busy && !pending && !drag.moving}
         onClick={openCardLink}
       >
+        <CardHeader className="note-card-header">
         <FileText
           size={17}
           className="note-card-icon"
           aria-label={tr("notes.note")}
         />
-        <span className="note-card-title">{note.title}</span>
+        <CardTitle className="note-card-title">{note.title}</CardTitle>
+        </CardHeader>
+        <CardContent><CardExcerpt text={note.excerpt || ""} /></CardContent>
       </a>
-      {note.excerpt && <p className="note-card-excerpt">{note.excerpt}</p>}
-      <div className="note-card-meta">
+      <CardFooter className="note-card-meta">
         {!Number.isNaN(updated.valueOf()) && (
           <time dateTime={note.updatedAt}>
             {new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
@@ -198,7 +203,7 @@ export function NoteCard({
             )}
           </div>
         )}
-      </div>
+      </CardFooter>
       {error && (
         <p className="note-card-error" role="alert">
           {error}
@@ -209,6 +214,6 @@ export function NoteCard({
           {tr("notes.retry")}
         </button>
       )}
-    </article>
+    </Card>
   );
 }

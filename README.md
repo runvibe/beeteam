@@ -272,3 +272,7 @@ Move note cards by dragging them to a board column or onto another note to inser
 The desktop window uses browser drag events for board interactions; Tauri native file-drop interception is disabled so note movement works in Windows WebView2.
 
 During note dragging, the original card stays visible as a faded placeholder, the destination column is outlined, and an insertion line previews the exact before/after position. Card-level column dropdowns are removed; change Status inside the note editor instead.
+
+Note cards share the task Card components and theme surfaces, with a note title, text preview, update date and note actions in place of task progress and assignment.
+
+Empty-column messages wait until dragging, movement and the resulting refresh finish, avoiding transient empty states while a note is changing columns.

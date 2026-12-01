@@ -10,7 +10,7 @@ import { QueryState, NoData } from "@/components/shared";
 import { CreateMenu } from "@/components/create-menu";
 import { formatNumber, t, useLocale } from "@/i18n";
 import { NoteCard } from "./notes/note-card";
-import { NoteDragProvider, NoteDropColumn } from "./notes/note-board-drag";
+import { NoteDragProvider, NoteDropColumn, useNoteDrag } from "./notes/note-board-drag";
 import { TaskCard } from "./boards";
 
 const cardId = (card: BoardCard) => card.kind === "note" ? card.note.id : card.task.id;
@@ -36,6 +36,7 @@ export function MixedBoard({ boardId, filters, kind, readOnly = false }: { board
 function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { boardId: string; status: Status; columns: Status[]; filters: BoardCardFilters; first: BoardCardsPage; readOnly: boolean }) {
   useLocale();
   const api = useApi();
+  const drag = useNoteDrag();
   const query = useInfiniteQuery({
     queryKey: ["board-cards", boardId, filters],
     initialPageParam: 0,
@@ -58,7 +59,7 @@ function MixedColumn({ boardId, status, columns, filters, first, readOnly }: { b
         const index = noteIds.indexOf(card.note.id);
         return <NoteCard key={card.note.id} note={card.note} readOnly={readOnly || !!status.archivedAt} canAppend={noteIds.length >= page.noteTotal} columns={readOnly ? [] : columns} previousNoteId={noteIds[index - 1]} nextNoteId={noteIds[index + 1]} afterNextNoteId={noteIds[index + 2]} />;
       })}
-      {!cards.length && <NoData title={t("boardCards.empty")} description={t("boardCards.emptyDescription")} />}
+      {!cards.length && !query.isFetching && !query.error && !drag?.dragged && !drag?.moving && <NoData title={t("boardCards.empty")} description={t("boardCards.emptyDescription")} />}
     </KanbanColumnViewport>
   </NoteDropColumn>;
 }

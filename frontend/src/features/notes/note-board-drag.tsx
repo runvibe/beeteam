@@ -3,10 +3,16 @@ import type { MoveNote } from "@/api/notes";
 import { t } from "@/i18n";
 
 type DraggedNote = { id: string; boardId: string; move(payload: MoveNote): Promise<void> };
-const Context = createContext<{ dragged: DraggedNote | null; setDragged(value: DraggedNote | null): void } | null>(null);
+const Context = createContext<{ dragged: DraggedNote | null; setDragged(value: DraggedNote | null): void; moving: boolean; commit(note: DraggedNote, payload: MoveNote): Promise<void> } | null>(null);
 export function NoteDragProvider({ children }: { children: ReactNode }) {
   const [dragged, setDragged] = useState<DraggedNote | null>(null);
-  return <Context.Provider value={{ dragged, setDragged }}>{children}</Context.Provider>;
+  const [moving, setMoving] = useState(false);
+  async function commit(note: DraggedNote, payload: MoveNote) {
+    setMoving(true);
+    setDragged(null);
+    try { await note.move(payload); } finally { setMoving(false); }
+  }
+  return <Context.Provider value={{ dragged, setDragged, moving, commit }}>{children}</Context.Provider>;
 }
 export const useNoteDrag = () => useContext(Context);
 
@@ -29,7 +35,7 @@ export function NoteDropColumn({ boardId, statusId, disabled, label, canAppend =
   const marker = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   useEffect(() => { if (!drag?.dragged) setOver(false); }, [drag?.dragged]);
-  const allowed = !disabled && drag?.dragged?.boardId === boardId;
+  const allowed = !disabled && !drag?.moving && drag?.dragged?.boardId === boardId;
   function preview(event: DragEvent<HTMLElement>) {
     if (!allowed || !drag?.dragged) return;
     event.preventDefault();
@@ -45,9 +51,8 @@ export function NoteDropColumn({ boardId, statusId, disabled, label, canAppend =
     const position = noteDropPosition(event.currentTarget, event.clientY, drag.dragged.id, canAppend);
     if (!position.valid) { setOver(false); return; }
     const moving = drag.dragged;
-    drag.setDragged(null);
     setOver(false);
-    void moving.move({ statusId, beforeNoteId: position.beforeNoteId });
+    void drag.commit(moving, { statusId, beforeNoteId: position.beforeNoteId });
   }
   return <section aria-label={label} className={`kanban-column note-drop-column${allowed && over ? " note-drop-column-over" : ""}`}
     onDragOver={preview}

@@ -3,27 +3,20 @@
 }
 .note-card .note-card-main {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.note-card .note-card-header {
+  display: flex;
   align-items: flex-start;
   gap: 0.5rem;
 }
 .note-card-icon {
   flex: none;
-  margin-top: 0.125rem;
+  margin-top: 0.2rem;
   color: var(--muted-foreground);
 }
-.note-card-title {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.note-card-excerpt {
-  color: var(--muted-foreground);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: 0.9rem;
-}
+.note-card-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .note-card-meta,
 .note-card-actions {
   display: flex;
