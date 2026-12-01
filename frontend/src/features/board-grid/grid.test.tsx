@@ -44,6 +44,7 @@ it("keeps partial cards openable and organization disabled until the failed page
     }),
     notes: { listBoardCards: fetch },
   } as unknown as BeeApi;
+  const statusesChanged = vi.fn();
   const action = vi.fn(),
     value = { ...initial(), orderedCardIds: ids };
   const grid = (kind: "all" | "note") => (
@@ -56,6 +57,7 @@ it("keeps partial cards openable and organization disabled until the failed page
         value={value}
         act={action}
         ready
+        onStatusesChange={statusesChanged}
         clear={() => {}}
       />
     </ApiProvider>
@@ -63,6 +65,8 @@ it("keeps partial cards openable and organization disabled until the failed page
   const view = render(grid("all"));
   expect(await screen.findByRole("link", { name: "Note 0" })).toBeVisible();
   expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
+  expect(statusesChanged).toHaveBeenCalledWith([{ id: "s", name: "Backlog" }]);
   expect(screen.getByRole("button", { name: "Move Note 0" })).toBeDisabled();
   expect(action).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Try again"));

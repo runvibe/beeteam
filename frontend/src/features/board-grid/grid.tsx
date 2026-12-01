@@ -3,14 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { DropdownMenu } from "radix-ui";
 import { Check, Ellipsis, GripVertical } from "lucide-react";
 import { useApi } from "@/api/context";
-import type { Filters } from "@/api/types";
+import type { Filters, Status } from "@/api/types";
 import { t, useLocale } from "@/i18n";
 import { useUrlState } from "@/routing/query";
 import { destination } from "@/routing/location";
 import { openCardLink, openCardBody } from "@/routing/card-navigation";
 import { CreateMenu } from "@/components/create-menu";
 import { RecordedProgress } from "@/components/recorded-progress";
-import { Choice } from "@/components/shared";
 import { columns, pack, ROW, GAP } from "./layout";
 import { sizes, type Preferences, type Operation } from "./order";
 import {
@@ -33,6 +32,7 @@ export function BoardGrid({
   act,
   clear,
   ready,
+  onStatusesChange,
 }: {
   boardId: string;
   filters: Filters;
@@ -42,6 +42,7 @@ export function BoardGrid({
   act: (op: Operation) => void;
   clear: () => void;
   ready: boolean;
+  onStatusesChange?: (statuses: Status[]) => void;
 }) {
   useLocale();
   const api = useApi(),
@@ -73,6 +74,9 @@ export function BoardGrid({
   });
   const collection = q.data ?? partial;
   const cards = collection?.cards;
+  useEffect(() => {
+    if (collection?.statuses) onStatusesChange?.(collection.statuses);
+  }, [collection?.statuses, onStatusesChange]);
   const ordered = useMemo(() => {
     const byId = new Map((cards ?? []).map((c) => [entity(c).id, c]));
     const known = value.orderedCardIds.flatMap((id) => {
@@ -225,16 +229,6 @@ export function BoardGrid({
   const statusNames = new Map(collection?.statuses.map((s) => [s.id, s.name]));
   return (
     <section className="board-grid-panel">
-      <Choice
-        label={t("boards.gridStatus")}
-        value={status}
-        onChange={setStatus}
-        all={t("agents.all")}
-        options={(collection?.statuses ?? []).map((s) => ({
-          value: s.id,
-          label: s.name,
-        }))}
-      />
       {q.isError ? (
         <p role="alert">
           {t("boards.gridLoadError")}{" "}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTaskCardMove, type TaskMoveStore } from "./task-card-move";
 import { ArchivedNotes } from "./archived-notes";
 import { MixedBoard } from "./mixed-board";
@@ -43,7 +44,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Settings, CheckCheck, LockKeyhole, ArrowUpLeft } from "lucide-react";
 import { Tooltip } from "radix-ui";
 import { useApi, useEntity, useList } from "@/api/context";
-import type { BoardView, Filters, Task } from "@/api/types";
+import type { BoardView, Filters, Status, Task } from "@/api/types";
 import { useUi } from "@/state/ui";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -203,6 +204,9 @@ function BoardScreen({ id }: { id: string }) {
   const [noteArchive, setNoteArchive] = useUrlState<string>("kanban.archivedNotes", "false", { values: ["false", "true"] });
   const mixed = compatibility.supports("boards.notes") && !!api.notes;
   const prefs = usePreferences(id, mixed);
+  const [gridStatus, setGridStatus] = useUrlState<string>("grid.status", "");
+  const [gridStatuses, setGridStatuses] = useState<Status[]>([]);
+  const showGridStatus = mixed && noteArchive !== "true" && prefs.value.selectedView === "grid";
   const [kind, setKind] = useUrlState<"all" | "task" | "note">("kanban.kind", "all", { values: ["all", "task", "note"] });
   const [title, setTitle] = useUrlState<string>("kanban.title", ""),
     [blocked, setBlocked] = useUrlState<string>("kanban.blocked", "", {
@@ -235,6 +239,7 @@ function BoardScreen({ id }: { id: string }) {
     limitPerColumn: limit,
   };
   const clearCardFilters = () => {
+    setGridStatus("");
     setTitle("");
     setExecutor("");
     setBlocked("");
@@ -312,12 +317,14 @@ function BoardScreen({ id }: { id: string }) {
                     />
                   </>
                 }
-                active={!!(title || executor || blocked || updatedFrom || kind !== "all")}
+                active={!!(title || executor || blocked || updatedFrom || kind !== "all" || (showGridStatus && gridStatus))}
                 onClear={clearCardFilters}
               >
                 {mixed && <Choice label={tr("boardCards.kind")} value={kind} onChange={value => setKind(value as typeof kind)} options={[
                   { value: "all", label: tr("boardCards.all") }, { value: "task", label: tr("boardCards.tasks") }, { value: "note", label: tr("boardCards.notes") },
                 ]} />}
+                {showGridStatus && <Choice label={tr("boards.gridStatus")} value={gridStatus} onChange={setGridStatus}
+                  all={tr("agents.all")} options={gridStatuses.map(status => ({ value: status.id, label: status.name }))} />}
                 <EntityFilter
                   resource="agents"
                   label={tr("boards.executor")}
@@ -365,7 +372,7 @@ function BoardScreen({ id }: { id: string }) {
         : mixed && prefs.value.selectedView === "grid" ? (
           <BoardGrid boardId={id} filters={filters} kind={kind}
             readOnly={!!entity.data?.archivedAt} value={prefs.value} act={prefs.act}
-            ready={prefs.ready || prefs.error} clear={clearCardFilters} />
+            ready={prefs.ready || prefs.error} clear={clearCardFilters} onStatusesChange={setGridStatuses} />
         ) : mixed ? <MixedBoard boardId={id} filters={filters} kind={kind} readOnly={!!entity.data?.archivedAt} /> : <QueryState query={q}>
         {q.data && (
           <KanbanCarousel

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Place the Grid status selector alongside the other compact board filters.
+
+- Remove the automatic analytics consent prompt from the app; optional analytics remain controlled through Settings.
+
 - Switch a board to Grid to arrange tasks and notes together, change individual card sizes, and restore the layout on the same browser or desktop installation.
 
 - Mix tasks and notes freely in board columns with a shared saved order and insertion feedback, including placement before, between or after either card type.

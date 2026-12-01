@@ -78,7 +78,7 @@ export function AnalyticsConsent({ product, path, children, legalReady = false }
   return (
     <ConsentContext.Provider value={legalReady ? store : null}>
       {children}
-      {legalReady && choice === "unknown" && (
+      {product === "site" && legalReady && choice === "unknown" && (
     <section className="analytics-consent" aria-labelledby={titleId}>
       <h2 id={titleId}>{t("common.analyticsTitle")}</h2>
       <p>{t("common.analyticsDescription")}</p>

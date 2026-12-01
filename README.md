@@ -4,6 +4,8 @@
 
 **Have your own team of agentic bees.**
 
+The app does not show an analytics consent prompt on startup. Optional analytics remain off until explicitly enabled in Settings; existing choices are preserved.
+
 The managed-agent API is described in [the managed agents contract](docs/proposals/managed-agents-contract.md). It lets clients address agents without supplying provider session IDs. Validate schemas, HTTP/MCP parity and generated TypeScript with `node docs/proposals/validate-managed-agents.mjs` after installing frontend dependencies.
 
 Bee Team gives agents working in separate chats a shared board. A lead can ask one worker to write release notes while another checks the build. Each worker keeps its own chat context and records the decisions, evidence and blockers its teammates need.
@@ -282,3 +284,5 @@ Empty-column messages wait until dragging, movement and the resulting refresh fi
 Dragging a note carries a snapshot of the whole card, including its solid surface, excerpt and footer, anchored at the point where the pointer picked it up.
 
 Tasks and notes share one saved order in each board column. Drag either type before, between or after any other card, including tasks with different parents; placement does not change task parent relationships. The full card follows the pointer, with a faded origin and insertion feedback at the destination. Manual task moves are recorded as human organization changes: they preserve progress, the current work summary and execution history, and do not create an execution summary or start an agent. Pending moves retain their original request key and version for explicit retries after an uncertain response. Automated status updates still require the execution-summary workflow.
+
+In Grid view, the status selector appears in the shared board filter toolbar and is included in Clear filters.
