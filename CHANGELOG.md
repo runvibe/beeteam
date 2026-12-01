@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Switch between Auto-organize and a zoomable Free canvas. Each board remembers both arrangements, including overlapping cards and the camera position.
+
 - Drag Grid cards from their surface and resize their edges, with visible origin and destination feedback, automatic neighbor placement, touch and keyboard controls, and preserved layouts for each screen width.
 
 - Place the Grid status selector alongside the other compact board filters.

@@ -222,3 +222,43 @@
     min-height: 44px;
   }
 }
+.board-free-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.board-free-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.board-free-card {
+  position: absolute;
+  box-sizing: border-box;
+}
+.board-grid-modes,
+.board-free-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.board-grid-modes button,
+.board-free-controls button {
+  padding: 4px 10px;
+  border-radius: var(--radius);
+}
+.board-grid-modes [aria-pressed="true"],
+.board-free-controls button:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.board-free-controls output {
+  min-width: 5ch;
+  text-align: center;
+}

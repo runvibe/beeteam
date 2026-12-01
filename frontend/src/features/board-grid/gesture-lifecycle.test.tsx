@@ -80,7 +80,7 @@ function harness() {
         clientY: y,
       });
       Object.defineProperty(ev, "pointerId", { value: 1 });
-      handle.dispatchEvent(ev);
+      (type === "lostpointercapture" ? origin : handle).dispatchEvent(ev);
     });
   return {
     hook,
@@ -111,6 +111,7 @@ it("retains a keyboard UUID pair over an unrelated refresh and defers drop until
     h.hook.rerender({ ids: ["d", "a", "b", "c"], complete: true });
     expect(h.action).toHaveBeenCalledWith({
       type: "moveCard",
+      snapWidth: 744,
       id: "a",
       x: 2,
       y: 0,
@@ -145,6 +146,7 @@ it("hit tests the last pointermove when pointerup precedes the next animation fr
     h.send("pointerup", 735);
     expect(h.action).toHaveBeenCalledWith({
       type: "moveCard",
+      snapWidth: 744,
       id: "a",
       x: 2,
       y: 0,
@@ -177,6 +179,7 @@ it("keeps the picked card when Tab moves focus to another handle", () => {
     h.key(" ", "b");
     expect(h.action).toHaveBeenCalledWith({
       type: "moveCard",
+      snapWidth: 744,
       id: "a",
       x: 1,
       y: 0,

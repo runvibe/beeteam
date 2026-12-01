@@ -12,7 +12,7 @@ export type GeometryOperation = {
   columns: number;
   activeIds: readonly string[];
 } & (
-  | { type: "moveCard"; x: number; y: number }
+  | { type: "moveCard"; x: number; y: number; snapWidth?: number }
   | { type: "resizeCard"; w: number; h: number; preset?: true }
 );
 
@@ -129,12 +129,13 @@ export function applyGeometry(
   const source = sourceVariant(p, op.columns);
   const inactive = source?.items.filter((item) => !active.has(item.id)) ?? [];
   const large = new Set(source?.clampedLargeIds);
-  const retained = source?.columns === op.columns
-    ? inactive
-    : inactive.map((item) => {
-        const w = Math.min(op.columns, large.has(item.id) ? 2 : item.w);
-        return { ...item, w, x: Math.min(item.x, op.columns - w) };
-      });
+  const retained =
+    source?.columns === op.columns
+      ? inactive
+      : inactive.map((item) => {
+          const w = Math.min(op.columns, large.has(item.id) ? 2 : item.w);
+          return { ...item, w, x: Math.min(item.x, op.columns - w) };
+        });
   const available = new Set([...items, ...retained].map((item) => item.id));
   const clamped = new Set(
     [...narrowLargeIds(p, op.columns)].filter((id) => available.has(id)),

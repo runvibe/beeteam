@@ -1,4 +1,9 @@
 {
+  "gridAuto": "Auto-organizar",
+  "gridFree": "Livre",
+  "gridZoomOut": "Diminuir zoom",
+  "gridZoomIn": "Aumentar zoom",
+  "gridFit": "Enquadrar tudo",
   "gridViewMode": "Visão do board",
   "gridKanban": "Kanban",
   "gridView": "Grid",

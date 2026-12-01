@@ -9,7 +9,7 @@ export interface LayoutItem {
 }
 export type Layout = LayoutItem[];
 export type LayoutOperation =
-  | { type: "move"; id: string; x: number; y: number }
+  | { type: "move"; id: string; x: number; y: number; snapWidth?: number }
   | { type: "resize"; id: string; w: number; h: number; preset?: true };
 
 function integer(value: number, minimum: number, maximum: number) {
@@ -80,5 +80,37 @@ export function preview(
   )
     return [...layout];
 
+  if (operation.type === "move" && operation.snapWidth && layout.length > 1) {
+    const { x, y, snapWidth } = operation;
+    const stepX = (snapWidth + 12) / columns;
+    let closest = Infinity;
+    let position = { x: active.x, y: active.y };
+    const neighbors = compact(
+      layout.filter((n) => n.id !== active.id),
+      columns,
+    );
+    for (const n of neighbors) {
+      const alignedX = Math.max(n.x - active.w + 1, Math.min(x, n.x + n.w - 1));
+      const alignedY = Math.max(n.y - active.h + 1, Math.min(y, n.y + n.h - 1));
+      for (const [cx, cy] of [
+        [alignedX, n.y + n.h],
+        [alignedX, n.y - active.h],
+        [n.x - active.w, alignedY],
+        [n.x + n.w, alignedY],
+        [n.x, n.y],
+      ]) {
+        if (cx < 0 || cx + active.w > columns || cy < 0) continue;
+        const distance = Math.hypot((cx - x) * stepX, (cy - y) * 24);
+        if (distance < closest) {
+          closest = distance;
+          position = { x: cx, y: cy };
+        }
+      }
+    }
+    return compact([...neighbors, active], columns, {
+      ...operation,
+      ...position,
+    });
+  }
   return compact(layout, columns, operation);
 }

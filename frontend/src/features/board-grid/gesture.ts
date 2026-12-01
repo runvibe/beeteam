@@ -26,13 +26,14 @@ function resolve(d: Drag, cells: Layout) {
   if (!cell) return;
   const anchor = d.anchor && cells.find((c) => c.id === d.anchor!.id);
   if (d.anchor && !anchor) return;
-  return offsetOperation(
+  const op = offsetOperation(
     cell,
     anchor ? anchor.x + d.anchor!.x - cell.x : d.dx,
     anchor ? anchor.y + d.anchor!.y - cell.y : d.dy,
     d.columns,
     d.edge,
   );
+  return op.type === "move" ? { ...op, snapWidth: d.width } : op;
 }
 
 export function useGesture(
@@ -342,7 +343,11 @@ export function useGesture(
       } else cancel();
     }
     function lost(ev: globalThis.PointerEvent) {
-      if (ev.pointerId === pid) cancel();
+      if (
+        ev.pointerId === pid &&
+        (ev.type !== "lostpointercapture" || ev.target === origin)
+      )
+        cancel();
     }
     function escape(ev: globalThis.KeyboardEvent) {
       if (ev.key === "Escape") {
