@@ -1,4 +1,6 @@
 pub mod api_info;
+pub mod board_objects;
+pub mod board_assets;
 pub mod backend;
 pub mod contracts;
 pub mod creation_guidance;

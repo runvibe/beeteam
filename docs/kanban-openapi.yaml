@@ -3373,6 +3373,372 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ChangeTextConversion"
+  /api/v2/boards/{boardId}/objects:
+    get:
+      operationId: listBoardObjects
+      x-mcp-name: list_board_objects
+      summary: list board objects
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - in: query
+          name: state
+          required: false
+          schema:
+            type: string
+            enum:
+              - active
+              - deleted
+              - all
+            default: active
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardObjectPage"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+    post:
+      operationId: createBoardObject
+      x-mcp-name: create_board_object
+      summary: create board object
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardObject"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBoardObject"
+  /api/v2/board-objects/{objectId}:
+    get:
+      operationId: getBoardObject
+      x-mcp-name: get_board_object
+      summary: get board object
+      parameters:
+        - in: path
+          name: objectId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardObject"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+    patch:
+      operationId: updateBoardObject
+      x-mcp-name: update_board_object
+      summary: update board object
+      parameters:
+        - in: path
+          name: objectId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardObject"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBoardObject"
+    delete:
+      operationId: deleteBoardObject
+      x-mcp-name: delete_board_object
+      summary: delete board object
+      parameters:
+        - in: path
+          name: objectId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardObject"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+  /api/v2/board-objects/{objectId}/restore:
+    post:
+      operationId: restoreBoardObject
+      x-mcp-name: restore_board_object
+      summary: restore board object
+      parameters:
+        - in: path
+          name: objectId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardObject"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+  /api/v2/boards/{boardId}/object-images:
+    post:
+      operationId: createBoardImage
+      x-mcp-name: create_board_image
+      summary: create board image
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - $ref: "#/components/parameters/ActorKind"
+        - $ref: "#/components/parameters/ActorId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardImageResult"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/CreateBoardImage"
+  /api/v2/board-assets/{assetId}/content:
+    get:
+      operationId: downloadBoardAsset
+      x-mcp-name: download_board_asset
+      summary: download board asset
+      parameters:
+        - in: path
+          name: assetId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
+  /api/v2/board-assets/{assetId}/thumbnail:
+    get:
+      operationId: downloadBoardAssetThumbnail
+      x-mcp-name: download_board_asset_thumbnail
+      summary: download board asset thumbnail
+      parameters:
+        - in: path
+          name: assetId
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "412":
+          $ref: "#/components/responses/412"
+        "428":
+          $ref: "#/components/responses/428"
+        "500":
+          $ref: "#/components/responses/500"
+        "503":
+          $ref: "#/components/responses/503"
 components:
   parameters:
     IfMatch:
@@ -3501,6 +3867,533 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    ObjectFrame:
+      type: object
+      additionalProperties: false
+      properties:
+        x:
+          type: number
+          minimum: -999996
+          maximum: 999996
+          multipleOf: 12
+        y:
+          type: number
+          minimum: -999996
+          maximum: 999996
+          multipleOf: 12
+        w:
+          type: number
+          minimum: 12
+          maximum: 9600
+          multipleOf: 12
+        h:
+          type: number
+          minimum: 12
+          maximum: 9600
+          multipleOf: 12
+        z:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - x
+        - y
+        - w
+        - h
+        - z
+    ObjectPoint:
+      type: object
+      additionalProperties: false
+      properties:
+        x:
+          type: number
+          minimum: -999996
+          maximum: 999996
+        y:
+          type: number
+          minimum: -999996
+          maximum: 999996
+      required:
+        - x
+        - y
+    ObjectStyle:
+      type: object
+      additionalProperties: false
+      properties:
+        color:
+          type: string
+          enum:
+            - default
+            - muted
+            - accent
+            - red
+            - amber
+            - green
+            - blue
+        width:
+          type: integer
+          enum:
+            - 1
+            - 2
+            - 4
+            - 8
+        fill:
+          type: string
+          enum:
+            - none
+            - default
+            - muted
+            - accent
+            - red
+            - amber
+            - green
+            - blue
+        opacity:
+          type: number
+          enum:
+            - 0.15
+            - 0.4
+            - 1
+        dash:
+          type: string
+          enum:
+            - solid
+            - dashed
+        start:
+          type: string
+          enum:
+            - none
+            - arrow
+        end:
+          type: string
+          enum:
+            - none
+            - arrow
+      required:
+        - color
+        - width
+        - fill
+        - opacity
+        - dash
+        - start
+        - end
+    ObjectTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - task
+            - note
+            - text
+            - shape
+            - image
+        id:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      required:
+        - kind
+        - id
+    ObjectAnchor:
+      type: object
+      additionalProperties: false
+      properties:
+        side:
+          type: string
+          enum:
+            - top
+            - right
+            - bottom
+            - left
+        offset:
+          type: number
+          minimum: 0
+          maximum: 1
+      required:
+        - side
+        - offset
+    ObjectEndpoint:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - free
+            - bound
+        point:
+          $ref: "#/components/schemas/ObjectPoint"
+        target:
+          $ref: "#/components/schemas/ObjectTarget"
+        anchor:
+          $ref: "#/components/schemas/ObjectAnchor"
+        fallback:
+          $ref: "#/components/schemas/ObjectPoint"
+      required:
+        - kind
+      if:
+        properties:
+          kind:
+            const: free
+      then:
+        required:
+          - point
+        not:
+          anyOf:
+            - required:
+                - target
+            - required:
+                - anchor
+            - required:
+                - fallback
+      else:
+        required:
+          - target
+          - anchor
+          - fallback
+        not:
+          required:
+            - point
+    ObjectGeometry:
+      type: object
+      additionalProperties: false
+      properties:
+        frame:
+          $ref: "#/components/schemas/ObjectFrame"
+        samples:
+          type: array
+          minItems: 1
+          maxItems: 8192
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items:
+              type: number
+              minimum: 0
+              maximum: 1
+        renderVersion:
+          type: integer
+          const: 1
+        shape:
+          type: string
+          enum:
+            - rectangle
+            - ellipse
+            - diamond
+        start:
+          $ref: "#/components/schemas/ObjectEndpoint"
+        end:
+          $ref: "#/components/schemas/ObjectEndpoint"
+        route:
+          type: string
+          enum:
+            - straight
+            - elbow
+        z:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        assetId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        alt:
+          type: string
+          x-maxBytes: 2048
+          pattern: ^[^\u0000]*$
+        lockAspect:
+          type: boolean
+      required: []
+    CreateBoardObject:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - stroke
+            - shape
+            - arrow
+            - connector
+        geometry:
+          $ref: "#/components/schemas/ObjectGeometry"
+        style:
+          $ref: "#/components/schemas/ObjectStyle"
+      required:
+        - kind
+        - geometry
+        - style
+    UpdateBoardObject:
+      type: object
+      additionalProperties: false
+      properties:
+        geometry:
+          $ref: "#/components/schemas/ObjectGeometry"
+        style:
+          $ref: "#/components/schemas/ObjectStyle"
+      required: []
+      minProperties: 1
+    BoardObject:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        boardId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        version:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        archivedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        kind:
+          type: string
+          enum:
+            - stroke
+            - shape
+            - arrow
+            - connector
+            - image
+        geometry:
+          $ref: "#/components/schemas/ObjectGeometry"
+        style:
+          $ref: "#/components/schemas/ObjectStyle"
+        createdBy:
+          $ref: "#/components/schemas/TextActor"
+        updatedBy:
+          $ref: "#/components/schemas/TextActor"
+      required:
+        - id
+        - boardId
+        - version
+        - createdAt
+        - updatedAt
+        - archivedAt
+        - deletedAt
+        - kind
+        - geometry
+        - style
+        - createdBy
+        - updatedBy
+    BoardObjectSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        boardId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        version:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        archivedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        kind:
+          type: string
+          enum:
+            - stroke
+            - shape
+            - arrow
+            - connector
+            - image
+        geometry:
+          $ref: "#/components/schemas/ObjectGeometry"
+        style:
+          $ref: "#/components/schemas/ObjectStyle"
+        createdBy:
+          $ref: "#/components/schemas/TextActor"
+        updatedBy:
+          $ref: "#/components/schemas/TextActor"
+        previewTruncated:
+          type: boolean
+      required:
+        - id
+        - boardId
+        - version
+        - createdAt
+        - updatedAt
+        - archivedAt
+        - deletedAt
+        - kind
+        - geometry
+        - style
+        - createdBy
+        - updatedBy
+        - previewTruncated
+    BoardObjectPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardObjectSummary"
+        total:
+          type: integer
+        offset:
+          type: integer
+        limit:
+          type: integer
+        hasMore:
+          type: boolean
+        nextOffset:
+          type:
+            - integer
+            - "null"
+      required:
+        - items
+        - total
+        - offset
+        - limit
+        - hasMore
+        - nextOffset
+    BoardAsset:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        boardId:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        version:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        archivedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        mediaType:
+          type: string
+          enum:
+            - image/png
+        sizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 20971520
+        width:
+          type: integer
+          minimum: 1
+          maximum: 8192
+        height:
+          type: integer
+          minimum: 1
+          maximum: 8192
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        originalName:
+          type: string
+          maxLength: 256
+        contentPath:
+          type: string
+        thumbnailPath:
+          type: string
+      required:
+        - id
+        - boardId
+        - version
+        - createdAt
+        - updatedAt
+        - archivedAt
+        - deletedAt
+        - mediaType
+        - sizeBytes
+        - width
+        - height
+        - sha256
+        - originalName
+        - contentPath
+        - thumbnailPath
+    CreateBoardImage:
+      type: object
+      additionalProperties: false
+      properties:
+        frame:
+          $ref: "#/components/schemas/ObjectFrame"
+        style:
+          $ref: "#/components/schemas/ObjectStyle"
+        alt:
+          type: string
+          x-maxBytes: 2048
+          pattern: ^[^\u0000]*$
+        lockAspect:
+          type: boolean
+        file:
+          type: string
+          format: binary
+          x-maxBytes: 10485760
+      required:
+        - frame
+        - style
+        - alt
+        - lockAspect
+        - file
+    BoardImageResult:
+      type: object
+      additionalProperties: false
+      properties:
+        object:
+          $ref: "#/components/schemas/BoardObject"
+        asset:
+          $ref: "#/components/schemas/BoardAsset"
+      required:
+        - object
+        - asset
     TextActor:
       type: object
       additionalProperties: false
