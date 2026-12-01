@@ -23,3 +23,4 @@ pub mod conversation_activity;
 pub mod board_preferences;
 pub mod local_drafts;
 
+pub mod local_draft_blobs;

@@ -1,3 +1,4 @@
+import {nextCanvasOrder} from "../board-canvas/history-sequence";
 import { v7 } from "uuid";
 import { ApiError } from "@/api/types";
 import type { BoardTextsApi } from "@/api/board-texts";
@@ -229,6 +230,7 @@ export class TextController {
     body: object = {},
     history = false,
   ): Promise<Conversion | BoardText | undefined> {
+    const order=nextCanvasOrder();
     await this.flush();
     if (
       this.draft.pending ||
@@ -245,6 +247,7 @@ export class TextController {
       version: this.draft.base.version,
       operation,
       body,
+      order,
       ...(history ? { history: true as const } : {}),
     };
     const key = this.draft.pending.key;

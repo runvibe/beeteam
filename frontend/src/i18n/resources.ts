@@ -1,3 +1,5 @@
+import canvasEn from "./catalogs/board-canvas.en.json";
+import canvasPt from "./catalogs/board-canvas.pt.json";
 import boardTextEn from "./catalogs/board-text.en.json";
 import boardTextPt from "./catalogs/board-text.pt.json";
 import draftsEn from "./catalogs/drafts.en.json";
@@ -47,6 +49,7 @@ export const resources = {
       creation: creationEn,
       notes: notesEn,
       boardText: boardTextEn,
+      canvas: canvasEn,
       chat: chatEn,
       managed: managedEn,
       boards: boardsEn,
@@ -72,6 +75,7 @@ export const resources = {
       creation: creationPt,
       notes: notesPt,
       boardText: boardTextPt,
+      canvas: canvasPt,
       chat: chatPt,
       managed: managedPt,
       boards: boardsPt,

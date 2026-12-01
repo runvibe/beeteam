@@ -49,3 +49,6 @@ pub mod voice;
 pub mod board_preferences;
 pub mod installation;
 pub mod local_drafts;
+
+pub mod local_draft_blobs;
+mod local_draft_blob_contract;

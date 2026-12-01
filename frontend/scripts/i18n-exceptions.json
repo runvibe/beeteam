@@ -443,5 +443,40 @@
     "file": "src/features/board-text/text-item.tsx",
     "text": "Enter",
     "reason": "DOM KeyboardEvent key identifier, not a user-facing label."
+  },
+  {
+    "file": "src/features/board-canvas/drawing-canvas.tsx",
+    "text": "Space",
+    "reason": "KeyboardEvent protocol tokens, not displayed copy."
+  },
+  {
+    "file": "src/features/board-canvas/drawing-canvas.tsx",
+    "text": "Escape",
+    "reason": "KeyboardEvent protocol tokens, not displayed copy."
+  },
+  {
+    "file": "src/features/board-canvas/drawing-canvas.tsx",
+    "text": "Delete",
+    "reason": "KeyboardEvent protocol tokens, not displayed copy."
+  },
+  {
+    "file": "src/features/board-canvas/drawing-canvas.tsx",
+    "text": "Backspace",
+    "reason": "KeyboardEvent protocol tokens, not displayed copy."
+  },
+  {
+    "file": "src/features/board-canvas/canvas-toolbar.tsx",
+    "text": "Enter",
+    "reason": "KeyboardEvent protocol token for centered creation."
+  },
+  {
+    "file": "src/features/board-canvas/drawing-canvas.tsx",
+    "text": "canvas.{{value1}}",
+    "reason": "Dynamic translated object kind key, closed kind union."
+  },
+  {
+    "file": "src/features/board-grid/free-canvas.tsx",
+    "text": "Files",
+    "reason": "DataTransfer type token, not displayed copy."
   }
 ]

@@ -13,6 +13,7 @@ import { FreeCanvas } from "../board-grid/free-canvas";
 import { useBoardTexts } from "./use-board-texts";
 import { TextItem } from "./text-item";
 import "./board-text.css";
+import { DrawingCanvas } from "../board-canvas/drawing-canvas";
 type Props = ComponentProps<typeof FreeCanvas> & {
   boardId: string;
   readOnly: boolean;
@@ -37,7 +38,16 @@ function TextFreeBoard({
     boardId,
     boardReadOnly,
   );
+  const fullApi = useApi();
+  const compatibility = useApiCompatibility();
+  const Canvas: typeof DrawingCanvas =
+    fullApi.boardObjects && compatibility.supports("boards.free-drawing")
+      ? DrawingCanvas
+      : FreeCanvas;
   const readOnly = boardReadOnly || session.lease.status !== "owner";
+  const [liveFrames, setLiveFrames] = useState<
+    Record<string, import("./types").TextFrame>
+  >({});
   const [selected, setSelected] = useState("");
   const [placing, setPlacing] = useState(false);
   const client = useQueryClient();
@@ -103,8 +113,16 @@ function TextFreeBoard({
   }
   return (
     <>
-      <FreeCanvas
+      <Canvas
         {...props}
+        boardId={boardId}
+        api={fullApi.boardObjects!}
+        textSession={session}
+        textTargets={[...texts, ...converted].map((text) =>
+          liveFrames[text.id] ? { ...text, frame: liveFrames[text.id] } : text,
+        )}
+        deselectText={() => setSelected("")}
+        readOnly={boardReadOnly}
         texts={{
           complete,
           frames: texts.map((t) => t.frame),
@@ -187,6 +205,14 @@ function TextFreeBoard({
                 <TextItem
                   key={session.find(text.id)?.draftId ?? text.id}
                   text={text}
+                  onFrame={(id, frame) =>
+                    setLiveFrames((old) => {
+                      const next = { ...old };
+                      if (frame) next[id] = frame;
+                      else delete next[id];
+                      return next;
+                    })
+                  }
                   session={session}
                   selected={
                     selected === text.id ||

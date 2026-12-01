@@ -63,7 +63,7 @@ export function TextToolbar({
       onClick={(e) => e.stopPropagation()}
     >
       <fieldset
-        disabled={busy || c.locked() || session.history.busy}
+        disabled={busy || c.locked() || (session.history.busy || session.history.blocked)}
         role="toolbar"
         aria-label={t("boardText.format")}
       >

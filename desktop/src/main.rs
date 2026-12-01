@@ -1,6 +1,7 @@
 mod env;
 mod board_preferences;
 mod local_drafts;
+mod local_draft_blobs;
 mod server;
 
 use beeteam::libs::telemetry::TelemetryGuard;
@@ -67,7 +68,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(ServerSlot::default())
-        .invoke_handler(tauri::generate_handler![local_drafts::local_drafts, board_preferences::board_preferences])
+        .invoke_handler(tauri::generate_handler![local_drafts::local_drafts, local_draft_blobs::local_draft_blobs, board_preferences::board_preferences])
         .setup(|app| {
             if let Some(url) = dev_url() {
                 open_main_window(app, url.parse()?, None)?;
@@ -78,6 +79,7 @@ fn main() {
                     let url = running.url.parse()?;
                     let draft_scope = running.draft_scope.clone();
                     local_drafts::install(app, &url, &draft_scope)?;
+                    local_draft_blobs::install(app, &url, &draft_scope)?;
                     board_preferences::install(app, &url, &draft_scope)?;
                     app.state::<ServerSlot>().0.lock().unwrap().replace(running);
                     app.manage(TelemetrySlot(telemetry));

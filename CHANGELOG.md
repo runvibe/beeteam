@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Draw freehand strokes, shapes, arrows and live connectors alongside cards and texts in Free boards; add images by picker, drop or paste, with shared undo/redo and recoverable local drafts.
+- Expose versioned drawing and image operations over HTTP/MCP and include drawing assets in portable format 4 backups while retaining older import formats.
+
 - Write and style text directly on the Free board, with recoverable autosave, text-only undo/redo, grid-aligned movement and resizing, and atomic conversion into a note. Texts are available through HTTP/MCP and included in portable exports.
 
 - Move Grid cards using a dedicated top drag bar in both Auto-organize and Free modes; card bodies remain available for text selection and normal interaction.

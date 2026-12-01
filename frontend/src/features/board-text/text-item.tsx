@@ -29,6 +29,7 @@ export function TextItem({
   readOnly,
   statuses,
   refresh,
+  onFrame,
 }: {
   text: TextSummary;
   session: TextSession;
@@ -38,11 +39,13 @@ export function TextItem({
   readOnly: boolean;
   statuses: Map<string, string>;
   refresh: () => void;
+  onFrame?: (id:string, frame:TextFrame|undefined)=>void;
 }) {
   const controller = session.find(text.id);
   const [loaded, setLoaded] = useState<TextController | undefined>(controller);
   const [error, setError] = useState(false);
-  const [draft, setDraft] = useState<TextFrame>();
+  const [draft, putDraft] = useState<TextFrame>();
+  function setDraft(frame:TextFrame|undefined){putDraft(frame);onFrame?.(text.id,frame);}
   const [editing, setEditing] = useState(
     selected && !controller?.snapshot().base,
   );
@@ -244,7 +247,7 @@ export function TextItem({
           value={buffer!.content}
           aria-label={t("boardText.content")}
           spellCheck
-          readOnly={c.locked() || session.history.busy}
+          readOnly={c.locked() || (session.history.busy || session.history.blocked)}
           onCompositionStart={() => {
             session.history.close();
             c.composition(true);

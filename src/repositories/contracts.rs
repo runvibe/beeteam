@@ -267,3 +267,5 @@ pub trait LocalDraftRepository: Send + Sync {
         offset: usize,
     ) -> anyhow::Result<crate::dto::local_drafts::DraftSummaryPage>;
 }
+
+pub use super::local_draft_blob_contract::LocalBlobDraftRepository;

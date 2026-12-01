@@ -37,6 +37,7 @@ export type Conversion = {
 };
 export type TextWrite = {
   history?: true;
+  order?: number;
   key: string;
   revision: number;
   boardId: string;

@@ -1,3 +1,4 @@
+import {nextCanvasOrder} from "../board-canvas/history-sequence";
 import type { TextBuffer, Conversion, TextWrite } from "./types";
 import type { TextController } from "./save-controller";
 type Step = { operation: TextWrite["operation"]; body: object };
@@ -7,6 +8,7 @@ export type TextCommand = {
   after: TextBuffer | null;
   kind: "typing" | "change" | "conversion";
   time: number;
+  order?: number;
   conversion?: Conversion;
   selectionBefore?: [number, number];
   selectionAfter?: [number, number];
@@ -16,6 +18,10 @@ export class TextHistory {
   undoStack: TextCommand[] = [];
   redoStack: TextCommand[] = [];
   busy = false;
+  blocked = false;
+  managed = false;
+  onRecord?: (command:TextCommand)=>void;
+  onInvalidate?: (controller:TextController)=>void;
   error?: unknown;
   private boundary = true;
   close() {
@@ -25,9 +31,11 @@ export class TextHistory {
     this.undoStack = this.undoStack.filter((cmd) => cmd.controller !== c);
     this.redoStack = this.redoStack.filter((cmd) => cmd.controller !== c);
     this.close();
+    this.onInvalidate?.(c);
   }
   record(command: TextCommand, confirmed = false) {
-    if (this.busy && !confirmed) return false;
+    if ((this.busy || this.blocked) && !confirmed) return false;
+    command.order ??= nextCanvasOrder();
     const previous = this.undoStack.at(-1);
     if (
       !this.boundary &&
@@ -42,7 +50,9 @@ export class TextHistory {
     } else this.undoStack.push(command);
     this.boundary = command.kind !== "typing";
     this.redoStack = [];
-    while (this.undoStack.length > 100 || this.bytes() > 8 * 1024 * 1024)
+    this.undoStack.sort((a,b)=>(a.order??0)-(b.order??0));
+    this.onRecord?.(this.undoStack.includes(command)?command:previous!);
+    while (!this.managed && (this.undoStack.length > 100 || this.bytes() > 8 * 1024 * 1024))
       this.undoStack.shift();
     return true;
   }

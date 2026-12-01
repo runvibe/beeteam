@@ -44,3 +44,5 @@ pub mod conversation_lifecycle;
 pub mod board_preferences;
 pub mod board_texts;
 pub mod local_drafts;
+
+pub mod local_draft_blobs;

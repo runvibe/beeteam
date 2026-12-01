@@ -86,7 +86,9 @@
     "managed_approvals": "Aprovações dos agentes",
     "managed_events": "Eventos dos agentes",
     "notes": "Notas",
-    "board_texts": "Textos do board"
+    "board_texts": "Textos do board",
+    "board_objects": "Desenhos do board",
+    "board_assets": "Imagens do board"
   },
   "error": {
     "disabled": "Transferência desativada.",

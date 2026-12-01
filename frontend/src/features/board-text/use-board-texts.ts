@@ -88,6 +88,7 @@ export class TextSession {
             kind: "conversion",
             conversion: result,
             time: Date.now(),
+            order: write.order,
           },
           true,
         );
@@ -99,6 +100,7 @@ export class TextSession {
             after: null,
             kind: "change",
             time: Date.now(),
+            order: write.order,
           },
           true,
         );
@@ -167,7 +169,7 @@ export class TextSession {
     typing = false,
     selection?: [number, number],
   ) {
-    if (this.history.busy || c.locked()) return;
+    if (this.history.busy || this.history.blocked || c.locked()) return;
     const old = c.snapshot();
     const before =
       !old.base && !old.buffer.content.trim()

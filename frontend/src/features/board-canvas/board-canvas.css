@@ -1,0 +1,126 @@
+.canvas-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-right: 1px solid var(--border, #8884);
+  padding-right: 8px;
+}
+.canvas-tools button {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.canvas-tools button[aria-pressed="true"] {
+  background: var(--primary, #a87836);
+  color: var(--primary-foreground, #fff);
+}
+.canvas-object {
+  position: absolute;
+  list-style: none;
+  touch-action: none;
+  outline: none;
+}
+.canvas-object svg {
+  display: block;
+}
+.canvas-object img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.canvas-object.is-selected {
+  outline: 1px solid var(--primary, #a87836);
+  outline-offset: 3px;
+}
+.canvas-object.is-line {
+  pointer-events: none;
+}
+.canvas-object.is-line svg {
+  pointer-events: none;
+}
+.canvas-object.is-line polyline {
+  pointer-events: stroke;
+}
+.canvas-object [data-object-handle] {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  right: 0;
+  bottom: 0;
+  border: 1px solid var(--primary, #a87836);
+  background: var(--background, #fff);
+  transform: translate(50%, 50%) scale(var(--handle-scale, 1));
+  cursor: nwse-resize;
+  pointer-events: auto;
+}
+.canvas-object [data-object-handle="start"],
+.canvas-object [data-object-handle="end"] {
+  right: auto;
+  bottom: auto;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(var(--handle-scale, 1));
+  cursor: crosshair;
+}
+.canvas-preview {
+  pointer-events: none;
+}
+.canvas-port {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--primary, #a87836);
+  border-radius: 50%;
+  list-style: none;
+  pointer-events: none;
+  z-index: 2147483647;
+  background: var(--background, #fff);
+}
+.canvas-properties {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 12px;
+}
+.canvas-properties fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.canvas-properties label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.canvas-properties input[type="number"] {
+  width: 78px;
+}
+.canvas-properties input:not([type="checkbox"]),
+.canvas-properties select {
+  font-size: 12px;
+  padding: 4px;
+}
+.canvas-endpoint {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-left: 1px solid var(--border, #8884);
+  padding-left: 8px;
+}
+
+.canvas-properties button,
+.canvas-properties select,
+.canvas-properties input:not([type="checkbox"]) {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 7px;
+  background: var(--background);
+}
+.canvas-object:focus-visible {
+  outline: 2px solid var(--ring);
+}

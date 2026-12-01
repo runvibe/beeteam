@@ -169,7 +169,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
     let board_text = value["format"] == "board-text"
         && value["buffer"].is_object()
         && value["boardId"].is_string();
-    let note = !board_text && value["buffer"].is_object() && value["boardId"].is_string();
+    let board_object=value["format"]=="board-object"&&value["buffer"].is_object()&&value["boardId"].is_string();
+    let note = !board_object && !board_text && value["buffer"].is_object() && value["boardId"].is_string();
     let data = if manual { &value["value"] } else { value };
     let short = |value: &Value| {
         value
@@ -178,6 +179,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
     };
     let title = if manual {
         short(&data["fields"]["title"]).or_else(|| short(&data["fields"]["name"]))
+    } else if board_object {
+        short(&data["buffer"]["kind"])
     } else if board_text {
         short(&data["buffer"]["content"])
     } else if task_move {
@@ -191,6 +194,8 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
             "manual-creation"
         } else if task_move {
             "task-move"
+        } else if board_object {
+            "board-object"
         } else if board_text {
             "board-text"
         } else if note {
@@ -209,7 +214,7 @@ fn summary(id: Uuid, value: &Value, corrupt: bool) -> DraftSummary {
         origin: data["origin"]
             .as_str()
             .map(|s| s.chars().take(4096).collect()),
-        dirty: if board_text {
+        dirty: if board_text || board_object {
             data["dirty"] == true
         } else if manual {
             data["dirty"] == true && data["closed"] != true
