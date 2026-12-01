@@ -55,6 +55,7 @@ fn refs(table: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("boardId", "boards", false),
             ("statusId", "statuses", false),
         ],
+        "board_texts" => vec![("boardId", "boards", false), ("convertedNoteId", "notes", true)],
         "statuses" => vec![("boardId", "boards", false)],
         "tasks" => vec![
             ("boardId", "boards", false),
@@ -135,6 +136,15 @@ pub fn inspect(store: &ArchiveStore, id: Uuid, manifest: &Manifest, driver: &str
                 object.len() == fields.len() && fields.iter().all(|key| object.contains_key(*key)),
                 "invalid_record_fields"
             );
+            if table == "board_texts" {
+                let data=&row["data"];
+                let style=serde_json::from_value(data["style"].clone())?;
+                let frame=serde_json::from_value(data["frame"].clone())?;
+                crate::dto::board_texts::validate_text(data["content"].as_str().context("invalid_text")?,&style,&frame,false).map_err(|_|anyhow::anyhow!("invalid_board_text"))?;
+                if !data["_conversion"].is_null() {
+                    links.push(("notes".to_owned(),uuid(&data["_conversion"]["noteId"])?));
+                }
+            }
             let rid = uuid(&row["id"])?;
             ensure!(ids.insert((table.to_owned(), rid)), "duplicate_id");
             ensure!(ids.len() <= 1_000_000, "record_limit");

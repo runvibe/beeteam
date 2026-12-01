@@ -10,15 +10,17 @@ fn legacy_format_imports_empty_notes_and_new_format_requires_the_group() {
     let source = Uuid::now_v7();
     store.create_stage(source).unwrap();
     let manifest = store.seal(source, "sqlite", 0).unwrap();
-    assert_eq!(manifest.format_version, 2);
+    assert_eq!(manifest.format_version, 3);
     for (version, include, valid) in [
         (1, false, true),
         (1, true, false),
         (2, false, false),
         (2, true, true),
+        (3, true, true),
     ] {
         let mut copy = manifest.clone();
         copy.format_version = version;
+        if version < 3 {copy.entries.remove("records/board_texts.jsonl");}
         if !include {
             copy.entries.remove("records/notes.jsonl");
         }
@@ -69,6 +71,7 @@ fn current_format_requires_all_history_groups_even_when_the_manifest_matches_the
         for version in [1, 2] {
             let mut manifest = complete.clone();
             manifest.format_version = version;
+            if version < 3 {manifest.entries.remove("records/board_texts.jsonl");}
             if version == 1 {
                 manifest.entries.remove("records/notes.jsonl");
             }
