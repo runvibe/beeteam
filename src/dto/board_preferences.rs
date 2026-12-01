@@ -100,13 +100,24 @@ pub struct BoardPreferences {
     pub layouts_by_columns: Option<HashMap<String, Variant>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grid_mode: Option<GridMode>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_free_layout",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub free_layout: Option<FreeLayout>,
     pub schema_version: u8,
     pub selected_view: BoardView,
     pub ordered_card_ids: Vec<Uuid>,
     pub size_by_card_id: HashMap<Uuid, CardSize>,
     pub revision: u64,
+}
+// An omitted canvas is valid before the first Free visit. A present canvas must decode in full.
+fn deserialize_free_layout<'de, D>(deserializer: D) -> Result<Option<FreeLayout>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    FreeLayout::deserialize(deserializer).map(Some)
 }
 impl BoardPreferences {
     pub fn valid(&self) -> bool {

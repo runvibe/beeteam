@@ -51,6 +51,10 @@ export function validate(value: unknown): Preferences {
       !Object.entries(p.layoutsByColumns).every(
         ([key, v]) =>
           v &&
+          (p.schemaVersion !== 3 ||
+            Object.keys(v).every((k) =>
+              ["columns", "items", "clampedLargeIds"].includes(k),
+            )) &&
           String(v.columns) === key &&
           Number.isSafeInteger(v.columns) &&
           v.columns > 0 &&
@@ -59,6 +63,10 @@ export function validate(value: unknown): Preferences {
           v.items.every(
             (i) =>
               i &&
+              (p.schemaVersion !== 3 ||
+                Object.keys(i).every((k) =>
+                  ["id", "x", "y", "w", "h"].includes(k),
+                )) &&
               uuid.test(i.id) &&
               [i.x, i.y, i.w, i.h].every(Number.isSafeInteger) &&
               i.x >= 0 &&

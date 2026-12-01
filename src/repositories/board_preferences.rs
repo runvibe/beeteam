@@ -207,6 +207,35 @@ mod tests {
         }
     }
     #[test]
+    fn board_preferences_v3_preserves_unknown_nested_fields_and_null_canvas() {
+        let root = tempfile::tempdir().unwrap();
+        let scope = "a".repeat(64);
+        let board = Uuid::now_v7();
+        let store = FilePreferenceStore::open(root.path(), &scope).unwrap();
+        let auto = serde_json::json!({
+            "schemaVersion":3,"revision":1,"selectedView":"grid","gridMode":"auto",
+            "orderedCardIds":[board],"sizeByCardId":{},"layoutsByColumns":{"1":{"columns":1,
+              "items":[{"id":board,"x":0,"y":0,"w":1,"h":8}]}}
+        });
+        let valid: BoardPreferences = serde_json::from_value(auto.clone()).unwrap();
+        assert!(valid.valid());
+        store.access(board, Some((0, &valid))).unwrap();
+        let path = root.path().join(scope).join(format!("{board}.json"));
+        let mut variant = auto.clone();
+        variant["layoutsByColumns"]["1"]["unknown"] = true.into();
+        let mut item = auto.clone();
+        item["layoutsByColumns"]["1"]["items"][0]["unknown"] = true.into();
+        let mut null = auto;
+        null["freeLayout"] = serde_json::Value::Null;
+        for invalid in [variant, item, null] {
+            let bytes = serde_json::to_vec_pretty(&invalid).unwrap();
+            std::fs::write(&path, &bytes).unwrap();
+            assert!(store.access(board, None).is_err());
+            assert!(store.access(board, Some((1, &valid))).is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        }
+    }
+    #[test]
     fn board_preferences_reopen_isolate_and_reject_stale_writers() {
         let root = tempfile::tempdir().unwrap();
         let scope = "a".repeat(64);

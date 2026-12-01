@@ -21,30 +21,70 @@ it("serializes independent operations across connections and isolates scopes", a
   });
   expect((await preferenceStore(a, "two").execute()).revision).toBe(0);
 });
-it("rejects future schemas on load and mutation and preserves the stored value", async () => {
-  const store = preferenceStore(a, "one");
-  await store.execute();
-  const db = await new Promise<IDBDatabase>((resolve) => {
-    const req = indexedDB.open("beeteam-board-layouts");
-    req.onsuccess = () => resolve(req.result);
-  });
-  const future = { schemaVersion: 4, future: "payload" };
-  await new Promise<void>((resolve) => {
-    const tx = db.transaction("layouts", "readwrite");
-    tx.objectStore("layouts").put(future, ["one", a]);
-    tx.oncomplete = () => resolve();
-  });
-  await expect(store.execute()).rejects.toThrow("layout_schema_unsupported");
-  await expect(store.execute({ type: "select", view: "grid" })).rejects.toThrow(
+const base = {
+  schemaVersion: 3,
+  revision: 1,
+  selectedView: "kanban",
+  gridMode: "auto",
+  orderedCardIds: [a],
+  sizeByCardId: {},
+  layoutsByColumns: {},
+};
+const item = { id: a, x: 0, y: 0, w: 1, h: 8 };
+it.each([
+  [
+    "future schema",
+    { schemaVersion: 4, future: "payload" },
     "layout_schema_unsupported",
-  );
-  const read = db.transaction("layouts").objectStore("layouts").get(["one", a]);
-  await new Promise<void>((resolve) => {
-    read.onsuccess = () => resolve();
-  });
-  expect(read.result).toEqual(future);
-  db.close();
-});
+  ],
+  [
+    "extra variant field",
+    {
+      ...base,
+      layoutsByColumns: { "1": { columns: 1, items: [item], unknown: true } },
+    },
+    "invalid_layout",
+  ],
+  [
+    "extra item field",
+    {
+      ...base,
+      layoutsByColumns: {
+        "1": { columns: 1, items: [{ ...item, unknown: true }] },
+      },
+    },
+    "invalid_layout",
+  ],
+  ["explicit null canvas", { ...base, freeLayout: null }, "invalid_layout"],
+] as const)(
+  "preserves %s on load and mutation",
+  async (_name, stored, error) => {
+    const store = preferenceStore(a, "one");
+    await store.execute();
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const req = indexedDB.open("beeteam-board-layouts");
+      req.onsuccess = () => resolve(req.result);
+    });
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction("layouts", "readwrite");
+      tx.objectStore("layouts").put(stored, ["one", a]);
+      tx.oncomplete = () => resolve();
+    });
+    await expect(store.execute()).rejects.toThrow(error);
+    await expect(
+      store.execute({ type: "select", view: "grid" }),
+    ).rejects.toThrow(error);
+    const read = db
+      .transaction("layouts")
+      .objectStore("layouts")
+      .get(["one", a]);
+    await new Promise<void>((resolve) => {
+      read.onsuccess = () => resolve();
+    });
+    expect(read.result).toEqual(stored);
+    db.close();
+  },
+);
 
 it("serializes competing Free card and camera edits across board connections", async () => {
   const one = preferenceStore(a, "race"),

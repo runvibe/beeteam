@@ -22,3 +22,16 @@ it("packs stable rows with narrow large cards", () => {
     { x: 0, y: 2, w: 1, h: 1 },
   ]);
 });
+
+it("accepts omitted Free layout in v3 Auto and rejects explicit null", () => {
+  const auto = {
+    ...initial(),
+    schemaVersion: 3,
+    gridMode: "auto",
+    layoutsByColumns: {},
+  };
+  expect(validate(auto)).toEqual(auto);
+  expect(() => validate({ ...auto, freeLayout: null })).toThrow(
+    "invalid_layout",
+  );
+});
